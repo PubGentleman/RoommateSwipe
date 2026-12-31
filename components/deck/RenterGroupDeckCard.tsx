@@ -1,3 +1,4 @@
+import { DeckKeyboardHint } from './DeckHeader';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -263,9 +264,7 @@ export function RenterGroupDeckCard(p: RenterGroupDeckCardProps) {
 }
 
 function KeyboardHint() {
-  const { width } = useWindowDimensions();
-  if (width < 1024) return null;
-  return <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 8 }}>← Pass · Z Undo · S Super · → Like · B Save · Enter Group</Text>;
+  return <DeckKeyboardHint kind="group" />;
 }
 
 export function groupShortlistEntry(g: G1Group, onOpen: () => void, onLike?: () => void, liked = false): LocalShortlistEntry {

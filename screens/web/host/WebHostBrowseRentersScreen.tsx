@@ -8,7 +8,7 @@ import { HostRoommatesDeckD3 } from '../../../components/host/HostRoommatesDeckD
  */
 export default function WebHostBrowseRentersScreen() {
   return (
-    <HostShell activeKey="WebHostBrowseRenters" scroll={false}>
+    <HostShell activeKey="WebHostBrowseRenters" scroll={false} deckHeader>
       <HostRoommatesDeckD3 useWebRoutes={true} />
     </HostShell>
   );

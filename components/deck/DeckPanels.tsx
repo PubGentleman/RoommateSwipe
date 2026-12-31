@@ -1,3 +1,4 @@
+import { DeckToast, DeckToastProfileContext } from './DeckToast';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -8,6 +9,8 @@ import { DECK_PROFILE_BUTTON_SIZE, DeckActionRow, DeckBookmark, DeckProfileHeade
 export type LocalShortlistKind = 'roommates' | 'host-groups' | 'renter-groups';
 type Listener = () => void;
 const listeners = new Map<string, Set<Listener>>();
+type ToastListener = (toast: boolean, error: string | null) => void;
+const toastListeners = new Map<string, Set<ToastListener>>();
 const writes = new Map<string, Promise<void>>();
 
 /** Private, device-local bookmarks. Only identifiers are stored. */
@@ -44,6 +47,26 @@ export function useLocalDeckShortlist(userId: string | null | undefined, kind: L
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  useEffect(() => {
+    if (!key) return;
+    const fn: ToastListener = (nextToast, nextError) => {
+      setError(nextError);
+      setToast(nextToast);
+      if (timer.current) clearTimeout(timer.current);
+      if (nextToast) timer.current = setTimeout(() => setToast(false), 3000);
+    };
+    if (!toastListeners.has(key)) toastListeners.set(key, new Set());
+    toastListeners.get(key)!.add(fn);
+    return () => {
+      toastListeners.get(key)?.delete(fn);
+    };
+  }, [key]);
+
+  const publish = useCallback((nextToast: boolean, nextError: string | null) => {
+    if (!key) { setError(nextError); return; }
+    toastListeners.get(key)?.forEach((fn) => fn(nextToast, nextError));
+  }, [key]);
+
   const toggle = useCallback((id: string) => {
     if (!key) {
       setError('Sign in to save to Shortlist.');
@@ -56,13 +79,10 @@ export function useLocalDeckShortlist(userId: string | null | undefined, kind: L
       if (saved) next.add(String(id)); else next.delete(String(id));
       await AsyncStorage.setItem(key, JSON.stringify([...next]));
       listeners.get(key)?.forEach((l) => l());
-      setError(null);
-      if (timer.current) clearTimeout(timer.current);
-      setToast(saved);
-      if (saved) timer.current = setTimeout(() => setToast(false), 3000);
-    }).catch(() => { setError('Could not update shortlist'); });
+      publish(saved, null);
+    }).catch(() => { publish(false, 'Could not update shortlist'); });
     writes.set(key, task);
-  }, [key]);
+  }, [key, publish]);
 
   return { ids, toggle, open, setOpen, toast, setToast, error, setError };
 }
@@ -144,7 +164,7 @@ export function DeckShortlistUI({ state, entries, desktop, empty = "Save renters
         </View>
       </Modal>
       {state.toast || state.error ? (
-        <View pointerEvents="box-none" style={[s.toastWrap, { bottom: 24 + insets.bottom }]}>
+        <DeckToast signature={String(state.toast) + ":" + String(state.error || "")} dedupeKey={testIDPrefix + "-shortlist"}>
           <View style={s.toast} accessibilityLiveRegion="polite" testID={testIDPrefix + '-shortlist-toast'}>
             <Text style={[s.text, { color: '#111111' }]}>{state.error || 'Saved to Shortlist · '}</Text>
             {state.toast ? (
@@ -158,7 +178,7 @@ export function DeckShortlistUI({ state, entries, desktop, empty = "Save renters
               </Pressable>
             )}
           </View>
-        </View>
+        </DeckToast>
       ) : null}
     </>
   );
@@ -212,9 +232,11 @@ export function DeckProfilePanel({ visible, title, onClose, bookmark, menuItems,
           <DeckProfileHeader key={title} title={title} bookmark={bookmark} menuItems={menuItems} onClose={onClose} menuTestID={testID + '-more'} />
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>{children}</ScrollView>
           {footer ? (
+            <DeckToastProfileContext.Provider value={true}>
             <View style={s.footer} testID={testID + '-footer'}>
               {React.isValidElement(footer) ? footer : <DeckActionRow buttonSize={DECK_PROFILE_BUTTON_SIZE} {...(footer as DeckActionRowProps)} style={{ marginTop: 0 }} />}
             </View>
+            </DeckToastProfileContext.Provider>
           ) : null}
           {overlay}
         </View>

@@ -84,14 +84,27 @@ export function useAnnouncements(): Ctx {
   };
 }
 
-export function AnnouncementCard({ item, onDismiss, onOpen }: { item: MyAnnouncement; onDismiss: () => void; onOpen?: () => void }) {
+function announcementDate(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+}
+
+export function AnnouncementCard({ item, onDismiss, onOpen, hostCard = false }: { item: MyAnnouncement; onDismiss: () => void; onOpen?: () => void; hostCard?: boolean }) {
+  const dateLabel = hostCard ? announcementDate(item.created_at) : null;
   return (
-    <Pressable onPress={onOpen} style={st.card} testID="announcement-card" accessibilityRole="summary">
+    <Pressable onPress={onOpen} style={[st.card, hostCard ? st.hostCard : null]} testID="announcement-card" accessibilityRole="summary">
       <View style={st.top}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {!item.read ? <View style={st.dot} testID="announcement-unread-dot" /> : null}
-          <Text style={st.label}>{S.cardLabel}</Text>
+          {!item.read && !hostCard ? <View style={st.dot} testID="announcement-unread-dot" /> : null}
+          {hostCard ? (
+            <View style={st.hostLabelPill}><Text style={st.hostLabel}>{S.cardLabel}</Text></View>
+          ) : (
+            <Text style={st.label}>{S.cardLabel}</Text>
+          )}
         </View>
+        {dateLabel ? <Text style={st.hostDate} testID="announcement-card-date">{dateLabel}</Text> : null}
         <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={S.dismissCard} style={st.x} testID="announcement-card-dismiss" hitSlop={4}>
           <Feather name="x" size={20} color="#55595E" />
         </Pressable>
@@ -114,7 +127,7 @@ export function useHasAnnouncementBanner(): boolean {
 }
 
 /** Place at the top of Places (renter) or the host Dashboard. Renders nothing when there is no announcement. */
-export default function AnnouncementBanner({ embedded = false }: { embedded?: boolean }) {
+export default function AnnouncementBanner({ embedded = false, hostCard = false }: { embedded?: boolean; hostCard?: boolean }) {
   const a = useAnnouncements();
   const { width } = useWindowDimensions();
   // Mobile web: the fixed logo/search header overlays the top of the page content.
@@ -130,7 +143,7 @@ export default function AnnouncementBanner({ embedded = false }: { embedded?: bo
   if (!card && !undo) return null;
   return (
     <View style={[st.wrap, embedded ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 14, maxWidth: '100%', alignSelf: 'stretch' } : [mobileWebTop ? { paddingTop: mobileWebTop } : null, sidebarLeft ? { marginLeft: sidebarLeft, alignSelf: 'stretch', maxWidth: '100%', width: `calc(100% - ${sidebarLeft}px)` as any } : null]]}>
-      {card ? <AnnouncementCard item={card} onDismiss={() => void a.dismissCard(card.id)} /> : null}
+      {card ? <AnnouncementCard item={card} hostCard={hostCard} onDismiss={() => void a.dismissCard(card.id)} /> : null}
       {!card && undo ? (
         <View style={st.toast} testID="announcement-dismissed-toast" accessibilityLiveRegion="polite">
           <Text style={st.toastText}>{S.dismissed}</Text>
@@ -159,4 +172,9 @@ const st = StyleSheet.create({
   toastText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   undoBtn: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
   undoText: { color: '#FF8A7E', fontSize: 15, fontWeight: '800' },
+  // Batch 6 (host Dashboard): white card, hairline border, 4px coral left accent.
+  hostCard: { borderColor: 'rgba(17,17,17,0.08)', borderLeftWidth: 4, borderLeftColor: '#FF5A4A', paddingVertical: 14, gap: 6 },
+  hostLabelPill: { backgroundColor: '#FFF1EF', borderRadius: 999, minHeight: 28, paddingHorizontal: 10, justifyContent: 'center' },
+  hostLabel: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  hostDate: { fontSize: 14, color: '#5F6368', marginRight: 36 },
 });

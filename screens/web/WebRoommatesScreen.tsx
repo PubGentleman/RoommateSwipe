@@ -1,3 +1,4 @@
+import { DeckPageHeader } from '../../components/deck/DeckHeader';
 import { supabase } from '../../lib/supabase';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
@@ -988,7 +989,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     likeDisabled: likedIds.has(c.id) || !!renterMatches[c.id],
   }));
   function likeRenterProfile(c: RoommateCard) {
-    if (!guardProfileGate('swipe')) return;
     setRenterProfile(null);
     lastSwipedRef.current = c.id;
     setSwipeUndoFrontId(null);
@@ -1058,7 +1058,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: viewMode === 'swipe' && width < 768 ? 12 : 48 }}>
       <WebProfileCompletionPrompt />
       <QuickMatchQuestionPrompt surface="roommates" />
-{!embedded && !mobileDeck ? (
+{!embedded && !mobileDeck && !(viewMode === 'swipe' && width >= 1024) ? (
           <View style={[s.hero, { backgroundColor: '#F2F3F5' }]}>
             <Text style={[s.heroTitle, { color: '#111111' }]}>Find roommates in NYC</Text>
             <Text style={[s.heroSub, { color: '#4A4F55' }]}>Browse compatible roommates by budget, neighborhood, move-in date, and lifestyle.</Text>
@@ -1324,6 +1324,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               return (
               <View style={width >= 1024 ? deckRailStyles.row : { width: '100%' }}>
                 <View style={width >= 1024 ? deckRailStyles.main : { width: '100%' }}>
+                {!embedded ? <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}><DeckPageHeader title="Roommates" /></View> : null}
                 <RoommateSwipeDeck
                   cards={swipeDeck}
                   desktop={desktopWeb}
@@ -1428,7 +1429,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           canUndo: !!lastSwipe && !undoing,
           onPass: () => {
             const c = renterProfile;
-            if (!guardProfileGate('swipe')) return;
             setRenterProfile(null);
             lastSwipedRef.current = c.id;
             setSwipeUndoFrontId(null);

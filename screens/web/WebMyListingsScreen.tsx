@@ -5,7 +5,7 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { safeInitials } from '../../utils/displayName';
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, ScrollView, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -27,6 +27,7 @@ import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { listingWasPublished } from '../../services/stateTermsService';
 
 import { palette } from '../../constants/tokens';
+import { B6, B6_BODY } from '../../components/host/batch6Tokens';
 type Tab = 'all' | Status;
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -50,6 +51,8 @@ export default function WebMyListingsScreen() {
   const [agentsError, setAgentsError] = useState<string | null>(null);
   const [agentPickerListingId, setAgentPickerListingId] = useState<string | null>(null);
   const isCompany = (user as any)?.hostType === 'company';
+  const { width: winW } = useWindowDimensions();
+  const twoCol = winW >= 1024;
 
   const go = (k: string, params?: any) => { try { navigation.navigate(k as any, params); } catch { /* no-op */ } };
 
@@ -285,11 +288,7 @@ export default function WebMyListingsScreen() {
   return (
     <HostShell bg={WAVE2_D3.canvas} activeKey="WebMyListings">
       <View style={s.header}>
-        <View>
-          <H1>My Listings</H1>
-          <Sub style={{ marginTop: 4 }}>{counts.all} listing{counts.all !== 1 ? 's' : ''} · {counts.active} active{hasFiniteLimit ? ` of ${limitInfo.limit}` : ''}</Sub>
-        </View>
-        <Btn label="Add New Listing" feather="plus" onPress={handleAddListing} />
+        <H1>My listings</H1>
       </View>
 
       {showLimitBanner ? (
@@ -307,14 +306,31 @@ export default function WebMyListingsScreen() {
         </Card>
       ) : null}
 
-      <View style={s.tabs}>
-        {tabs.map((t) => (
-          <Pressable key={t} onPress={() => setActive(t)} style={[s.tab, active === t && s.tabActive]}>
-            <Text style={[s.tabText, active === t && { color: H.primaryDark }]}>
-              {TAB_LABELS[t]}{counts[t] > 0 ? ` (${counts[t]})` : ''}
-            </Text>
+      <View style={ml.controls}>
+        <View style={ml.chips}>
+          {tabs.map((t) => (
+            <Pressable
+              key={t}
+              onPress={() => setActive(t)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active === t }}
+              style={[ml.chip, active === t && ml.chipActive]}
+              testID={'my-listings-filter-' + t}
+            >
+              <Text style={[ml.chipText, active === t && ml.chipTextActive]}>
+                {TAB_LABELS[t]} ({counts[t]})
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={ml.controlsRight}>
+          <Pressable onPress={() => go('WebHostAnalytics')} accessibilityRole="button" accessibilityLabel="View analytics" style={ml.outlineBtn} testID="my-listings-view-analytics">
+            <Text style={ml.btnText}>View analytics</Text>
           </Pressable>
-        ))}
+          <Pressable onPress={handleAddListing} accessibilityRole="button" accessibilityLabel="New listing" style={ml.coralBtn} testID="my-listings-new">
+            <Text style={ml.btnText}>+ New listing</Text>
+          </Pressable>
+        </View>
       </View>
 
       {error ? (
@@ -347,7 +363,7 @@ export default function WebMyListingsScreen() {
       ) : (
         <View style={s.grid}>
           {filtered.map((p) => (
-            <View key={p.id} style={{ maxWidth: '100%' }}>
+            <View key={p.id} style={twoCol ? { width: '48.8%', maxWidth: '100%' } : { width: '100%' }}>
             <ListingCard
               key={p.id}
               p={p}
@@ -499,4 +515,17 @@ const s = StyleSheet.create({
   pickAvImg: { width: 36, height: 36, borderRadius: 18 },
   pickAvText: { color: '#111111', fontSize: 14, fontWeight: '800' },
   pickName: { fontSize: 14, fontWeight: '700', color: H.ink, flexShrink: 1 },
+});
+
+const ml = StyleSheet.create({
+  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: B6.card, borderWidth: 1, borderColor: B6.lineStrong },
+  chipActive: { backgroundColor: B6.ink, borderColor: B6.ink },
+  chipText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  chipTextActive: { color: '#FFFFFF' },
+  controlsRight: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  outlineBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center', backgroundColor: B6.card, borderWidth: 1.5, borderColor: B6.lineStrong },
+  coralBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center', backgroundColor: B6.coral },
+  btnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
 });

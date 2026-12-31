@@ -1,3 +1,5 @@
+import { DeckToast, DeckToastMessage } from '../deck/DeckToast';
+import { HostDeckControls, DeckPageHeader, DeckKeyboardHint } from '../deck/DeckHeader';
 import { RoommateCard, SharedFitStrip, DeckHelperLine } from '../deck/UnifiedCards';
 import { useDeckProfileMenu, DeckChooseListing, listingRoomCount, pluralRooms } from '../deck/DeckMenus';
 import { deckPanelStyles } from '../deck/DeckPanels';
@@ -1114,9 +1116,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           style={inProfile ? { marginTop: 0 } : undefined}
         />
         {card && superNotice?.id === card.id ? (
-          <Text style={st.superNotice} accessibilityLiveRegion="polite" role="status" testID={inProfile ? 'host-profile-super-notice' : 'host-super-notice'}>
-            {superNotice.text}
-          </Text>
+          <DeckToastMessage message={superNotice.text} testID={inProfile ? 'host-profile-super-notice' : 'host-super-notice'} />
         ) : null}
       </View>
     );
@@ -1131,7 +1131,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
   );
 
   const shortlistToastElement = shortlistToastVisible ? (
-    <View pointerEvents="box-none" style={[st.shortlistToastWrap, { bottom: 24 + (isDesktop ? 0 : insets.bottom) }]}>
+    <DeckToast signature={String(shortlistToast)} dedupeKey="host-shortlist">
       <View style={st.shortlistToast} testID="host-shortlist-toast" accessibilityLiveRegion="polite">
         <Text style={st.shortlistToastText}>Saved to Shortlist · </Text>
         <Pressable
@@ -1144,69 +1144,31 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           <Text style={[st.shortlistToastText, { color: '#C62F28', fontWeight: '600' }]}>View</Text>
         </Pressable>
       </View>
-    </View>
+    </DeckToast>
   ) : null;
 
   const deckColumn = (
     <View style={[st.deckCol, isDesktop && st.deckColDesktop]}>
+      <DeckPageHeader title="Roommates" />
       {/* Listing selector + filter icon button (no chip row) */}
-      <View style={[st.selectorRow, width < 360 && { flexWrap: 'wrap', gap: 6 }]}>
-        <Pressable
-          onPress={() => setListingPickerOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Select listing"
-          testID="host-roommates-listing-selector"
-          style={[st.listingPill, width < 360 && { flexGrow: 1, flexBasis: '100%', width: '100%' }]}
-        >
-          {!allListings && selectedListing?.photo ? (
-            <Image source={{ uri: selectedListing.photo }} style={st.listingPillThumb} resizeMode="cover" />
-          ) : (
-            <View style={[st.listingPillThumb, { backgroundColor: HOST_D3.tint, alignItems: 'center', justifyContent: 'center' }]}>
-              <Feather name="home" size={14} color={HOST_D3.ink} />
-            </View>
-          )}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={st.listingPillTitle} numberOfLines={2}>
-              {allListings ? 'All my listings' : selectedListing?.title || 'All my listings'}
-            </Text>
-            {listings.length > 0 ? (
-              <Text style={st.listingPillOverline}>
-                {allListings
-                  ? listings.length + ' active · ' + listings.reduce((n, l) => n + (l.openRooms || 1), 0) + ' open rooms'
-                  : (selectedListing?.rent ? '$' + selectedListing.rent.toLocaleString() + '/mo · ' : '') + pluralRooms(selectedListing?.openRooms || 1) + ' open'}
-              </Text>
-            ) : null}
-          </View>
-          <Feather name="chevron-down" size={18} color={HOST_D3.secondary} />
-        </Pressable>
-
-        {!isDesktop ? (
-          <Pressable
-            onPress={() => { setShortlistToastVisible(false); setShortlistOpen(true); }}
-            accessibilityRole="button"
-            accessibilityLabel={'Shortlist (' + shortlisted.size + ')'}
-            testID="host-shortlist-chip"
-            style={[st.shortlistChip, width < 360 && { flex: 1 }]}
-          >
-            <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlisted.size})</Text>
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={() => setFilterModalOpen(true)}
-
-          accessibilityRole="button"
-          accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
-          testID="host-roommates-filter-btn"
-          style={[st.filterBtn, activeFilterCount > 0 && st.filterBtnActive]}
-        >
-          <Feather name="sliders" size={18} color={HOST_D3.ink} />
-          {activeFilterCount > 0 ? (
-            <View style={st.filterCountDot}>
-              <Text style={st.filterCountText}>{activeFilterCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
+      <HostDeckControls
+        title={allListings ? 'All my listings' : selectedListing?.title || 'All my listings'}
+        subtitle={listings.length > 0
+          ? (allListings
+            ? listings.length + ' active · ' + listings.reduce((n, l) => n + (l.openRooms || 1), 0) + ' open rooms'
+            : (selectedListing?.rent ? '$' + selectedListing.rent.toLocaleString() + '/mo · ' : '') + pluralRooms(selectedListing?.openRooms || 1) + ' open')
+          : null}
+        photo={!allListings ? selectedListing?.photo : null}
+        onPickListing={() => setListingPickerOpen(true)}
+        isDesktop={isDesktop}
+        shortlistCount={shortlisted.size}
+        onOpenShortlist={() => { setShortlistToastVisible(false); setShortlistOpen(true); }}
+        activeFilterCount={activeFilterCount}
+        onOpenFilters={() => setFilterModalOpen(true)}
+        pickerTestID="host-roommates-listing-selector"
+        shortlistTestID="host-shortlist-chip"
+        filterTestID="host-roommates-filter-btn"
+      />
 
       <View style={st.parityTools} testID="host-roommates-parity-tools">
         <View style={st.searchBox}>
@@ -1242,7 +1204,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           <Text style={[st.parityChipText, filters.verifiedOnly && st.parityChipTextOn]}>ID checked only</Text>
         </Pressable>
       </View>
-      {deckNotice ? <Text style={st.deckNotice} testID="host-roommates-notice">{deckNotice}</Text> : null}
+      {deckNotice && !profileCard ? <DeckToastMessage message={deckNotice} testID="host-roommates-notice" /> : null}
       {piActive ? <Text style={st.deckNotice}>Pi suggestions first, all renters shown</Text> : null}
 
       {/* R1 Swipe Card */}
@@ -1341,9 +1303,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
 
           <DeckHelperLine />
 
-          {isDesktop && currentCard ? (
-            <Text style={st.kbdHint}>← Pass · Z Undo · S Super · → Like · B Save · Enter Profile</Text>
-          ) : null}
+          {currentCard ? <DeckKeyboardHint /> : null}
         </>
       ) : null}
     </View>
@@ -1571,7 +1531,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                       <Text style={st.shortlistRowButtonText}>{superStateFor(profileCard) === 'sent' ? 'Super sent' : 'Super message'}</Text>
                     </Pressable>
                   ) : null}
-                  {deckNotice ? <Text style={st.deckNotice}>{deckNotice}</Text> : null}
+                  {deckNotice ? <DeckToastMessage message={deckNotice} testID="host-profile-notice" /> : null}
                 </ScrollView>
               </>
             ) : null}
@@ -1643,7 +1603,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                   </View>
                 );
               })}
-              {deckNotice ? <Text style={[st.deckNotice, { marginTop: 12 }]}>{deckNotice}</Text> : null}
+              
             </ScrollView>
             {shortlistOpen && profileCard ? profileNode : null}
           </Pressable>
@@ -1657,9 +1617,6 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         style={{ flex: 1 }}
         contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}
       >
-        {isDesktop ? (
-          <Text style={st.desktopTitle} accessibilityRole="header">Roommates</Text>
-        ) : null}
 
         <View style={isDesktop ? st.desktopSplit : undefined}>
           <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>

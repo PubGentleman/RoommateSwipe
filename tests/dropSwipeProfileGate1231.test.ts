@@ -147,8 +147,8 @@ describe('swiping without a profile-completeness requirement', () => {
     const deckCtx: Record<string, any> = {
       onPass: attribute(web, 'RoommateSwipeDeck', 'onPass', ctx),
       onConnect: attribute(web, 'RoommateSwipeDeck', 'onConnect', ctx),
-      activeRef: { current: card }, flying: { current: false }, springBack: vi.fn(),
-      dx: {}, FLY_MS: 200, Easing: { out: () => null, cubic: null },
+      activeRef: { current: card }, blockedRef: { current: false }, flying: { current: false }, springBack: vi.fn(),
+      dx: { setValue: vi.fn() }, setTimeout: vi.fn(), FLY_MS: 200, Easing: { out: () => null, cubic: null },
       Animated: { timing: () => ({ start: (done: () => void) => done() }) },
     };
     deckCtx.commitRef = { current: variable(deck, 'commit', deckCtx) };
@@ -191,6 +191,12 @@ describe('swiping without a profile-completeness requirement', () => {
       flushPendingUndo: vi.fn(), setProfileCard: vi.fn(), setDismissedIds: vi.fn(),
       recordSwipeAction: vi.fn(async () => null), selectedListing: null,
     });
+    Object.assign(ctx, {
+      allListings: false, fitsFor: () => [], listings: [], listingAudience: {},
+      undoBusyRef: { current: false }, setRestoredId: vi.fn(), rememberAction: vi.fn(),
+      enqueueSwipe: (fn: () => any) => Promise.resolve(fn()),
+    });
+    ctx.listingFor = variable('components/host/HostRoommatesDeckD3.tsx', 'listingFor', ctx);
     variable('components/host/HostRoommatesDeckD3.tsx', 'handlePass', ctx)(card);
     expect(ctx.recordSwipeAction).toHaveBeenCalled();
     expect(modals).toEqual([]);

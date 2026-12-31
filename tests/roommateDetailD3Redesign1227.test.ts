@@ -105,13 +105,15 @@ describe('R1 photo language', () => {
 
   it('native hero has the same R1 pills, arrows, counter and top-weighted crop, plus the photos grid button', () => {
     const d = nativeDetail();
-    expect(d).toContain('<Text style={nd.rmPillText}>ROOMMATE</Text>');
-    expect(d).toContain('nd.hoodPill');
+    // Shared-card profile order (Dec 31): match and ID pills on the photo.
+    expect(d).toContain('testID="native-roommate-detail-match"');
+    expect(d).toContain('nativeVerification?.id === true');
     expect(d).toContain('accessibilityLabel="Previous photo"');
     expect(d).toContain('accessibilityLabel="Next photo"');
     expect(d).toContain('{safePhotoIndex + 1}/{photosArray.length}');
     expect(d).toContain('photosArray.length} photos');
-    expect(d).toContain('height: Math.round(heroH * 1.25)');
+    expect(d).toContain('const heroH = Math.round(heroW * 1.25)');
+    expect(d).toContain("contentPosition={{ left: '50%', top: '25%' }}");
     expect(native).toMatch(/arrow: \{[^}]*width: 44, height: 44/);
   });
 
@@ -211,33 +213,33 @@ describe('100% element and Fair Housing parity', () => {
   });
 
   const nativeElements = [
-    'nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))',
-    'What I do: {(currentProfile as any).whatIDo}',
-    "{verifyLevel >= 3 ? 'Fully Verified' : verifyLevel >= 2 ? 'Verified' : 'Partial'}",
-    '{currentProfile.zodiacSign}',
-    '(currentProfile as any).genderLabel',
-    '{matchScore}% Match',
-    "label: 'Budget'", "label: 'Location'", "label: 'Move-in'", "label: 'Rooms'",
+    // Native profile restyled to the Dec 31 shared-card spec.
+    "const age = host ? null : renterAgeForViewer(user as any, cp)",
+    'cp.whatIDo, cp.genderLabel, cp.zodiacSign',
+    'ID checked',
+    "Math.round(matchScore) + '% match'",
+    'nativeProfileStyles.budget',
+    'Move-in {moveInText}',
+    'cp.preferences.bedrooms',
     'detailedScore && matchScore >= 50',
-    '<MatchInsights score={detailedScore!} />',
-    'Match Insights',
-    '{currentProfile.bio}',
-    'IN THEIR OWN WORDS',
-    "Written by {currentProfile.name?.split(' ')[0]}",
-    "{'\\u03C0'} Looking for...",
-    'currentProfile.ideal_roommate_text',
-    'getCleanlinessLabel(currentProfile.lifestyle?.cleanliness)',
-    'getSocialLevelLabel(currentProfile.lifestyle?.socialLevel)',
-    'getWorkScheduleLabel(currentProfile.lifestyle?.workSchedule)',
-    "'Needs Private Bath'",
+    'Pi profile insights',
+    'safe(cp.bio)',
+    'cp.profileData?.profileNote',
+    "Written by {currentProfile.name?.split(' ')[0]",
+    'safe(cp.ideal_roommate_text)',
+    'getCleanlinessLabel(life.cleanliness)',
+    'getSocialLevelLabel(life.socialLevel)',
+    'getWorkScheduleLabel(life.workSchedule)',
+    "'Needs private bath'",
     'Object.entries(INTEREST_TAGS)',
-    'Zodiac Compatibility',
+    'Neighborhoods & commute',
+    'Zodiac compatibility',
     'getZodiacCompatibilityLevel(user.zodiacSign, currentProfile.zodiacSign)',
     'Why this match?',
     "Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}",
     'setShowWhyModal(true)',
     'setAskAboutVisible(true)',
-    'testIDPrefix="native-roommate-detail"',
+    'testIDPrefix="native-roommates"',
     'canSendColdMessage()',
     'handleSendDirectMessage(true)',
     "{currentProfile?.name?.split(' ')[0]}'s Photos",
