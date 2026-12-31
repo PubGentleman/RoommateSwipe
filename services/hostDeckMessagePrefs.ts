@@ -37,6 +37,19 @@ export function canOfferSuperToRenter(
   return renterShowedInterest || prefs.openToHostIds.has(renterId);
 }
 
+export type SuperOfferState = 'hidden' | 'opted_out' | 'unavailable' | 'available';
+
+/** Unknown preferences never show Super. Only a successfully returned renter can be offered Super. */
+export function getSuperOfferState(
+  prefs: HostDeckMessagePrefs,
+  renterId: string,
+  renterShowedInterest: boolean,
+): SuperOfferState {
+  if (!prefs.known || !prefs.knownIds.has(renterId)) return 'hidden';
+  if (prefs.optedOutIds.has(renterId)) return 'opted_out';
+  return renterShowedInterest || prefs.openToHostIds.has(renterId) ? 'available' : 'unavailable';
+}
+
 /** Whether the deck may show the "open to host messages" label. */
 export function showsOpenToHostLabel(prefs: HostDeckMessagePrefs, renterId: string): boolean {
   return prefs.known && prefs.knownIds.has(renterId) && prefs.openToHostIds.has(renterId);

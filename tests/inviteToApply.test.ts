@@ -62,9 +62,9 @@ describe('Invite to apply: wiring', () => {
     expect(read('components/host/HostDashboardD3.tsx')).toContain('await sendInvite(inq.senderId, targetListingId);');
     const deck = read('components/host/HostRoommatesDeckD3.tsx');
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
-    expect(deck).toContain('await sendInvite(card.id, selectedListing.id)');
+    expect(deck).toContain('await sendInvite(card.id, listing.id)');
     expect(deck.indexOf('if (isMutual) {')).toBeGreaterThan(-1);
-    expect(deck.indexOf('await sendInvite(card.id, selectedListing.id)')).toBeGreaterThan(deck.indexOf('if (isMutual) {'));
+    expect(deck.indexOf('await sendInvite(card.id, listing.id)')).toBeGreaterThan(deck.indexOf('if (isMutual) {'));
   });
   it('renter Messages and My Interests pin invites on top', () => {
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('<RenterInvitesPanel');

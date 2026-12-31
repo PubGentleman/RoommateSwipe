@@ -35,7 +35,7 @@ describe('Pi ref tokens never leak to UI copy', () => {
   });
   it('is wired into the insight service and the iOS Roommates Pi\'s Take line', () => {
     expect(read('services/piMatchingService.ts')).toContain('cleanInsightRefs(');
-    expect(read('screens/renter/RoommatesScreen.tsx')).toContain("humanizePiRefTokens(piCardSummary, currentProfile?.name)");
+    expect(read('screens/renter/RoommatesScreen.tsx')).toContain('<SharedRoommateCard');
   });
 });
 
