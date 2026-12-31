@@ -649,7 +649,7 @@ export default function WebChatScreen() {
                 ) : (
                 <SharedThreadBubble mine={isMe} lastInRun={lastInRun}>
                   {hasListingLink(m.content) ? (
-                    <ListingLinkText segments={splitListingLinks(m.content)} color={M3.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                    <ListingLinkText segments={splitListingLinks(chatLock.display(m.content, isMe))} color={M3.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                   ) : (
                   <Text style={{ fontSize: 15, color: M3.ink, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{chatLock.display(m.content, isMe)}</Text>
                   )}

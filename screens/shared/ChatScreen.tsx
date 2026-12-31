@@ -2341,7 +2341,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
             )}
-            {urls.length > 0 ? <LinkPreviewCard url={urls[0]} /> : null}
+            {(() => { const otherUrl = urls.find((u: string) => !hasListingLink(u)); return otherUrl ? <LinkPreviewCard url={otherUrl} /> : null; })()}
           </SharedThreadBubble>
         )}
 
