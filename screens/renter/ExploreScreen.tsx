@@ -1,3 +1,4 @@
+import { SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
 import { showTransitOverride } from '../../utils/locationMiniMap';
 import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery } from '../../utils/busSearch';
@@ -4293,7 +4294,7 @@ const NativeExploreScreen = () => {
               }
 
               return (
-                <View style={[styles.pdActionBar, aptD3Styles.dock, { backgroundColor: apartmentDetailD3(isDark).card, borderTopColor: apartmentDetailD3(isDark).border, paddingBottom: Math.max(insets.bottom + 10, 14) }]} testID="apt-detail-native-dock">
+                <View style={[styles.pdActionBar, aptD3Styles.dock, { flexWrap: 'wrap' }, { backgroundColor: apartmentDetailD3(isDark).card, borderTopColor: apartmentDetailD3(isDark).border, paddingBottom: Math.max(insets.bottom + 10, 14) }]} testID="apt-detail-native-dock">
                   {/* D3 dock: Save · Interested · Super (Group stays when the renter has eligible groups). */}
                   <Pressable
                     style={[aptD3Styles.dockBtn, { backgroundColor: saved.has(selectedProperty.id) ? apartmentDetailD3(isDark).softCoral : apartmentDetailD3(isDark).card, borderColor: saved.has(selectedProperty.id) ? '#FF5A4A' : '#D1D5DB' }]}
@@ -4308,14 +4309,14 @@ const NativeExploreScreen = () => {
                     <Text style={[aptD3Styles.dockBtnText, { color: apartmentDetailD3(isDark).ink }]}>{saved.has(selectedProperty.id) ? 'Saved' : 'Save'}</Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.pdActionPrimary, aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFD700' : '#FF5A4A', borderColor: isSuperInterest ? '#FFD700' : '#FF5A4A', borderWidth: 1, flex: eligibleGroups.length > 0 ? 1.4 : 1.5 }]}
+                    style={[styles.pdActionPrimary, aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFF1EF' : '#FF5A4A', borderColor: '#FF5A4A', borderWidth: 1, flex: eligibleGroups.length > 0 ? 1.4 : 1.5 }]}
                     onPress={() => handleInterestPress()}
                     accessibilityLabel={isSuperInterest ? 'Send Super message' : "I'm Interested"}
                     accessibilityRole="button"
                     android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
                     testID="apt-detail-native-dock-interested"
                   >
-                    <Feather name={isSuperInterest ? 'star' : 'heart'} size={18} color="#111111" />
+                    <Feather name={isSuperInterest ? 'star' : 'heart'} size={18} color={isSuperInterest ? '#C62F28' : '#111111'} />
                     <Text style={[styles.pdActionPrimaryText, aptD3Styles.dockBtnText, { color: '#111111' }]}>
                       {isSuperInterest ? 'Super message' : 'Interested'}
                     </Text>
@@ -4335,7 +4336,7 @@ const NativeExploreScreen = () => {
                     ) : null}
                   </Pressable>
                   <Pressable
-                    style={[aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFD700' : apartmentDetailD3(isDark).superBg, borderColor: '#FFB000' }]}
+                    style={[aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFF1EF' : '#FFFFFF', borderColor: '#FF5A4A', borderWidth: 1.5 }]}
                     onPress={() => {
                       setIsSuperInterest(true);
                       handleInterestPress();
@@ -4345,7 +4346,7 @@ const NativeExploreScreen = () => {
                     android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
                     testID="apt-detail-native-dock-super"
                   >
-                    <Feather name="star" size={16} color="#111111" />
+                    <Feather name="star" size={16} color="#C62F28" />
                     <Text style={[aptD3Styles.dockBtnText, { color: '#111111' }]}>Super</Text>
                   </Pressable>
 
@@ -4390,6 +4391,7 @@ const NativeExploreScreen = () => {
                       </Pressable>
                     );
                   })() : null}
+                  <Text testID="native-dock-super-explainer" style={{ width: '100%', fontSize: 14, lineHeight: 20, fontWeight: '400', color: isDark ? '#D1D5DB' : '#4B5563' }}>{SUPER_EXPLAINER}</Text>
                 </View>
               );
             })() : null}

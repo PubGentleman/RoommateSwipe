@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_LISTING, PAID_BOOST_PACKS_NOTE } from '../../constants/boostVsSuperCopy';
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -24,7 +25,7 @@ const TIERS: { id: BoostType; name: string; durationLabel: string; features: str
 const STEPS = [
   { num: '1', text: 'Pick a tier — choose how long your boost runs' },
   // Pass 12 style: while top-ups are off, step 2 must not tell hosts to buy credits.
-  { num: '2', text: TOP_UPS_ENABLED ? 'Buy credits — bigger packs save you more per boost' : 'Boost packs — purchases are coming soon' },
+  { num: '2', text: TOP_UPS_ENABLED ? 'Buy credits — bigger packs save you more per boost' : 'Boost packs: ' + PAID_BOOST_PACKS_NOTE },
   { num: '3', text: 'Apply to any listing — from the Boosts page when ready' },
 ];
 
@@ -37,7 +38,7 @@ export default function WebBoostPacksScreen() {
   const [activeTier, setActiveTier] = useState<BoostType>('quick');
 
   const onBuy = async (boostType: BoostType, pack: any) => {
-    if (!paidBoostLive) { notify('Boost pack purchases are turned off during the beta.'); return; }
+    if (!paidBoostLive) { notify(PAID_BOOST_PACKS_NOTE); return; }
     if (!user?.id) { notify('Please sign in to purchase'); return; }
     if (!canPurchaseBoost(user as any)) { notify('Boosts are for host accounts.'); return; }
     if (Platform.OS !== 'web') { notify('Open this on the web to complete checkout.'); return; }
@@ -79,6 +80,8 @@ export default function WebBoostPacksScreen() {
         {/* Page header */}
         <View style={{ marginBottom: 28 }}>
           <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>Boost Credits</Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 8, marginBottom: 8 }}>{BOOST_EXPLAINER_LISTING}</Text>
+          {!paidBoostLive ? <Text testID="paid-boost-packs-note" style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#111111', marginTop: 4 }}>{PAID_BOOST_PACKS_NOTE}</Text> : null}
           <Text style={{ fontSize: 15, color: C.ink3, marginTop: 6, lineHeight: 22 }}>
             Stock up on credits, then apply them to any listing. Credits never expire.
           </Text>
@@ -144,7 +147,7 @@ export default function WebBoostPacksScreen() {
                     <Text style={s.packUnit}>${pack.pricePerBoost.toFixed(2)} / boost</Text>
                   </>
                 ) : (
-                  <Text style={s.packPrice}>Coming soon</Text>
+                  <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#4B5563' }}>{PAID_BOOST_PACKS_NOTE}</Text>
                 )}
                 {TOP_UPS_ENABLED && pack.discount > 0 ? (
                   <View style={s.packSave}>
@@ -152,7 +155,7 @@ export default function WebBoostPacksScreen() {
                   </View>
                 ) : <View style={[s.packSave, { backgroundColor: 'transparent' }]}><Text style={[s.packSaveText, { color: 'transparent' }]}>—</Text></View>}
                 <Button
-                  label={!TOP_UPS_ENABLED ? 'Coming soon' : busy ? 'Opening Stripe…' : 'Buy'}
+                  label={!paidBoostLive ? 'Coming soon' : busy ? 'Opening Stripe…' : 'Buy'}
                   full
                   size="sm"
                   variant={highlighted ? 'primary' : 'outline'}
@@ -184,7 +187,7 @@ export default function WebBoostPacksScreen() {
         <View style={s.footerInfo}>
           <Feather name="info" size={16} color={C.ink3} />
           <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>
-            {TOP_UPS_ENABLED ? "After payment, credits land in your account automatically. Apply them from any listing's Boost button." : "Boost pack purchases are coming soon. Apply any credits you already have from a listing's Boost button."}
+            {TOP_UPS_ENABLED ? "After payment, credits land in your account automatically. Apply them from any listing's Boost button." : PAID_BOOST_PACKS_NOTE + " Apply any credits you already have from a listing's Boost button."}
           </Text>
           <Pressable onPress={() => { try { navigation.navigate('WebBoostManagement' as any); } catch { /* no-op */ } }}>
             <Text style={{ fontSize: 13, color: C.primary, fontWeight: '600' }}>Back to Boosts</Text>

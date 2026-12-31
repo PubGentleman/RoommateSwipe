@@ -1,3 +1,4 @@
+import { PAID_BOOST_PACKS_NOTE } from '../../constants/boostVsSuperCopy';
 /**
  * CTO-66: Boost screen content (spec 1.4–1.7, 2, 3, 6). Shared by web (/profile/boost) and the native Profile stack.
  */
@@ -337,7 +338,7 @@ export function LongerBoosts() {
                   <Text style={[BODY_700, { fontSize: 14, lineHeight: 20, color: T.ink2 }]}>{BOOST_COPY.paidTag}</Text>
                 </View>
               </View>
-              <Text style={[BODY, { fontSize: 14, lineHeight: 20, color: T.ink2 }]}>{BOOST_COPY.paidNote}</Text>
+              <Text style={[BODY, { fontSize: 14, lineHeight: 20, color: T.ink2 }]}>{PAID_BOOST_PACKS_NOTE}</Text>
             </View>
           ))}
         </View>

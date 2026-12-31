@@ -8,6 +8,9 @@ import {
 } from '../constants/boostVsSuperCopy';
 import { placeBoostedFairly } from '../utils/boostRotation';
 import { rankDeck } from '../supabase/functions/_shared/matching/deck';
+import { BOOST_SUPER_PLAN_COPY } from '../constants/boostVsSuperCopy';
+import { SUPER_MESSAGE_DAILY_LIMIT } from '../supabase/functions/_shared/superMessageCatalog';
+import { PLANS } from '../supabase/functions/_shared/pricing';
 
 const root = path.resolve(__dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -18,11 +21,6 @@ describe('Legal final Boost / Super copy', () => {
     expect(BOOST_EXPLAINER_LISTING).toBe(BOOST_EXPLAINER_PROFILE.replace('your profile', 'your listing'));
     expect(SUPER_EXPLAINER).toBe("A Super is a standout like with an optional note, sent to one person. It uses 1 Super, and they don't have to reply.");
     expect(PAID_BOOST_PACKS_NOTE).toBe('Coming soon. Not available to buy yet.');
-  });
-
-  it('flags the pre-existing group-suggestions heading "More matches for your group" (reported, not changed here)', () => {
-    // Pre-existing section heading on group apartment suggestions, unrelated to Boost or Super. Left for Designer/Legal.
-    expect(read('screens/renter/GroupApartmentSuggestionsScreen.tsx')).toContain('More matches for your group');
   });
 
   it('formats the Boost pill remaining time per spec', () => {
@@ -54,7 +52,7 @@ describe('banned Boost / Super copy is absent from user-facing source', () => {
   it('has no banned phrase in string literals or JSX text (comments ignored)', () => {
     const hits: string[] = [];
     for (const f of files) {
-      if (f === 'constants/boostVsSuperCopy.ts' || f === 'screens/renter/GroupApartmentSuggestionsScreen.tsx') continue;
+      if (f === 'constants/boostVsSuperCopy.ts') continue;
       // stripeEvents 'fail(...)' strings are webhook processing results for logs, not user-facing copy.
       if (f === 'supabase/functions/_shared/stripeEvents.ts') continue;
       const src = read(f).replace(/^.*console\.(log|warn|error|info)\(.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -114,5 +112,26 @@ describe('an active boost never changes the match score', () => {
       expect(src, f).not.toMatch(/profileBoost|profile_boost|listingBoost|listing_boost|isBoosted|is_boosted|boostExpires|boost_expires/);
     }
     expect(typeof rankDeck).toBe('function');
+  });
+});
+
+describe('pricing cards', () => {
+  it('describes free Super messages during beta using the daily limit', () => {
+    expect(BOOST_SUPER_PLAN_COPY.superBeta).toBe('Super messages free during beta (' + SUPER_MESSAGE_DAILY_LIMIT + '/day)');
+    const s = read('screens/web/marketing/WebPricingScreen.tsx');
+    expect(s).not.toMatch(/free Super messages\/day/);
+    expect(s).toContain('<BoostSuperExplainers');
+    expect(s).toContain('<BoostSuperPlanLines');
+  });
+
+  it('Host Starter shows the 5 active listings defined by the plan', () => {
+    expect(PLANS.host_starter.listings).toBe(5);
+    expect(PLANS.host_starter.claimsPerMonth).toBe(5);
+    expect(PLANS.host_starter.monthlyCents).toBe(1999);
+    expect(PLANS.host_starter.freeBoostsPerMonth).toBe(1);
+    const hosts = [PLANS.host_free, PLANS.host_starter, PLANS.host_pro, PLANS.host_business];
+    expect(hosts.map((h) => h.claimsPerMonth)).toEqual([1, 5, 15, 40]);
+    expect(hosts.map((h) => h.activeGroups)).toEqual([1, 3, 5, 10]);
+    expect(read('screens/web/marketing/WebPricingScreen.tsx')).not.toMatch(/Up to 3 listings/);
   });
 });

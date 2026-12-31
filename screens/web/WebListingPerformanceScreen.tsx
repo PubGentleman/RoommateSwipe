@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_LISTING as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -258,6 +259,7 @@ export default function WebListingPerformanceScreen() {
               </Section>
             ) : null}
 
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
             <Pressable
               onPress={() => { try { navigation.navigate('WebListingBoost' as any, { listingId }); } catch { notify('Opening boost'); } }}
               style={[
@@ -267,7 +269,7 @@ export default function WebListingPerformanceScreen() {
                   : { backgroundColor: H.primary },
               ]}
             >
-              <Text style={[s.ctaText, { color: '#fff' }]}>Boost This Listing</Text>
+              <Text style={[s.ctaText, { color: '#fff' }]}>Boost this listing</Text>
             </Pressable>
             <Pressable
               onPress={() => { try { navigation.navigate('WebComparativeInsights' as any, { listingId }); } catch { notify('Opening comparison'); } }}

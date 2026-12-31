@@ -397,12 +397,12 @@ export const HostInquiriesScreen = () => {
       key={card.id}
       style={[
         styles.inquiryCard,
-        card.isSuperInterest ? { borderColor: 'rgba(255,215,0,0.35)' } : null,
+        card.isSuperInterest ? { borderColor: '#FF5A4A' } : null,
       ]}
     >
       {card.isSuperInterest ? (
         <View style={styles.superBanner}>
-          <Feather name="star" size={12} color="#7A4B00" />
+          <Feather name="star" size={14} color="#C62F28" />
           <Text style={styles.superBannerText}>Super message</Text>
         </View>
       ) : null}
@@ -795,7 +795,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,215,0,0.1)',
+    backgroundColor: '#FFF1EF',
+    borderWidth: 1,
+    borderColor: '#FF5A4A',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -804,7 +806,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   superBannerText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#7A4B00',
+    color: '#111111',
   },
   inquiryRow: {
     flexDirection: 'row',

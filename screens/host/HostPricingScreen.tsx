@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_LISTING, PAID_BOOST_PACKS_NOTE } from '../../constants/boostVsSuperCopy';
 import { audienceForHostType, BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { B3 } from '../web/marketing/_batch3';
 import NativeHostPricingRedesign from './NativeHostPricingRedesign';
@@ -352,6 +353,7 @@ const HostPricingManagementScreen = () => {
               <View style={styles.oneshotInfo}>
                 <Text style={styles.oneshotName}>{item.name}</Text>
                 <Text style={styles.oneshotDesc}>{item.desc}</Text>
+                {item.id === 'boost' ? <Text style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginTop: 4 }}>{BOOST_EXPLAINER_LISTING + ' ' + PAID_BOOST_PACKS_NOTE}</Text> : null}
               </View>
               <View style={styles.oneshotPriceCol}>
                 <Text style={styles.oneshotAmount}>{item.price}</Text>

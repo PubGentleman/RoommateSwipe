@@ -1,3 +1,5 @@
+import { BOOST_EXPLAINER_LISTING as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import WebBoostManagementScreen from '../web/WebBoostManagementScreen';
 import { View, StyleSheet, Pressable, Text, ScrollView, Switch, Modal, FlatList, Platform } from 'react-native';
@@ -236,6 +238,7 @@ export const BoostManagementScreen = () => {
                 </View>
               </View>
               <Text style={styles.activeBoostRemaining}>{remaining.text}</Text>
+<BoostedBadge msLeft={new Date(boost.expires_at).getTime() - Date.now()} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
               <View style={styles.progressBarBg}>
                 <View style={[styles.progressBarFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color }]} />
               </View>
@@ -384,6 +387,7 @@ export const BoostManagementScreen = () => {
 
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
         {renderCreditBalance()}
         {renderActiveBoosts()}
         {renderSummary()}

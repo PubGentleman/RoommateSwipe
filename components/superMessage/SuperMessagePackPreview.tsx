@@ -1,3 +1,5 @@
+import { SuperStarIcon } from './SuperStarIcon';
+import { SUPER_EXPLAINER, SUPER_BORDER_COLOR, EXPLAINER_COLOR } from '../../constants/boostVsSuperCopy';
 import React, { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -10,18 +12,24 @@ export function SuperMessagePackPreview({ onClose, inModal = false }: { onClose:
       testID={inModal ? 'super-message-plan-pack-sheet' : 'super-message-pack-sheet'}
     >
       <View style={st.header}>
-        <Text style={st.title}>Super message packs</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 }}>
+          <View aria-hidden style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: SUPER_BORDER_COLOR, alignItems: 'center', justifyContent: 'center' }}>
+            <SuperStarIcon size={22} />
+          </View>
+          <Text style={st.title}>Super message packs</Text>
+        </View>
         <Pressable onPress={onClose} style={st.close} accessibilityRole="button" accessibilityLabel="Close" testID="super-pack-preview-close">
           <Feather name="x" size={20} color="#111111" />
         </Pressable>
       </View>
+      <Text testID="super-pack-explainer" style={[st.text, { fontWeight: '400', color: EXPLAINER_COLOR, marginBottom: 8, fontFamily: Platform.OS === 'web' ? 'Inter, system-ui, sans-serif' : 'Inter-Regular' }]}>{SUPER_EXPLAINER}</Text>
       <Text style={st.text}>{SUPER_MESSAGE_COPY.betaLabel}</Text>
       <Text style={[st.text, { marginTop: 4 }]}>{SUPER_MESSAGE_COPY.betaAllowance}</Text>
       <View style={{ gap: 10, marginTop: 12 }}>
         {SUPER_MESSAGE_PACKS.map((pack) => (
           <View key={pack.id} style={st.card} testID={`super-pack-${pack.id}`}>
             <View style={st.headerRow}>
-              <Text style={st.packTitle}>{pack.title}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}><SuperStarIcon size={18} /><Text style={st.packTitle}>{pack.title}</Text></View>
               <Text style={st.packTitle}>{pack.priceLabel}</Text>
             </View>
             <Text style={st.text}>{pack.perCreditHint}</Text>

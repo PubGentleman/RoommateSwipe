@@ -1,3 +1,5 @@
+import { BOOST_EXPLAINER_LISTING as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Pressable } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -165,6 +167,7 @@ export default function WebBoostManagementScreen() {
               <Text style={s.pageTitle}>Boosts</Text>
             </View>
             <Text style={s.pageSub}>Get your listings in front of more renters</Text>
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
           </View>
           <Pressable
             onPress={() => { try { navigation.navigate('WebBoostPacks' as any); } catch { /* no-op */ } }}
@@ -444,6 +447,7 @@ function ActiveBoostCard({ boost }: { boost: ActiveBoost }) {
         <View style={{ flex: 1 }}>
           <Text style={s.activeTitle}>{boost.listingTitle}</Text>
           <Text style={s.activeSub}>{tierLabel} · Started {timeAgo(startMs)}</Text>
+<BoostedBadge msLeft={endMs - now} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={s.timerNum}>{endsIn(boost.expiresAt)}</Text>

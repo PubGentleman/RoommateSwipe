@@ -1,3 +1,4 @@
+import { PAID_BOOST_PACKS_NOTE } from '../../constants/boostVsSuperCopy';
 import { BOOST_EXPLAINER_LISTING } from '../../constants/boostVsSuperCopy';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 import React, { useState, useEffect } from 'react';
@@ -203,7 +204,7 @@ export const ListingBoostScreen = () => {
 
   const purchaseBoostPack = async (_packId: string) => {
     // Packs are sold only through Stripe Checkout on the web; the webhook adds the credits on the server.
-    await showAlert({ title: 'Coming soon in the app', message: 'Boost packs are not available in the app yet. Any boost credits on your account show up here.', variant: 'info' });
+    await showAlert({ title: 'Coming soon in the app', message: PAID_BOOST_PACKS_NOTE + ' Any boost credits on your account show up here.', variant: 'info' });
   };
 
   if (!listing || !hostSub) return null;
@@ -237,6 +238,7 @@ export const ListingBoostScreen = () => {
         <View style={styles.bulkDivider} />
         <Text style={styles.bulkTitle}>{paidBoostsLive ? 'Buy Boost Packs' : 'Boost Packs — Coming soon'}</Text>
         <Text style={styles.bulkSubtitle}>Save up to 50% when you buy in bulk</Text>
+        {!paidBoostsLive ? <Text testID="paid-boost-packs-note" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginBottom: 8 }}>{PAID_BOOST_PACKS_NOTE}</Text> : null}
 
         {tiers.map(tier => (
           <View key={tier.key} style={styles.bulkTierSection}>
@@ -481,10 +483,10 @@ export const ListingBoostScreen = () => {
                       ) : option.id === 'standard' ? (
                         <View style={styles.previewItems}>
                           <View style={styles.previewItem}>
-                            <View style={[styles.previewBadge, { backgroundColor: '#f5c518' }]}>
-                              <Text style={[styles.previewBadgeText, { color: '#1a1200' }]}>FEATURED</Text>
+                            <View style={[styles.previewBadge, { backgroundColor: '#F2F3F5' }]}>
+                              <Text style={[styles.previewBadgeText, { color: '#111111' }]}>Featured</Text>
                             </View>
-                            <Text style={styles.previewItemLabel}>Gold badge on card</Text>
+                            <Text style={styles.previewItemLabel}>Featured label on card</Text>
                           </View>
                           <View style={styles.previewItem}>
                             <Feather name="trending-up" size={12} color={BLUE} />
@@ -526,12 +528,12 @@ export const ListingBoostScreen = () => {
 
             {selectedId && !hasReachedBoostLimit ? (
               <Pressable onPress={() => applyBoost(selectedId, false)}>
-                <LinearGradient colors={[AMBER_PI, palette.amber]} style={styles.purchaseBtn}>
+                <LinearGradient colors={['#FF5A4A', '#FF5A4A']} style={styles.purchaseBtn}>
                   <Feather name="trending-up" size={16} color={theme.text} />
                   <Text style={styles.purchaseBtnText}>
                     {paidBoostsLive
                       ? `Purchase ${BOOST_OPTIONS.find(o => o.id === selectedId)?.label} — $${BOOST_OPTIONS.find(o => o.id === selectedId)?.price}`
-                      : 'Paid boosts — Coming soon'}
+                      : PAID_BOOST_PACKS_NOTE}
                   </Text>
                 </LinearGradient>
               </Pressable>

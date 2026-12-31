@@ -45,10 +45,10 @@ export function ApartmentCardActionBar({
   const coral = '#FF5A4A';
   const coralTint = isDark ? 'rgba(255,90,74,0.2)' : '#FFF0EE';
   const coralText = isDark ? '#FF8B7F' : '#C93A2B';
-  const superBg = isDark ? '#262626' : '#FFFFFF';
-  const superBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(17,17,17,0.16)';
-  const superInk = isDark ? '#F4F4F2' : '#111111';
-  const superStarColor = '#FF5A4A';
+  const superBg = '#FFFFFF';
+  const superBorder = '#FF5A4A';
+  const superInk = '#111111';
+  const superStarColor = '#C62F28';
   const interestedActiveBg = isDark ? 'rgba(22,163,74,0.22)' : '#ECFDF5';
   const interestedActiveBorder = isDark ? 'rgba(22,163,74,0.45)' : '#A7F3D0';
   const interestedActiveInk = isDark ? '#86EFAC' : '#065F46';
@@ -134,7 +134,7 @@ export function ApartmentCardActionBar({
             flex: compact ? 0.9 : 1,
             backgroundColor: superBg,
             borderColor: superBorder,
-            borderWidth: 1,
+            borderWidth: 1.5,
             opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
           },
         ]}

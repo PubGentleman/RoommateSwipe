@@ -1,3 +1,5 @@
+import { BOOST_EXPLAINER_PROFILE as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
+import { BoostTile } from '../../components/boost/BoostKit';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { isSoloWholeApartmentMode } from '../../utils/wholeApartment';
@@ -717,12 +719,14 @@ export const ProfileScreen = () => {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity activeOpacity={0.7} onPress={() => navigateToSub('Plans')} style={styles.boostBtnWrap}>
-              <View style={[styles.boostBtn, { backgroundColor: 'rgba(255,176,0,0.15)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.3)' }]}>
-                <Feather name="lock" size={12} color={palette.amber} />
-                <Text style={[styles.boostBtnText, { color: palette.amber }]}>Boost your profile</Text>
+              <View style={[styles.boostBtn, { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#111111' }]}>
+                <Feather name="lock" size={12} color="#111111" />
+                <Text style={[styles.boostBtnText, { color: '#111111' }]}>Boost your profile</Text>
               </View>
             </TouchableOpacity>
           )}
+
+        {!isHost && !isPlaceSeeker() && !(BETA_MODE && !monetization.profileBoostLive) ? <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, marginHorizontal: 16 }}>{LegalBoostExplainer}</Text> : null}
 
         {/* Host in renter mode: "Show my roommate profile" (renders nothing for renters or while the feature switch is off). */}
         {!isHost ? <HostRenterSearchSetting style={{ marginHorizontal: 16, marginBottom: 12 }} /> : null}
@@ -1569,9 +1573,11 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="trending-up" size={28} color="#FFD700" />
+                        <BoostTile />
                       </View>
                       <Text style={styles.boostSheetTitle}>Boost Already Active</Text>
+                      <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
+                      <BoostedBadge msLeft={user?.boostData?.boostExpiresAt ? new Date(user.boostData.boostExpiresAt).getTime() - Date.now() : null} style={{ alignSelf: 'center', marginBottom: 8 }} />
                       <Text style={styles.boostSheetDesc}>{boostTimeLabel}</Text>
                     </View>
                     {plan === 'elite' ? (
@@ -1590,9 +1596,10 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="trending-up" size={28} color={palette.coral} />
+                        <BoostTile />
                       </View>
                       <Text style={styles.boostSheetTitle}>Boost your profile</Text>
+                      <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
                       <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks</Text>
                     </View>
                     <View style={{ marginBottom: 16 }}>
@@ -1646,9 +1653,10 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="trending-up" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
+                        <BoostTile />
                       </View>
                       <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost your profile — Free with Elite' : 'Free Boost Used'}</Text>
+                      <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
                       <Text style={styles.boostSheetDesc}>
                         {hasFree
                           ? `Your profile appears near the top of swipe decks for ${duration} hours`
@@ -1716,9 +1724,10 @@ export const ProfileScreen = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={[styles.boostSheetIconWrap, { backgroundColor: 'rgba(255,215,0,0.15)' }]}>
-                      <Feather name="trending-up" size={28} color="#FFD700" />
+                      <BoostTile />
                     </View>
                     <Text style={styles.boostSheetTitle}>Boost your profile — Unlimited with Elite</Text>
+                    <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
                     <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks for {duration} hours</Text>
                   </View>
                   <Pressable
@@ -2818,7 +2827,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,

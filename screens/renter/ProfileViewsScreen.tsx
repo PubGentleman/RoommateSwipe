@@ -87,7 +87,7 @@ export const ProfileViewsScreen = () => {
 
   const renderLikeItem = ({ item }: { item: LikeItem }) => (
     <View
-      style={[styles.viewItem, { backgroundColor: theme.card, borderColor: item.isSuperLike ? '#FFD700' : theme.borderLight }]}
+      style={[styles.viewItem, { backgroundColor: theme.card, borderColor: item.isSuperLike ? '#FF5A4A' : theme.borderLight }]}
     >
       {canSeeLikes && item.likerPhoto ? (
         <Image source={{ uri: item.likerPhoto }} style={styles.avatar} />
@@ -109,7 +109,7 @@ export const ProfileViewsScreen = () => {
           </ThemedText>
           {item.isSuperLike ? (
             <View style={styles.superLikeBadge}>
-              <Feather name="star" size={10} color="#7A4B00" />
+              <Feather name="star" size={14} color="#C62F28" />
               <ThemedText style={styles.superLikeText}>Super</ThemedText>
             </View>
           ) : null}
@@ -239,7 +239,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   superLikeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFD70020',
+    backgroundColor: '#FFF1EF',
+    borderWidth: 1,
+    borderColor: '#FF5A4A',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
@@ -249,7 +251,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   superLikeText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#7A4B00',
+    color: '#111111',
   },
   emptyContainer: {
     flex: 1,

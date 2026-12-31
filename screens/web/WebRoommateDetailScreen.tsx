@@ -1,3 +1,5 @@
+import { SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
+import { SuperStarIcon } from '../../components/superMessage/SuperStarIcon';
 import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGlassTabBarDockReplacement } from '../../components/navigation/glassTabBarDock';
@@ -369,12 +371,12 @@ export default function WebRoommateDetailScreen() {
     <Pressable
       onPress={onSuper}
       disabled={busy || sentAction === 'super_interest' || sentAction === 'matched'}
-      style={[s.superBtn, (sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.7 }]}
+      style={[s.superBtn, sentAction === 'super_interest' && { backgroundColor: '#FFF1EF' }, sentAction === 'matched' && { opacity: 0.7 }]}
       accessibilityRole="button"
       accessibilityLabel={sentAction === 'super_interest' ? 'Super sent' : 'Super'}
       testID="roommate-detail-super-btn"
     >
-      <Feather name={sentAction === 'super_interest' ? 'check' : 'star'} size={15} color={sentAction === 'super_interest' ? '#5F6368' : '#FF5A4A'} />
+      <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: sentAction === 'super_interest' ? '#FFF1EF' : '#FFFFFF', borderWidth: 1.5, borderColor: '#FF5A4A' }}><SuperStarIcon size={18} filled={sentAction === 'super_interest'} /></View>
       <Text style={s.superBtnText}>{sentAction === 'super_interest' ? 'Super sent' : 'Super'}</Text>
     </Pressable>
   );
@@ -549,6 +551,7 @@ export default function WebRoommateDetailScreen() {
         <View style={{ marginTop: 14 }}>
           {primaryActions}
           {superInterestBtn}
+          {superInterestBtn ? <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: "400", color: "#4B5563" }}>{SUPER_EXPLAINER}</Text> : null}
           {groupActions}
         </View>
       ) : null}
@@ -767,6 +770,7 @@ export default function WebRoommateDetailScreen() {
   const secondaryActions = (superInterestBtn || showGroupActions) ? (
     <View style={s.card}>
       {superInterestBtn}
+      {superInterestBtn ? <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: "400", color: "#4B5563" }}>{SUPER_EXPLAINER}</Text> : null}
       {groupActions}
     </View>
   ) : null;
@@ -972,7 +976,7 @@ const s = StyleSheet.create({
     paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: D3.coral,
   },
   btnInterestedText: { fontSize: 16, fontWeight: '800', color: D3.ink },
-  superBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, minHeight: 46, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: D3.amberBg, borderWidth: 1, borderColor: D3.amber },
+  superBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, minHeight: 46, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#FF5A4A' },
   superBtnText: { color: D3.ink, fontWeight: '700', fontSize: 14 },
 
   dock: {
