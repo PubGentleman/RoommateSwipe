@@ -99,7 +99,7 @@ export function AnnouncementCard({ item, onDismiss, onOpen, hostCard = false }: 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {!item.read && !hostCard ? <View style={st.dot} testID="announcement-unread-dot" /> : null}
           {hostCard ? (
-            <View style={st.hostLabelPill}><Text style={st.hostLabel}>{S.cardLabel}</Text></View>
+            <View style={st.hostLabelPill}><Text style={st.hostLabel}>Host update</Text></View>
           ) : (
             <Text style={st.label}>{S.cardLabel}</Text>
           )}

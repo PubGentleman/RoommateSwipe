@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, Pressable, StyleSheet, Modal, Platform, Share, useWindowDimensions } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
+import { B6, B6_DISPLAY, B6_BODY } from '../../components/host/batch6Tokens';
+import { useHostRenterScore } from '../../components/HostMatchScore';
+import { getShortlistedRenterIds, addToShortlist, removeFromShortlist } from '../../services/agentMatchmakerService';
+import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -28,6 +33,15 @@ export default function WebRenterProfileDetailScreen() {
   const [profile, setProfile] = useState<any>(null);
   const [listingRentPerRoom, setListingRentPerRoom] = useState<{ perRoom: number; isMultiRoom: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
+  const { width: winW } = useWindowDimensions();
+  const [saved, setSaved] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const authActions: any = useAuth();
+  useEffect(() => {
+    if ((me as any)?.role !== 'host' || !me?.id || !userId) return;
+    getShortlistedRenterIds(me.id).then((ids) => setSaved((ids || []).includes(userId))).catch(() => {});
+  }, [me?.id, userId, (me as any)?.role]);
 
   const load = useCallback(async () => {
     if (!userId) { setLoading(false); return; }
@@ -111,6 +125,125 @@ export default function WebRenterProfileDetailScreen() {
     );
   }
 
+  if ((me as any)?.role === 'host' && user) {
+    const name = displayNameOf(user, 'Renter');
+    const photos: string[] = [user.avatar_url, ...(Array.isArray(profile?.photos) ? profile.photos : [])].filter(Boolean);
+    const photo = photos[0];
+    const about = user?.bio || profile?.bio || profile?.about_me || '';
+    const hoods: string[] = Array.isArray(profile?.preferred_neighborhoods) ? profile.preferred_neighborhoods : [];
+    const life: string[] = [
+      ...(Array.isArray(profile?.lifestyle_tags) ? profile.lifestyle_tags : []),
+      profile?.smoking === false ? 'Non-smoker' : null,
+      profile?.has_pets === false ? 'No pets' : null,
+    ].filter(Boolean);
+    const budget = profile?.budget_min && profile?.budget_max
+      ? '$' + Number(profile.budget_min).toLocaleString() + '–$' + Number(profile.budget_max).toLocaleString() + '/mo'
+      : profile?.budget_max ? 'Up to $' + Number(profile.budget_max).toLocaleString() + '/mo' : null;
+    const sub = [profile?.move_in_date ? 'Move-in ' + profile.move_in_date : null, ...hoods.slice(0, 2)].filter(Boolean).join(' · ');
+    const rent = profile?.budget_max ? '$' + Number(profile.budget_max).toLocaleString() + '/mo' : '';
+    const desktop = winW >= 1024;
+    const goBack = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } };
+    const toggleSave = async () => {
+      if (!me?.id || !userId) return;
+      const next = !saved;
+      setSaved(next);
+      try {
+        if (next) await addToShortlist(me.id, userId, routeListingId);
+        else await removeFromShortlist(me.id, userId);
+      } catch { setSaved(!next); }
+    };
+    const share = async () => {
+      setMenuOpen(false);
+      const url = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href : '';
+      try {
+        if (Platform.OS === 'web' && (navigator as any)?.share) await (navigator as any).share({ title: name, url });
+        else if (Platform.OS !== 'web') await Share.share({ message: url || name });
+        else if (navigator.clipboard) { await navigator.clipboard.writeText(url); notify('Profile link copied'); }
+      } catch { /* dismissed */ }
+    };
+    const panel = (
+      <View style={[rp.panel, desktop && rp.panelDesktop]} testID="host-renter-profile">
+        <View style={rp.bar}>
+          <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={rp.iconBtn}>
+            <Feather name="arrow-left" size={22} color={B6.ink} />
+          </Pressable>
+          <Text style={rp.barTitle} numberOfLines={1}>{name}</Text>
+          <Pressable onPress={() => void toggleSave()} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from shortlist' : 'Save to shortlist'} accessibilityState={{ selected: saved }} style={rp.iconBtn} testID="host-renter-profile-bookmark">
+            <Feather name="bookmark" size={20} color={saved ? B6.link : B6.ink} />
+          </Pressable>
+          <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="More" style={rp.iconBtn} testID="host-renter-profile-menu">
+            <Feather name="more-horizontal" size={22} color={B6.ink} />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+          <View style={[rp.photo, { aspectRatio: desktop ? 1 : 4 / 5 }]}>
+            <HostProfileMatch listingId={routeListingId ?? null} renterId={userId ?? null} />
+            {photo ? (
+              <Image source={{ uri: photo }} style={[rp.photoImg, Platform.OS === 'web' ? ({ objectPosition: 'center 25%' } as any) : null]} resizeMode="cover" />
+            ) : (
+              <View style={rp.initials}><Text style={rp.initialsText}>{initialsOf(name)}</Text></View>
+            )}
+          </View>
+          <View style={rp.body}>
+            <View style={rp.rowBetween}>
+              <Text style={rp.name}>{name}</Text>
+              {rent ? <Text style={rp.rent}>{rent}</Text> : null}
+            </View>
+            {sub ? <Text style={rp.meta}>{sub}</Text> : null}
+            <HostRenterGender renterId={user.id ?? userId} liveInGate listing={routeListingId ? { id: routeListingId } : undefined} testID="renter-detail-gender" />
+            {about ? (<><Text style={rp.h3}>About</Text><Text style={rp.about}>{about}</Text></>) : null}
+            {(budget || hoods.length) ? (
+              <>
+                <Text style={rp.h3}>Budget & area</Text>
+                <View style={rp.chips}>
+                  {budget ? <View style={rp.chip}><Text style={rp.chipText}>{budget}</Text></View> : null}
+                  {hoods.slice(0, 4).map((h) => <View key={h} style={rp.chip}><Text style={rp.chipText}>{h}</Text></View>)}
+                </View>
+              </>
+            ) : null}
+            {life.length ? (
+              <>
+                <Text style={rp.h3}>Lifestyle</Text>
+                <View style={rp.chips}>
+                  {life.slice(0, 8).map((t) => <View key={t} style={rp.chip}><Text style={rp.chipText}>{t}</Text></View>)}
+                </View>
+              </>
+            ) : null}
+          </View>
+        </ScrollView>
+      </View>
+    );
+    return (
+      <WebPage bg={B6.canvas}>
+        <View style={[rp.stage, desktop && rp.stageDesktop]}>
+          {desktop ? (
+            <View style={rp.context}>
+              <Text style={rp.contextTitle}>Roommates deck context</Text>
+              <Text style={rp.meta}>The renter profile opens beside the deck so you keep your place.</Text>
+            </View>
+          ) : null}
+          {panel}
+        </View>
+        <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+          <Pressable style={rp.backdrop} onPress={() => setMenuOpen(false)}>
+            <View style={rp.menu}>
+              <Pressable onPress={() => void share()} accessibilityRole="button" style={rp.menuItem}><Text style={rp.menuText}>Share</Text></Pressable>
+              <Pressable onPress={() => { setMenuOpen(false); setReportOpen(true); }} accessibilityRole="button" style={rp.menuItem}><Text style={rp.menuText}>Report</Text></Pressable>
+              <Pressable onPress={async () => { setMenuOpen(false); try { await authActions.blockUser?.(userId); notify('Blocked'); goBack(); } catch { notify('Could not block'); } }} accessibilityRole="button" style={rp.menuItem}><Text style={[rp.menuText, { color: B6.link }]}>Block</Text></Pressable>
+            </View>
+          </Pressable>
+        </Modal>
+        <ReportBlockModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          userName={name}
+          onReport={async (reason: string) => { if (!me?.id || !userId) throw new Error('Sign in to report.'); await authActions.reportUser(userId, reason); }}
+          onBlock={async () => { if (userId) await authActions.blockUser?.(userId); }}
+        />
+      </WebPage>
+    );
+  }
+
   const tags: string[] = Array.isArray(profile?.lifestyle_tags) ? profile.lifestyle_tags : [];
   const interests: string[] = Array.isArray(profile?.interests) ? profile.interests : [];
   const neighborhoods: string[] = Array.isArray(profile?.preferred_neighborhoods) ? profile.preferred_neighborhoods : [];
@@ -120,7 +253,7 @@ export default function WebRenterProfileDetailScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
-          <Avatar initials={initialsOf(displayNameOf(user, ''))} size={88} gradient={[palette.coral, '#FFA500']} />
+          <Avatar initials={initialsOf(displayNameOf(user, ''))} size={88} gradient={['#FFF1EF', '#FFF1EF']} />
           <View style={{ flex: 1, minWidth: 200 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{displayNameOf(user, 'Renter')}</Text>
@@ -215,3 +348,41 @@ function Stat({ label, val }: { label: string; val: string }) {
     </View>
   );
 }
+
+function HostProfileMatch({ listingId, renterId }: { listingId: string | null; renterId: string | null }) {
+  const score = useHostRenterScore(listingId, renterId);
+  if (!score || typeof score.score !== 'number') return null;
+  return <View style={rp.match}><Text style={rp.matchText}>{Math.round(score.score)}% match</Text></View>;
+}
+
+const rp = StyleSheet.create({
+  stage: { flex: 1, backgroundColor: B6.canvas },
+  stageDesktop: { flexDirection: 'row', justifyContent: 'flex-end' },
+  context: { flex: 1, padding: 24 },
+  contextTitle: { ...B6_DISPLAY, fontSize: 18, fontWeight: '700', color: B6.ink },
+  panel: { flex: 1, backgroundColor: B6.canvas },
+  panelDesktop: { flex: 0, width: 480, backgroundColor: B6.card, borderLeftWidth: 1, borderLeftColor: B6.line },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 8, backgroundColor: B6.card, borderBottomWidth: 1, borderBottomColor: B6.line },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  barTitle: { ...B6_DISPLAY, flex: 1, fontSize: 18, fontWeight: '700', color: B6.ink },
+  photo: { width: '100%', backgroundColor: B6.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photoImg: { ...StyleSheet.absoluteFillObject },
+  initials: { width: 96, height: 96, borderRadius: 48, backgroundColor: B6.card, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { ...B6_DISPLAY, fontSize: 28, fontWeight: '800', color: B6.ink },
+  match: { position: 'absolute', top: 12, left: 12, zIndex: 2, backgroundColor: B6.coral, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  matchText: { ...B6_BODY, fontSize: 14, fontWeight: '700', color: B6.ink },
+  body: { padding: 16, gap: 6 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  name: { ...B6_DISPLAY, fontSize: 22, fontWeight: '800', color: B6.ink },
+  rent: { ...B6_DISPLAY, fontSize: 18, fontWeight: '800', color: B6.ink },
+  meta: { ...B6_BODY, fontSize: 14, color: B6.secondary },
+  h3: { ...B6_DISPLAY, fontSize: 16, fontWeight: '700', color: B6.ink, marginTop: 10 },
+  about: { ...B6_BODY, fontSize: 15, lineHeight: 22, color: B6.secondary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { backgroundColor: B6.canvas, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chipText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  backdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.35)', alignItems: 'flex-end', paddingTop: 56, paddingRight: 12 },
+  menu: { backgroundColor: B6.card, borderRadius: 12, minWidth: 180, borderWidth: 1, borderColor: B6.line },
+  menuItem: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  menuText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
+});

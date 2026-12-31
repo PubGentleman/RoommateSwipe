@@ -2,7 +2,14 @@ import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Modal, useWindowDimensions } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
+import { HostDeckControls } from '../../components/deck/DeckHeader';
+import { getMyListings } from '../../services/listingService';
+import { getShortlistedRenterIds } from '../../services/agentMatchmakerService';
+import { useHostRenterScore } from '../../components/HostMatchScore';
+import { InviteToApplySheet } from '../../components/InviteToApplySheet';
+import { B6, B6_DISPLAY, B6_BODY } from '../../components/host/batch6Tokens';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
@@ -76,6 +83,18 @@ export default function WebHostInquiriesScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const { width: winW } = useWindowDimensions();
+  const [myListings, setMyListings] = useState<any[]>([]);
+  const [shortlistCount, setShortlistCount] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [inviteFor, setInviteFor] = useState<Inquiry | null>(null);
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    getMyListings(user.id).then((rows: any[]) => { if (!cancelled) setMyListings(rows || []); }).catch(() => {});
+    getShortlistedRenterIds(user.id).then((ids) => { if (!cancelled) setShortlistCount((ids || []).length); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.id]);
   const reqIdRef = useRef(0);
   const hostInvites = useHostInvites();
   const roomWants = useHostRoomWants(items.map((i) => i.listingId));
@@ -241,153 +260,191 @@ export default function WebHostInquiriesScreen() {
     ? 'All listings'
     : listingOptions.find(o => o.id === listingFilter)?.title || 'Selected listing';
 
-  return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
-        <H2>Inquiries</H2>
-        <Sub>Renters reaching out about your listings</Sub>
-        <View style={{ marginTop: 16 }}>
-          <HostApartmentInquiries
-            p={WEB_WHOLE_PALETTE}
-            listingId={listingFilter === 'all' ? null : listingFilter}
-            hasOtherInquiries={items.some((i) => listingFilter === 'all' || i.listingId === listingFilter)}
-            confirm={(message) => Promise.resolve(confirmAction(message))}
-            onOpenChat={(matchId, otherId, otherName) => navigation.navigate('WebChat', { matchId, otherId, otherName })}
-          />
-        </View>
+  const activeListings = myListings.filter((l) => !l.is_archived && !l.is_draft && !l.is_rented && !l.is_paused && l.is_active !== false);
+  const hoods = Array.from(new Set(activeListings.map((l) => l.neighborhood || l.borough).filter(Boolean)));
+  const pickerTitle = listingFilter === 'all' ? 'All my listings' : (myListings.find((l) => l.id === listingFilter)?.title || activeListingTitle);
+  const pickerSub = listingFilter === 'all'
+    ? (activeListings.length ? activeListings.length + ' active' + (hoods.length ? ' · ' + hoods.join(', ') : '') : null)
+    : (myListings.find((l) => l.id === listingFilter)?.neighborhood || null);
+  const desktop = winW >= 1024;
 
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center', flexWrap: 'wrap', position: 'relative' as any, zIndex: 50 }}>
-          <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
+  return (
+    <WebPage bg={B6.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: B6.canvas }} contentContainerStyle={{ paddingBottom: 96 }}>
+        {!desktop ? (
+          <View style={iq.mobileBar}>
+            <Pressable onPress={() => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebHostDashboard'); } catch { /* no-op */ } }} accessibilityRole="button" accessibilityLabel="Back" style={iq.backBtn}>
+              <Feather name="arrow-left" size={22} color={B6.ink} />
+            </Pressable>
+            <Text style={iq.mobileTitle} accessibilityRole="header">Inquiries</Text>
+          </View>
+        ) : (
+          <Text style={iq.h1} accessibilityRole="header">Inquiries</Text>
+        )}
+
+        <HostDeckControls
+          title={pickerTitle}
+          subtitle={pickerSub}
+          onPickListing={() => setShowListingPicker(true)}
+          isDesktop={desktop}
+          shortlistCount={shortlistCount}
+          onOpenShortlist={() => { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }}
+          activeFilterCount={verifiedRentersOnly ? 1 : 0}
+          onOpenFilters={() => setFiltersOpen(true)}
+          pickerTestID="host-inquiries-listing-picker"
+          shortlistTestID="host-inquiries-shortlist-chip"
+          filterTestID="host-inquiries-filter-btn"
+        />
+
+        <View style={iq.chips}>
           {(['all', 'pending', 'accepted', 'passed'] as FilterStatus[]).map(t => (
             <Pressable
               key={t}
-              style={[s.tab, filter === t && s.tabActive]}
+              style={[iq.chip, filter === t && iq.chipOn]}
               onPress={() => setFilter(t)}
               accessibilityRole="tab"
               accessibilityState={{ selected: filter === t }}
-              accessibilityLabel={`${FILTER_LABELS[t]} inquiries${counts[t] > 0 ? `, ${counts[t]}` : ''}`}
+              accessibilityLabel={FILTER_LABELS[t] + ' inquiries, ' + counts[t]}
             >
-              <Text style={[s.tabText, filter === t && s.tabTextActive]}>
-                {FILTER_LABELS[t]}{counts[t] > 0 ? ` (${counts[t]})` : ''}
-              </Text>
+              <Text style={[iq.chipText, filter === t && iq.chipTextOn]}>{FILTER_LABELS[t]} ({counts[t]})</Text>
             </Pressable>
           ))}
-          <View style={{ flex: 1 }} />
-          {listingOptions.length > 0 ? (
-            <View style={{ position: 'relative' as any, zIndex: 50 }}>
-              <Pressable
-                style={s.dropdown}
-                onPress={() => setShowListingPicker(v => !v)}
-                accessibilityRole="button"
-                accessibilityLabel={`Filter by listing: ${activeListingTitle}`}
-                accessibilityState={{ expanded: showListingPicker }}
-              >
-                <Feather name="filter" size={12} color={C.ink2} />
-                <Text style={s.dropdownText} numberOfLines={1}>{activeListingTitle}</Text>
-                <Feather name={showListingPicker ? 'chevron-up' : 'chevron-down'} size={12} color={C.ink3} />
-              </Pressable>
-              {showListingPicker ? (
-                <View style={s.menu}>
-                  <Pressable
-                    style={[s.menuItem, listingFilter === 'all' && s.menuItemActive]}
-                    onPress={() => { setListingFilter('all'); setShowListingPicker(false); }}
-                    accessibilityRole="menuitem"
-                    accessibilityState={{ selected: listingFilter === 'all' }}
-                  >
-                    <Text style={s.menuItemText}>All listings</Text>
-                  </Pressable>
-                  {listingOptions.map(opt => (
-                    <Pressable
-                      key={opt.id}
-                      style={[s.menuItem, listingFilter === opt.id && s.menuItemActive]}
-                      onPress={() => { setListingFilter(opt.id); setShowListingPicker(false); }}
-                      accessibilityRole="menuitem"
-                      accessibilityState={{ selected: listingFilter === opt.id }}
-                      accessibilityLabel={`Filter by ${opt.title}`}
-                    >
-                      <Text style={s.menuItemText} numberOfLines={1}>{opt.title}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-          <Button label="Refresh" variant="outline" size="sm" onPress={() => load()} />
         </View>
 
+        <HostApartmentInquiries
+          p={WEB_WHOLE_PALETTE}
+          listingId={listingFilter === 'all' ? null : listingFilter}
+          hasOtherInquiries={items.some((i) => listingFilter === 'all' || i.listingId === listingFilter)}
+          confirm={(message) => Promise.resolve(confirmAction(message))}
+          onOpenChat={(matchId, otherId, otherName) => navigation.navigate('WebChat', { matchId, otherId, otherName })}
+        />
+
         {error ? (
-          <Card style={{ marginTop: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
-            <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn&apos;t load inquiries</Text>
-            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 14 }}>{error}</Text>
-            <View style={{ flexDirection: 'row', marginTop: 12 }}>
-              <Button label="Retry" variant="outline" size="sm" onPress={() => load()} />
-            </View>
-          </Card>
+          <View style={iq.card}>
+            <Text style={iq.name}>Couldn't load inquiries</Text>
+            <Text style={iq.meta}>{error}</Text>
+            <Pressable onPress={() => load()} accessibilityRole="button" style={[iq.btn, iq.btnOutline, { alignSelf: 'flex-start', marginTop: 8 }]}><Text style={iq.btnText}>Retry</Text></Pressable>
+          </View>
         ) : null}
 
         {loading ? (
-          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={B6.coral} /></View>
         ) : visible.length === 0 ? (
-          <Card style={{ marginTop: 16 }}>
-            <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-              <Feather name="inbox" size={28} color={C.ink3} />
-              <Text style={{ marginTop: 10, fontWeight: '700', color: C.ink }}>
-                {filter === 'all' ? 'No inquiries yet' : `No ${FILTER_LABELS[filter].toLowerCase()} inquiries`}
-              </Text>
-              <Sub>
-                {filter === 'all'
-                  ? "Once renters express interest in your listings, they'll appear here."
-                  : 'Try a different filter or clear the listing filter to see more.'}
-              </Sub>
-            </View>
-          </Card>
+          <View style={[iq.card, { alignItems: 'center', marginTop: 14 }]}>
+            <Text style={iq.name}>{filter === 'all' ? 'No inquiries yet' : 'No ' + FILTER_LABELS[filter].toLowerCase() + ' inquiries'}</Text>
+            <Text style={iq.meta}>{filter === 'all' ? "Once renters express interest in your listings, they'll appear here." : 'Try a different filter or clear the listing filter to see more.'}</Text>
+          </View>
         ) : (
-          <View style={{ marginTop: 16, gap: 10 }}>
-            {visible.map((i, idx) => {
-              const grad = GRADIENTS[idx % GRADIENTS.length];
+          <View style={[iq.grid, desktop && { flexDirection: 'row', flexWrap: 'wrap' }]}>
+            {visible.map((i) => {
               const accepted = i.status === 'accepted';
               const passed = i.status === 'passed';
+              const superMsg = i.action === 'super_interest' || i.isSuperInterest;
+              const openChat = () => { try { navigation.navigate('WebMessages' as any, { participantId: i.senderId }); } catch { /* no-op */ } };
+              const openProfile = () => { try { navigation.navigate('WebRenterProfileDetail' as any, { userId: i.senderId, renterId: i.senderId }); } catch { /* no-op */ } };
               return (
-                <View key={i.id} style={s.row}>
-                  <Avatar initials={initialsOf(i.senderName)} size={48} gradient={grad} />
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{i.senderName}</Text>
-                      {i.action === 'super_interest' ? <Badge variant="warning">Super message</Badge> : null}
-                      <VerificationStatusChips status={verificationStatuses[i.senderId]} compact />
-                      {accepted ? <Badge variant="success">Accepted</Badge> : null}
-                      {passed ? <Badge variant="neutral">Passed</Badge> : null}
+                <View key={i.id} style={[iq.card, desktop && { width: '48.8%' }]} testID={'inquiry-card-' + i.id}>
+                  <View style={iq.rowBetween}>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                      {superMsg ? <View style={iq.superBadge}><Text style={iq.superText}>Super message</Text></View> : null}
+                      {accepted ? <View style={iq.okBadge}><Text style={iq.okText}>Accepted</Text></View> : null}
+                      {passed ? <View style={iq.neutralBadge}><Text style={iq.neutralText}>Passed</Text></View> : null}
                     </View>
-                    <HostRenterGender renterId={i.senderId} />
-                    <Pressable onPress={() => { try { navigation.navigate('WebHostListingDetail' as any, { listingId: i.listingId }); } catch { /* no-op */ } }}>
-                      <Text style={{ fontSize: 14, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
-                    </Pressable>
-                    {roomWants.wantsText(i.listingId, i.senderId) ? (
-                      <Text testID={'inquiry-room-' + i.id} style={{ fontSize: 14, color: C.ink, fontWeight: '700', marginTop: 4 }}>{roomWants.wantsText(i.listingId, i.senderId)}</Text>
-                    ) : null}
-                    <Text style={{ fontSize: 14, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
-                    <HostRenterScorePill listingId={i.listingId ?? null} renterId={i.senderId} compact />
+                    <InquiryMatchPill listingId={i.listingId ?? null} renterId={i.senderId} />
                   </View>
-                  <View style={{ gap: 6, minWidth: 110 }}>
-                    <InviteToApplyButton renterId={i.senderId} renterName={i.senderName} defaultListingId={i.listingId ?? null} host={hostInvites} compact />
-                    {!accepted && !passed ? (
-                      <>
-                        <Button label={busyId === i.id ? '…' : 'Accept'} size="sm" onPress={() => onAccept(i)} />
-                        <Button label="Decline" variant="outline" size="sm" onPress={() => onDecline(i)} />
-                      </>
+                  <View style={iq.person}>
+                    {i.senderAvatar ? (
+                      <Image source={{ uri: i.senderAvatar }} style={[iq.avatar, { objectPosition: 'center 25%' } as any]} resizeMode="cover" />
                     ) : (
-                      <Button label="Message" variant="outline" size="sm" onPress={() => { try { navigation.navigate('WebMessages' as any, { participantId: i.senderId }); } catch { /* no-op */ } }} />
+                      <View style={[iq.avatar, iq.avatarFallback]}><Text style={iq.avatarText}>{initialsOf(i.senderName)}</Text></View>
                     )}
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={iq.name}>{i.senderName}</Text>
+                      <Text style={iq.meta}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
+                      <HostRenterGender renterId={i.senderId} />
+                      {roomWants.wantsText(i.listingId, i.senderId) ? (
+                        <Text testID={'inquiry-room-' + i.id} style={iq.meta}>{roomWants.wantsText(i.listingId, i.senderId)}</Text>
+                      ) : null}
+                    </View>
                   </View>
+                  {i.message ? <Text style={iq.message}>“{i.message}”</Text> : null}
+                  {accepted ? (
+                    <View style={iq.actions}>
+                      <Pressable onPress={openChat} accessibilityRole="button" style={[iq.btn, iq.btnCoral]}><Text style={iq.btnText}>Open thread</Text></Pressable>
+                      <Pressable onPress={openProfile} accessibilityRole="button" style={[iq.btn, iq.btnOutline]}><Text style={iq.btnText}>View profile</Text></Pressable>
+                    </View>
+                  ) : passed ? (
+                    <View style={iq.actions}>
+                      <Pressable onPress={openProfile} accessibilityRole="button" style={[iq.btn, iq.btnOutline]}><Text style={iq.btnText}>View profile</Text></Pressable>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={iq.actions}>
+                        <Pressable onPress={() => setInviteFor(i)} accessibilityRole="button" accessibilityLabel={'Invite to apply ' + i.senderName} style={[iq.btn, iq.btnCoral]} testID="invite-to-apply"><Text style={iq.btnText}>Invite to apply</Text></Pressable>
+                        <Pressable onPress={openChat} accessibilityRole="button" style={[iq.btn, iq.btnOutline]}><Text style={iq.btnText}>Message</Text></Pressable>
+                      </View>
+                      <Pressable onPress={() => onDecline(i)} accessibilityRole="button" style={[iq.btn, iq.btnOutline, { marginTop: 8 }]}><Text style={iq.btnText}>{busyId === i.id ? '…' : 'Decline'}</Text></Pressable>
+                    </>
+                  )}
                 </View>
               );
             })}
           </View>
         )}
       </ScrollView>
+
+      <Modal visible={showListingPicker} transparent animationType="fade" onRequestClose={() => setShowListingPicker(false)}>
+        <Pressable style={iq.backdrop} onPress={() => setShowListingPicker(false)}>
+          <Pressable style={iq.sheet} onPress={() => undefined}>
+            <Text style={iq.sheetTitle}>Choose listing</Text>
+            <ScrollView>
+              <Pressable style={iq.option} onPress={() => { setListingFilter('all'); setShowListingPicker(false); }} accessibilityRole="button">
+                <Text style={iq.optionText}>All my listings</Text>
+              </Pressable>
+              {(myListings.length ? myListings.filter((l) => !l.is_archived).map((l) => ({ id: l.id, title: l.title })) : listingOptions).map((opt) => (
+                <Pressable key={opt.id} style={iq.option} onPress={() => { setListingFilter(opt.id); setShowListingPicker(false); }} accessibilityRole="button">
+                  <Text style={iq.optionText}>{opt.title}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={filtersOpen} transparent animationType="fade" onRequestClose={() => setFiltersOpen(false)}>
+        <Pressable style={iq.backdrop} onPress={() => setFiltersOpen(false)}>
+          <Pressable style={iq.sheet} onPress={() => undefined}>
+            <Text style={iq.sheetTitle}>Filters</Text>
+            <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
+            <Pressable onPress={() => setFiltersOpen(false)} accessibilityRole="button" style={[iq.btn, iq.btnCoral, { marginTop: 14 }]}><Text style={iq.btnText}>Done</Text></Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {inviteFor ? (
+        <InviteToApplySheet
+          visible
+          onClose={() => setInviteFor(null)}
+          renterId={inviteFor.senderId}
+          renterName={inviteFor.senderName}
+          defaultListingId={inviteFor.listingId ?? null}
+          host={hostInvites}
+        />
+      ) : null}
     </WebPage>
   );
 }
+
+function InquiryMatchPill({ listingId, renterId }: { listingId: string | null; renterId: string }) {
+  const score = useHostRenterScore(listingId, renterId);
+  if (!score || typeof score.score !== 'number') return null;
+  return (
+    <View style={iq.matchPill} testID="inquiry-match-pill">
+      <Text style={iq.matchText}>{Math.round(score.score)}% match</Text>
+    </View>
+  );
+}
+
 
 const s = StyleSheet.create({
   tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
@@ -401,4 +458,44 @@ const s = StyleSheet.create({
   menuItem: { paddingHorizontal: 14, paddingVertical: 9 },
   menuItemActive: { backgroundColor: C.primaryLight },
   menuItemText: { fontSize: 14, fontWeight: '600', color: C.ink },
+});
+
+const iq = StyleSheet.create({
+  h1: { ...B6_DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: B6.ink, marginBottom: 16 },
+  mobileBar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginBottom: 8 },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  mobileTitle: { ...B6_DISPLAY, fontSize: 20, fontWeight: '800', color: B6.ink },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: B6.lineStrong, backgroundColor: B6.card, justifyContent: 'center' },
+  chipOn: { backgroundColor: B6.ink, borderColor: B6.ink },
+  chipText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  chipTextOn: { color: '#FFFFFF' },
+  grid: { gap: 14, marginTop: 4 },
+  card: { backgroundColor: B6.card, borderRadius: 16, borderWidth: 1, borderColor: B6.line, padding: 16 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 },
+  superBadge: { backgroundColor: B6.coral, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  superText: { ...B6_BODY, fontSize: 14, fontWeight: '700', color: B6.ink },
+  okBadge: { backgroundColor: B6.okBg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  okText: { ...B6_BODY, fontSize: 14, fontWeight: '700', color: B6.okInk },
+  neutralBadge: { backgroundColor: B6.canvas, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  neutralText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.secondary },
+  matchPill: { backgroundColor: B6.tint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  matchText: { ...B6_BODY, fontSize: 14, fontWeight: '700', color: B6.ink },
+  person: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: B6.tint },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  avatarText: { ...B6_BODY, fontSize: 15, fontWeight: '700', color: B6.ink },
+  name: { ...B6_DISPLAY, fontSize: 16, fontWeight: '700', color: B6.ink },
+  meta: { ...B6_BODY, fontSize: 14, color: B6.secondary, marginTop: 2 },
+  message: { ...B6_BODY, fontSize: 15, lineHeight: 22, color: B6.secondary, marginTop: 12 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  btn: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  btnCoral: { backgroundColor: B6.coral },
+  btnOutline: { backgroundColor: B6.card, borderWidth: 1.5, borderColor: B6.lineStrong },
+  btnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
+  backdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.4)', alignItems: 'center', justifyContent: 'center', padding: 16 },
+  sheet: { width: '100%', maxWidth: 420, maxHeight: '80%', backgroundColor: B6.card, borderRadius: 16, padding: 16 },
+  sheetTitle: { ...B6_DISPLAY, fontSize: 18, fontWeight: '700', color: B6.ink, marginBottom: 8 },
+  option: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: B6.line },
+  optionText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
 });

@@ -17,6 +17,9 @@ import { supabase } from '../../lib/supabase';
 import { requestListingWalkScore } from '../../services/listingWalkScore';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { HostRolePicker } from '../../components/host/HostRolePicker';
+import { HostShell } from './host/_shell';
+import { B6, B6_DISPLAY, B6_BODY } from '../../components/host/batch6Tokens';
+import { Feather } from '@expo/vector-icons';
 
 import { palette } from '../../constants/tokens';
 const C = {
@@ -247,159 +250,168 @@ export default function WebHostOnboardingScreen() {
     );
   }
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={[st.split, narrow && { flexDirection: 'column' }]}>
-        <View style={st.left}>
-          <View style={st.form}>
-            <View style={{ marginBottom: 24 }}><WebBrandLogo height={40} /></View>
+  const desktop = width >= 1024;
+  const bedsDisplay = s.bedrooms === '0' ? 'Studio' : s.bedrooms;
+  const stepName = step === 2 ? 'Host profile' : step === 3 ? 'First listing' : 'Review';
+  const progress = (
+    <View style={ob.progressHead}>
+      <Text style={ob.stepBadge}>Step {step} of {TOTAL_STEPS}</Text>
+      <Text style={ob.stepName}>{stepName}</Text>
+    </View>
+  );
+  const bar = (
+    <View style={ob.track} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step }}>
+      <View style={[ob.fill, { width: ((step / TOTAL_STEPS) * 100 + '%') as any }]} />
+    </View>
+  );
+  const buttons = (continueLabel: string) => (
+    <View style={ob.btnRow}>
+      <Pressable onPress={back} accessibilityRole="button" style={[ob.btn, ob.btnOutline]}><Text style={ob.btnText}>Back</Text></Pressable>
+      <Pressable onPress={next} disabled={!stepValid || saving} accessibilityRole="button" accessibilityState={{ disabled: !stepValid || saving }} style={[ob.btn, ob.btnCoral, (!stepValid || saving) && { opacity: 0.5 }]}>
+        <Text style={ob.btnText}>{saving ? 'Saving…' : continueLabel}</Text>
+      </Pressable>
+    </View>
+  );
 
-            <View style={st.steps}>
-              {[1,2,3,4].map((n) => (
-                <View key={n} style={[st.step, n <= step && st.stepDone]} />
+  const profileCard = (
+    <View style={ob.card} testID="host-onboarding-profile">
+      {progress}
+      {bar}
+      <Text style={ob.h2}>Tell renters who you are</Text>
+      <View>
+        <Text style={ob.lbl}>Display name (required)</Text>
+        <TextInput value={s.fullName} onChangeText={(v) => set({ fullName: v })} placeholder="How renters will see you" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Display name" />
+      </View>
+      <View>
+        <Text style={ob.lbl}>Short intro (optional)</Text>
+        <TextInput value={s.bio} onChangeText={(v) => set({ bio: v })} placeholder="A line or two about you" placeholderTextColor={B6.muted} multiline style={[ob.input, { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' as any }]} accessibilityLabel="Short intro" />
+      </View>
+      <Text style={ob.hint}>You can add a profile photo later from your dashboard.</Text>
+    </View>
+  );
+
+  const listingFields = (preview: boolean) => (
+    <>
+      <View>
+        <Text style={ob.lbl}>Listing title</Text>
+        <TextInput value={s.title} onChangeText={(v) => set({ title: v })} placeholder="e.g. Sunny Studio in Fort Greene" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Listing title" />
+      </View>
+      {!preview ? (
+        <>
+          <View>
+            <Text style={ob.lbl}>Address</Text>
+            <TextInput value={s.address} onChangeText={(v) => set({ address: v })} placeholder="Street address" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Address" />
+          </View>
+          <View>
+            <Text style={ob.lbl}>City</Text>
+            <TextInput value={s.city} onChangeText={(v) => set({ city: v })} placeholder="City" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="City" />
+          </View>
+        </>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={ob.lbl}>Monthly rent (USD)</Text>
+          <TextInput value={s.rent ? '$' + Number(s.rent).toLocaleString() : ''} onChangeText={(v) => set({ rent: v.replace(/[^0-9]/g, '') })} placeholder="$2,500" keyboardType="numeric" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Monthly rent" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={ob.lbl}>Beds</Text>
+          <TextInput value={bedsDisplay} onChangeText={(v) => set({ bedrooms: /studio/i.test(v) ? '0' : v.replace(/[^0-9]/g, '') })} placeholder="Studio" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Beds" />
+        </View>
+      </View>
+      {!preview ? (
+        <>
+          <View>
+            <Text style={ob.lbl}>Baths</Text>
+            <TextInput value={s.bathrooms} onChangeText={(v) => set({ bathrooms: v.replace(/[^0-9.]/g, '') })} keyboardType="numeric" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Baths" />
+          </View>
+          <View>
+            <Text style={ob.lbl}>Room type</Text>
+            <View style={ob.chips}>
+              {ROOM_TYPES.map((y) => (
+                <Pressable key={y} onPress={() => set({ roomType: y })} accessibilityRole="radio" accessibilityState={{ checked: s.roomType === y }} style={[ob.chip, s.roomType === y && ob.chipOn]}>
+                  <Text style={[ob.chipText, s.roomType === y && ob.chipTextOn]}>{y}</Text>
+                </Pressable>
               ))}
             </View>
-
-            <Text style={st.h1}>List your property</Text>
-            <Text style={st.lead}>Step {step} of {TOTAL_STEPS}: {titleFor}</Text>
-
-            {loading ? (
-              <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
-            ) : (
-              <>
-                {step === 1 && (
-                  <View style={{ gap: 14, marginBottom: 24 }}>
-                    {TYPES.map((t) => {
-                      const sel = s.hostType === t.key;
-                      return (
-                        <Pressable key={t.key} disabled={t.comingSoon} accessibilityRole="radio" accessibilityState={{ checked: sel, disabled: t.comingSoon }} accessibilityLabel={t.comingSoon ? `${t.title}, ${HOST_ROLE_COMING_SOON_LABEL}` : t.title} onPress={() => { if (!t.comingSoon) set({ hostType: t.key }); }} style={[st.typeCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }, t.comingSoon && { opacity: 0.6 }]}>
-                          <View style={st.typeBadge}><Text style={{ fontSize: 16, fontWeight: '800', color: C.primary }}>{t.emoji}</Text></View>
-                          <View style={{ flex: 1 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                              <Text style={st.typeTitle}>{t.title}</Text>
-                              {t.comingSoon ? (
-                                <View style={st.comingSoonBadge} testID={`host-role-coming-soon-${t.key}`}>
-                                  <Text style={st.comingSoonText}>{HOST_ROLE_COMING_SOON_LABEL}</Text>
-                                </View>
-                              ) : null}
-                            </View>
-                            <Text style={st.typeSub}>{t.sub}</Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                    {s.hostType === 'agent' || s.hostType === 'company' ? (
-                    <View>
-                      <Text style={st.lbl}>{s.hostType === 'agent' ? 'License Number' : 'Company Name'}</Text>
-                      <TextInput value={s.license} onChangeText={(v) => set({ license: v })} placeholder={s.hostType === 'agent' ? 'Your NY license number' : 'Your company name'} placeholderTextColor={C.ink3} style={st.input} />
-                    </View>
-                    ) : null}
-                  </View>
-                )}
-
-                {step === 2 && (
-                  <View style={{ gap: 14, marginBottom: 24 }}>
-                    <View>
-                      <Text style={st.lbl}>Display name</Text>
-                      <TextInput value={s.fullName} onChangeText={(v) => set({ fullName: v })} placeholder="How renters will see you" placeholderTextColor={C.ink3} style={st.input} />
-                    </View>
-                    <View>
-                      <Text style={st.lbl}>Short intro (optional)</Text>
-                      <TextInput value={s.bio} onChangeText={(v) => set({ bio: v })} placeholder="A line or two about you, your style, what you look for in a tenant" placeholderTextColor={C.ink3} multiline numberOfLines={4} style={[st.input, { minHeight: 100, textAlignVertical: 'top' as any, paddingTop: 12 }]} />
-                    </View>
-                    <Text style={{ fontSize: 14, color: C.ink3 }}>You can add a profile photo later from your dashboard.</Text>
-                  </View>
-                )}
-
-                {step === 3 && (
-                  <View style={{ gap: 14, marginBottom: 24 }}>
-                    <View>
-                      <Text style={st.lbl}>Listing title</Text>
-                      <TextInput value={s.title} onChangeText={(v) => set({ title: v })} placeholder="e.g. Sunny 1BR in Williamsburg" placeholderTextColor={C.ink3} style={st.input} />
-                    </View>
-                    <View>
-                      <Text style={st.lbl}>Address</Text>
-                      <TextInput value={s.address} onChangeText={(v) => set({ address: v })} placeholder="Street address" placeholderTextColor={C.ink3} style={st.input} />
-                    </View>
-                    <View>
-                      <Text style={st.lbl}>City</Text>
-                      <TextInput value={s.city} onChangeText={(v) => set({ city: v })} placeholder="City" placeholderTextColor={C.ink3} style={st.input} />
-                    </View>
-                    <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 12 }}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={st.lbl}>Monthly rent (USD)</Text>
-                        <TextInput value={s.rent} onChangeText={(v) => set({ rent: v.replace(/[^0-9]/g, '') })} placeholder="2500" keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
-                      </View>
-                      <View style={{ width: 100 }}>
-                        <Text style={st.lbl}>Beds</Text>
-                        <TextInput value={s.bedrooms} onChangeText={(v) => set({ bedrooms: v.replace(/[^0-9]/g, '') })} keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
-                      </View>
-                      <View style={{ width: 100 }}>
-                        <Text style={st.lbl}>Baths</Text>
-                        <TextInput value={s.bathrooms} onChangeText={(v) => set({ bathrooms: v.replace(/[^0-9]/g, '') })} keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
-                      </View>
-                    </View>
-                    <View>
-                      <Text style={st.lbl}>Room type</Text>
-                      {Platform.OS === 'web' ? (
-                        <View style={st.input}>
-                          <select value={s.roomType} onChange={(e: any) => set({ roomType: e.target.value })} style={{ border: 'none', backgroundColor: 'transparent', width: '100%', font: 'inherit', color: C.ink, outline: 'none' } as any}>
-                            {ROOM_TYPES.map((y) => <option key={y} value={y}>{y}</option>)}
-                          </select>
-                        </View>
-                      ) : (
-                        <Text style={[st.input, { color: C.ink2 }]}>{s.roomType}</Text>
-                      )}
-                    </View>
-                    <Text style={{ fontSize: 14, color: C.ink3 }}>This creates a draft listing. Add photos and publish from the dashboard when you're ready.</Text>
-                  </View>
-                )}
-
-                {step === 4 && (
-                  <View style={{ gap: 14, marginBottom: 24 }}>
-                    <View style={st.summary}>
-                      <Text style={st.sumRow}>Host type: <Text style={st.sumVal}>{TYPES.find((t) => t.key === s.hostType)?.title}</Text></Text>
-                      {s.fullName ? <Text style={st.sumRow}>Display name: <Text style={st.sumVal}>{s.fullName}</Text></Text> : null}
-                      {s.title ? <Text style={st.sumRow}>First listing: <Text style={st.sumVal}>{s.title}</Text></Text> : null}
-                      {s.address ? <Text style={st.sumRow}>Address: <Text style={st.sumVal}>{s.address}{s.city ? `, ${s.city}` : ''}</Text></Text> : null}
-                      {s.rent ? <Text style={st.sumRow}>Rent: <Text style={st.sumVal}>${s.rent}/mo</Text></Text> : null}
-                    </View>
-                    <View style={st.callout}>
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 4 }}>What's next</Text>
-                      <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 18 }}>Add photos to your draft listing and publish it from your dashboard. Verifying your identity unlocks the trusted host badge and higher placement.</Text>
-                    </View>
-                  </View>
-                )}
-
-                {error ? <Text style={{ color: C.danger, marginBottom: 12, fontSize: 14 }}>{error}</Text> : null}
-
-                {step < TOTAL_STEPS ? (
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <Btn label="Back" variant="outline" full onPress={back} style={{ flex: 1 }} />
-                    <Btn label={saving ? 'Saving…' : (step === TOTAL_STEPS - 1 ? 'Review' : 'Continue')} full onPress={next} disabled={!stepValid || saving} style={{ flex: 1 }} />
-                  </View>
-                ) : (
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <Btn label="Edit listing" variant="outline" full onPress={() => finish('listing')} style={{ flex: 1 }} disabled={!listingId} />
-                    <Btn label="Go to dashboard" full onPress={() => finish('dashboard')} style={{ flex: 1 }} />
-                  </View>
-                )}
-              </>
-            )}
           </View>
+          <Text style={ob.hint}>This creates a draft listing. Add photos and publish from the dashboard when you're ready.</Text>
+        </>
+      ) : null}
+    </>
+  );
+
+  const nextCard = (
+    <View style={ob.card} testID="host-onboarding-next-listing">
+      <View style={ob.progressHead}>
+        <Text style={ob.stepBadge}>Next: Step 3</Text>
+        <Text style={ob.stepName}>First listing</Text>
+      </View>
+      <Text style={ob.h2}>Add your first NYC listing</Text>
+      {listingFields(true)}
+      {buttons('Continue')}
+    </View>
+  );
+
+  const listingCard = (
+    <View style={ob.card} testID="host-onboarding-listing">
+      {progress}
+      {bar}
+      <Text style={ob.h2}>Add your first NYC listing</Text>
+      {listingFields(false)}
+      {buttons('Review')}
+    </View>
+  );
+
+  const reviewCard = (
+    <View style={ob.card} testID="host-onboarding-review">
+      {progress}
+      {bar}
+      <Text style={ob.h2}>Review your details</Text>
+      <Text style={ob.row}>Host type: <Text style={ob.rowVal}>{TYPES.find((t) => t.key === s.hostType)?.title}</Text></Text>
+      {s.fullName ? <Text style={ob.row}>Display name: <Text style={ob.rowVal}>{s.fullName}</Text></Text> : null}
+      {s.title ? <Text style={ob.row}>First listing: <Text style={ob.rowVal}>{s.title}</Text></Text> : null}
+      {s.address ? <Text style={ob.row}>Address: <Text style={ob.rowVal}>{s.address}{s.city ? ', ' + s.city : ''}</Text></Text> : null}
+      {s.rent ? <Text style={ob.row}>Rent: <Text style={ob.rowVal}>{'$' + Number(s.rent).toLocaleString()}/mo</Text></Text> : null}
+      <Text style={ob.hint}>Add photos to your draft listing and publish it from your dashboard.</Text>
+      <View style={ob.btnRow}>
+        <Pressable onPress={() => finish('listing')} disabled={!listingId} accessibilityRole="button" style={[ob.btn, ob.btnOutline, !listingId && { opacity: 0.5 }]}><Text style={ob.btnText}>Edit listing</Text></Pressable>
+        <Pressable onPress={() => finish('dashboard')} accessibilityRole="button" style={[ob.btn, ob.btnCoral]}><Text style={ob.btnText}>Go to dashboard</Text></Pressable>
+      </View>
+    </View>
+  );
+
+  const body = loading ? (
+    <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={B6.coral} /></View>
+  ) : step === 2 ? (
+    <View style={desktop ? ob.two : { gap: 14 }}>
+      <View style={desktop ? { flex: 1, minWidth: 0 } : null}>{profileCard}</View>
+      <View style={desktop ? { flex: 1, minWidth: 0 } : null}>{nextCard}</View>
+    </View>
+  ) : step === 3 ? listingCard : reviewCard;
+
+  const page = (
+    <ScrollView style={{ flex: 1, backgroundColor: B6.canvas }} contentContainerStyle={{ paddingBottom: 96 }}>
+      {!desktop ? (
+        <View style={ob.mobileBar}>
+          <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Back" style={ob.backBtn}>
+            <Feather name="arrow-left" size={22} color={B6.ink} />
+          </Pressable>
+          <Text style={ob.mobileTitle} accessibilityRole="header">Host onboarding</Text>
         </View>
-
-        {narrow ? null : <View style={st.right}>
-          <View style={{ alignItems: 'center', maxWidth: 320 }}>
-            <View style={st.heroOrb}><Text style={{ fontSize: 56, color: '#111111', fontWeight: '900' }}>R</Text></View>
-            <Text style={st.rTitle}>Share Your Space</Text>
-            <Text style={st.rSub}>List your property and find responsible tenants or roommates quickly</Text>
-          </View>
-        </View>}
+      ) : (
+        <Text style={ob.h1} accessibilityRole="header">Host onboarding</Text>
+      )}
+      <View style={!desktop ? { paddingHorizontal: 16 } : null}>
+        {body}
+        {error ? <Text style={ob.error}>{error}</Text> : null}
       </View>
     </ScrollView>
   );
+
+  if (Platform.OS === 'web' && desktop) return <HostShell activeKey="WebHostOnboarding">{page}</HostShell>;
+  return page;
 }
+
 
 const st = StyleSheet.create({
   split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#F2F3F5' },
@@ -427,4 +439,35 @@ const st = StyleSheet.create({
   heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#111111', marginBottom: 14, textAlign: 'center' },
   rSub: { fontSize: 16, color: '#111111', lineHeight: 24, textAlign: 'center' },
+});
+
+const ob = StyleSheet.create({
+  h1: { ...B6_DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: B6.ink, marginBottom: 16 },
+  mobileBar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 8, marginBottom: 8, backgroundColor: B6.card, borderBottomWidth: 1, borderBottomColor: B6.line },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  mobileTitle: { ...B6_DISPLAY, flex: 1, textAlign: 'center', marginRight: 44, fontSize: 18, fontWeight: '700', color: B6.ink },
+  two: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  card: { backgroundColor: B6.card, borderRadius: 16, borderWidth: 1, borderColor: B6.line, padding: 16, gap: 12 },
+  progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  stepBadge: { ...B6_BODY, fontSize: 14, fontWeight: '700', color: B6.ink },
+  stepName: { ...B6_BODY, fontSize: 14, color: B6.muted },
+  track: { height: 8, borderRadius: 4, backgroundColor: B6.canvas, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: B6.coral },
+  h2: { ...B6_DISPLAY, fontSize: 18, fontWeight: '700', color: B6.ink },
+  lbl: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink, marginBottom: 6 },
+  input: { ...B6_BODY, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: B6.lineStrong, paddingHorizontal: 14, fontSize: 16, color: B6.ink, backgroundColor: B6.card },
+  hint: { ...B6_BODY, fontSize: 14, lineHeight: 20, color: B6.muted },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: B6.lineStrong, justifyContent: 'center' },
+  chipOn: { backgroundColor: B6.ink, borderColor: B6.ink },
+  chipText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  chipTextOn: { color: '#FFFFFF' },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  btn: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  btnOutline: { backgroundColor: B6.card, borderWidth: 1.5, borderColor: B6.lineStrong },
+  btnCoral: { backgroundColor: B6.coral },
+  btnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
+  row: { ...B6_BODY, fontSize: 15, color: B6.secondary },
+  rowVal: { fontWeight: '700', color: B6.ink },
+  error: { ...B6_BODY, color: B6.link, fontSize: 14, marginTop: 12 },
 });

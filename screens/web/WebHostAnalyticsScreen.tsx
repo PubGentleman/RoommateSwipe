@@ -10,7 +10,8 @@ import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useNavigation } from '@react-navigation/native';
-import HostTieredAnalytics from '../../components/HostTieredAnalytics';
+import HostAnalyticsB6 from '../../components/HostAnalyticsB6';
+import { B6, B6_DISPLAY } from '../../components/host/batch6Tokens';
 import { clientAnalyticsTier } from '../../utils/hostAnalyticsTiers';
 import { canAccessAnalytics } from '../../utils/planGates';
 
@@ -25,10 +26,9 @@ export default function WebHostAnalyticsScreen() {
   if (tier) {
     return (
       <HostShell activeKey="WebHostAnalytics" noPadding>
-        <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, gap: 12 }}>
-          <View><H2>Analytics</H2><Sub>Views, saves and inquiries for your listings</Sub></View>
-          <HostTieredAnalytics initialTier={tier} onUpgrade={() => nav.navigate('WebHostSubscription')}
-            colors={{ bg: C.bg2, card: C.bg, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: C.success, bad: C.error }} />
+        <ScrollView style={{ flex: 1, backgroundColor: B6.canvas }} contentContainerStyle={{ padding: 24, gap: 16, paddingBottom: 96 }}>
+          <Text style={{ ...B6_DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: B6.ink }} accessibilityRole="header">Analytics</Text>
+          <HostAnalyticsB6 />
         </ScrollView>
       </HostShell>
     );

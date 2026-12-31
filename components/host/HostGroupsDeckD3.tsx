@@ -728,8 +728,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         title={selectedListing ? selectedListing.title : 'All my listings'}
         subtitle={activeListings.length > 0
           ? (selectedListing
-            ? (selectedListing.rent ? '$' + selectedListing.rent.toLocaleString() + '/mo · ' : '') + pluralRooms(selectedListing.openRooms || 1) + ' open'
-            : activeListings.length + ' active · ' + activeListings.reduce((n, l) => n + (l.openRooms || 1), 0) + ' open rooms')
+            ? (selectedListing.neighborhood || null)
+            : activeListings.length + ' active' + (Array.from(new Set(activeListings.map((l) => l.neighborhood).filter(Boolean))).length ? ' · ' + Array.from(new Set(activeListings.map((l) => l.neighborhood).filter(Boolean))).join(', ') : ''))
           : null}
         photo={selectedListing?.photo || null}
         onPickListing={() => setPickerOpen(true)}

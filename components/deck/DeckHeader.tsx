@@ -25,53 +25,42 @@ export function HostDeckControls({
   filterTestID: string;
 }) {
   const { width } = useWindowDimensions();
+  // Batch 6 shared host header: full-width listing picker card, then a row with the Shortlist chip and the Filters chip.
   return (
-    <View style={[st.selectorRow, width < 360 && { flexWrap: 'wrap', gap: 6 }]}>
+    <View style={st.b6Wrap}>
       <Pressable
         onPress={onPickListing}
         accessibilityRole="button"
         accessibilityLabel={pickerTestID === 'host-roommates-listing-selector' ? 'Select listing' : 'Select listing, ' + title}
         testID={pickerTestID}
-        style={[st.listingPill, width < 360 && { flexGrow: 1, flexBasis: '100%', width: '100%' }]}
+        style={st.b6Picker}
       >
-        {photo ? (
-          <Image source={{ uri: photo }} style={st.listingPillThumb} resizeMode="cover" />
-        ) : (
-          <View style={[st.listingPillThumb, { backgroundColor: HOST_D3.tint, alignItems: 'center', justifyContent: 'center' }]}>
-            <Feather name="home" size={14} color={HOST_D3.ink} />
-          </View>
-        )}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.listingPillTitle} numberOfLines={2}>{title}</Text>
-          {subtitle ? <Text style={st.listingPillOverline}>{subtitle}</Text> : null}
+          <Text style={st.b6PickerTitle} numberOfLines={2}>{title}</Text>
+          {subtitle ? <Text style={st.b6PickerSub} numberOfLines={1}>{subtitle}</Text> : null}
         </View>
-        <Feather name="chevron-down" size={18} color={HOST_D3.secondary} />
+        <Feather name="chevron-down" size={20} color={HOST_D3.ink} />
       </Pressable>
-      {!isDesktop ? (
+      <View style={st.b6ChipRow}>
         <Pressable
           onPress={onOpenShortlist}
           accessibilityRole="button"
           accessibilityLabel={'Shortlist (' + shortlistCount + ')'}
           testID={shortlistTestID}
-          style={[st.shortlistChip, width < 360 && { flex: 1 }]}
+          style={st.b6Chip}
         >
-          <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
+          <Text style={st.b6ChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
         </Pressable>
-      ) : null}
-      <Pressable
-        onPress={onOpenFilters}
-        accessibilityRole="button"
-        accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
-        testID={filterTestID}
-        style={[st.filterBtn, activeFilterCount > 0 && st.filterBtnActive]}
-      >
-        <Feather name="sliders" size={18} color={HOST_D3.ink} />
-        {activeFilterCount > 0 ? (
-          <View style={st.filterCountDot}>
-            <Text style={st.filterCountText}>{activeFilterCount}</Text>
-          </View>
-        ) : null}
-      </Pressable>
+        <Pressable
+          onPress={onOpenFilters}
+          accessibilityRole="button"
+          accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
+          testID={filterTestID}
+          style={[st.b6Chip, activeFilterCount > 0 && st.filterBtnActive]}
+        >
+          <Text style={st.b6ChipText}>Filters{activeFilterCount > 0 ? ' (' + activeFilterCount + ')' : ''}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -139,6 +128,13 @@ export function HostDeckSelectListing({
 }
 
 const st = StyleSheet.create({
+  b6Wrap: { gap: 10, marginBottom: 12 },
+  b6Picker: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
+  b6PickerTitle: { ...BODY_FONT, fontSize: 16, fontWeight: '700', color: '#111111' },
+  b6PickerSub: { ...BODY_FONT, fontSize: 14, color: '#5F6368', marginTop: 2 },
+  b6ChipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  b6Chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  b6ChipText: { ...BODY_FONT, fontSize: 14, fontWeight: '600', color: '#111111' },
   selectorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   listingPill: {
     flex: 1,
