@@ -1,3 +1,5 @@
+import PiHostTopMatch from './PiHostTopMatch';
+import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 /**
  * Pi Daily Feed (Phase 2) — shared by iOS (screens/renter/AIAssistantScreen.tsx) and Web
@@ -185,6 +187,7 @@ export default function PiDailyFeedView() {
   );
 
   const uid: string | undefined = user?.id;
+  const isHost = isHostSide(resolveAppRole(user ?? null));
   const wholeOnly = isWholeOrGroupRenterProfile(user);
   // CTO-159: solo whole-apartment renters also lose group picks and roommate/rent-split prompts.
   const soloWhole = isSoloWholeApartmentMode(user);
@@ -547,6 +550,8 @@ export default function PiDailyFeedView() {
               </View>
             </View>
 
+            {isHost ? <PiHostTopMatch userId={uid} listingContextId={listingContextId} /> : (
+              <>
             {feedStatus}
             {!loading && !error && topPick ? (
               <View style={[d3Card, { backgroundColor: '#FFF1EF', borderColor: 'rgba(255,90,74,0.25)' }]} testID="pi-top-pick">
@@ -567,14 +572,21 @@ export default function PiDailyFeedView() {
               <Text style={s.secondary} testID="pi-no-picks">No active picks for you right now. Check back later or browse Places.</Text>
             ) : null}
 
+              </>
+            )}
+
             <View style={d3Card} testID="pi-starter-pills">
               <Text style={[BODY, { fontWeight: '700', fontSize: 15, color: '#111111' }]}>Ask Pi anything about NYC housing</Text>
               <View style={s.pillWrap}>
-                {[
+                {(isHost ? [
+                  'Who fits my room?',
+                  'How should I price my room?',
+                  'How do group requests work?',
+                ] : [
                   'Rooms under $1,700 in Brooklyn',
                   'Near the L or G train',
                   'How do group applications work?',
-                ].map((prompt, i) => (
+                ]).map((prompt, i) => (
                   <Pressable key={prompt} onPress={() => ask(prompt)} disabled={asking} accessibilityRole="button" accessibilityLabel={prompt} testID={'pi-chip-d3-' + i}
                     style={{ minHeight: 36, maxWidth: '100%', paddingHorizontal: width <= 340 ? 10 : 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
                     <Text style={[BODY, { fontSize: 14, fontWeight: '600', color: '#111111' }]}>{prompt}</Text>
