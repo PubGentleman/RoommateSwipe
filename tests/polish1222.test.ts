@@ -75,7 +75,7 @@ describe('profile completeness from saved rows', () => {
     expect(smokingAnswerInRow(null)).toBe('');
   });
   it('profile page shows the completion bar', () => {
-    expect(read('screens/web/WebProfileScreen.tsx')).toContain('profile-completion-pct');
+    expect(read('components/profile/D3ProfileAndSettingsView.tsx')).toContain('profile-completion-pct');
   });
 });
 

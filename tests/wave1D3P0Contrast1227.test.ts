@@ -101,17 +101,18 @@ describe('P0-5/6 Web Messages and Chat', () => {
 
 describe('P0-7 Web Profile cover', () => {
   const src = read('screens/web/WebProfileScreen.tsx');
-  it('replaces the broken teal gradient with a flat coral-tint cover', () => {
+  it('uses clean D3 canvas without broken teal gradient', () => {
     expect(src).not.toContain('palette.coral 0%, #4ECDC4');
-    expect(src).toContain("backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)'");
+    expect(src).toContain('D3ProfileAndSettingsView');
   });
 });
 
 describe('P0-8 Web Create Listing stepper', () => {
   const src = read('screens/web/WebCreateListingScreen.tsx');
-  it('active/completed step marks use ink on coral and 14px numbers', () => {
-    expect(src).toContain('<Feather name="check" size={12} color={C.onPrimary} />');
-    expect(src).toContain("color: i === step ? C.onPrimary : C.ink4, fontSize: 14, fontWeight: '700'");
+  it('uses D3 7-segment progress bar with coral completed, ink current, and upcoming bars', () => {
+    expect(src).toContain('wizard-progress-card');
+    expect(src).toContain('i < step && { backgroundColor: B1.coral }');
+    expect(src).toContain('i === step && { backgroundColor: B1.ink }');
   });
 });
 

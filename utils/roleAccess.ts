@@ -101,32 +101,42 @@ const L = (key: string, label: string, icon: string): ProfileLink => ({ key, lab
 
 // Dec 25 2026 streamlining: trimmed to match the iOS Profile sections ("Your Profile" + "Settings & Support").
 // Discover/Matching/Saved shortcuts that duplicate tabs or live elsewhere were removed from the menu.
+// Dec 31 2026 (Batch 1 D3 Redesign, Screen 4): role-aware 3-group Profile menu with zero duplicate links.
 const RENTER_PROFILE_SECTIONS: ProfileSection[] = [
-  { title: 'Your Profile', links: [
-    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'), L('WebMatchPriorities', 'Match priorities', 'sliders'),
-    L('WebVerification', 'Verify identity', 'check-circle'),
+  { title: 'Your profile', links: [
+    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'),
+    L('WebMatchPriorities', 'Match priorities', 'sliders'),
+    L('WebLifestyleQuestions', 'Lifestyle questions', 'moon'),
+    L('WebVerification', 'Optional ID check', 'check-circle'),
   ] },
-  { title: 'Settings & Support', links: [
-    L('WebSettings', 'Settings', 'settings'), L('WebNotificationPreferences', 'Notifications', 'bell'),
-    L('WebMyInterests', 'My interests', 'heart'), L('WebRenterReviews', 'My reviews', 'star'),
-    L('WebLifestyleQuestions', 'Lifestyle questions', 'moon'), L('WebPrivacySecurity', 'Privacy & security', 'lock'),
-    L('WebInviteFriends', 'Invite friends', 'gift'), L('WebTermsOfService', 'Terms of Service', 'file-text'),
-    L('WebAboutInApp', 'About Rhome', 'info'),
+  { title: 'Activity & rewards', links: [
+    L('WebSavedListings', 'Saved listings', 'bookmark'),
+    L('WebMyInterests', 'My interests', 'heart'),
+    L('WebInviteFriends', 'Invite friends (earn a boost)', 'gift'),
+  ] },
+  { title: 'Account', links: [
+    L('WebSettings', 'Settings', 'settings'),
+    L('WebNotificationPreferences', 'Notifications', 'bell'),
+    L('WebPrivacySecurity', 'Privacy & security', 'lock'),
   ] },
 ];
 
 const HOST_PROFILE_SECTIONS: ProfileSection[] = [
-  { title: 'Your Profile', links: [
-    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'), L('WebMyListings', 'My Listings', 'home'),
+  { title: 'Host tools', links: [
+    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'),
+    L('WebMyListings', 'My Listings', 'home'),
     L('WebHostInquiries', 'Inquiries', 'inbox'),
-    L('WebVerification', 'Verify identity', 'check-circle'),
+    L('WebVerification', 'Optional ID check', 'check-circle'),
   ] },
-  { title: 'Settings & Support', links: [
-    L('WebSettings', 'Settings', 'settings'), L('WebNotificationPreferences', 'Notifications', 'bell'),
-    L('WebPrivacySecurity', 'Privacy & security', 'lock'), L('WebInviteFriends', 'Invite friends', 'gift'),
-    // CTO-69: host parity on web - subscription / billing and license verification live in the host Profile menu.
-    L('WebHostSubscription', 'Subscription & billing', 'credit-card'), L('WebBillingHistory', 'Billing history', 'file-text'),
-    L('WebTermsOfService', 'Terms of Service', 'file-text'), L('WebAboutInApp', 'About Rhome', 'info'),
+  { title: 'Billing & rewards', links: [
+    L('WebHostSubscription', 'Subscription & billing', 'credit-card'),
+    L('WebBillingHistory', 'Billing history', 'file-text'),
+    L('WebInviteFriends', 'Invite friends', 'gift'),
+  ] },
+  { title: 'Account', links: [
+    L('WebSettings', 'Settings', 'settings'),
+    L('WebNotificationPreferences', 'Notifications', 'bell'),
+    L('WebPrivacySecurity', 'Privacy & security', 'lock'),
   ] },
 ];
 

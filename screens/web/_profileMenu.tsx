@@ -1,68 +1,217 @@
-import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { useModeActions } from '../../hooks/useModeActions';
 import { profileMenuFor, resolveAppRole } from '../../utils/roleAccess';
-import { notify } from './_actions';
 import { isSoloWholeApartmentMode } from '../../utils/wholeApartment';
-import { C, Card, H3 } from './_shell';
+import { getMyProfile } from '../../services/profileService';
+import { B1, D3Card, D3SkeletonCard, focusRingWeb } from '../../components/d3/batch1Tokens';
+import { HostToRenterQuickSetupModal, hasRenterQuickProfile } from '../../components/roleSwitch/HostToRenterQuickSetupModal';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
-function MenuRow({ label, icon, onPress, testID }: { label: string; icon: string; onPress: () => void; testID?: string }) {
+function MenuRow({
+  label,
+  icon,
+  onPress,
+  testID,
+  last = false,
+  destructive = false,
+  disabled = false,
+  helperBadge,
+}: {
+  label: string;
+  icon?: string;
+  onPress: () => void;
+  testID?: string;
+  last?: boolean;
+  destructive?: boolean;
+  disabled?: boolean;
+  helperBadge?: string;
+}) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
+      disabled={disabled}
       testID={testID}
-      accessibilityRole="link"
-      style={({ hovered }: any) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10 },
-        hovered ? { backgroundColor: C.bg2 } : null,
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={({ hovered, pressed, focused }: any) => [
+        s.row,
+        !last && s.rowHairline,
+        hovered && !disabled && { backgroundColor: B1.coralTint },
+        pressed && !disabled && { opacity: 0.85 },
+        disabled && { opacity: 0.5 },
+        focused && focusRingWeb,
       ]}
     >
-      <Feather name={icon as IconName} size={16} color={C.ink2} />
-      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: C.ink }}>{label}</Text>
-      <Feather name="chevron-right" size={18} color={C.ink4} />
+      {icon ? <Feather name={icon as IconName} size={18} color={destructive ? B1.link : B1.inkSecondary} /> : null}
+      <Text style={[s.rowLabel, destructive && { color: B1.link }]}>{label}</Text>
+      {helperBadge ? <Text style={s.helperBadge}>{helperBadge}</Text> : null}
+      <Feather name="chevron-right" size={18} color={destructive ? B1.link : B1.inkSecondary} />
     </Pressable>
   );
 }
 
 /**
- * Everything that is not one of the role's tabs, reached from Profile. The lists come from utils/roleAccess (profileMenuFor),
- * the same module that defines the tabs and the route guard, so a link a role cannot open never shows up here.
+ * Screen 4 — D3 Role-aware Profile Menu.
+ * Grouped white 16px cards, 48px rows, hairlines, standardized "Switch to hosting" / "Switch to renting",
+ * and #C62F28 Sign out.
  */
-export function ProfileMenu() {
+export function ProfileMenu({
+  loading = false,
+  disabledKeys = [],
+}: {
+  loading?: boolean;
+  disabledKeys?: string[];
+} = {}) {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const { whoami } = useAdminRole();
   const { canSwitchMode, switchTo, becomeHost, signOut } = useModeActions();
+  const [quickSetupOpen, setQuickSetupOpen] = useState(false);
+
+  if (loading) {
+    return (
+      <View style={{ gap: 16 }} testID="profile-menu-loading">
+        <D3SkeletonCard height={180} />
+        <D3SkeletonCard height={148} />
+        <D3SkeletonCard height={196} />
+      </View>
+    );
+  }
+
   const role = resolveAppRole(user);
   const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
-  // CTO-69 Wave 2: solo whole-apartment renters don't see roommate-only items (Match priorities, Lifestyle questions).
+  // Solo whole-apartment renters don't see roommate-only items (Match priorities, Lifestyle questions).
   const wholeOnlyHidden = role === 'renter' && isSoloWholeApartmentMode(user) ? ['WebMatchPriorities', 'WebLifestyleQuestions'] : [];
   const sections = profileMenuFor(role, !!whoami?.role)
     .map((sec) => ({ ...sec, links: sec.links.filter((l) => !wholeOnlyHidden.includes(l.key)) }))
     .filter((sec) => sec.links.length > 0);
-  const modeRow = role === 'host'
-    ? (canSwitchMode ? { label: 'Switch to Renter', onPress: () => switchTo('renter') } : null)
-    : canSwitchMode ? { label: 'Switch to Host', onPress: () => switchTo('host') } : { label: 'Become a Host', onPress: becomeHost };
+
+  const handleSwitchToRenting = async () => {
+    if (!user?.id) return;
+    try {
+      const me = await getMyProfile(user.id);
+      if (!hasRenterQuickProfile(me?.profile)) {
+        setQuickSetupOpen(true);
+        return;
+      }
+    } catch { /* fall through to switch */ }
+    await switchTo('renter');
+  };
+
+  const handleSwitchRole = () => {
+    if (role === 'host') {
+      void handleSwitchToRenting();
+      return;
+    }
+    if (canSwitchMode) {
+      void switchTo('host');
+    } else {
+      void becomeHost();
+    }
+  };
+
   return (
-    <View style={{ gap: 24 }} testID="profile-menu">
-      {sections.map((sec) => (
-        <Card key={sec.title}>
-          <H3 style={{ marginBottom: 8 }}>{sec.title}</H3>
-          {sec.links.map((l) => <MenuRow key={l.key} label={l.label} icon={l.icon} onPress={() => go(l.key)} testID={`menu-${l.key}`} />)}
-          {(sec.title === 'Settings & Support' || sec.title === 'Account') ? (
-            <>
-              {modeRow ? <MenuRow label={modeRow.label} icon="refresh-cw" onPress={modeRow.onPress} testID="menu-switch-mode" /> : null}
-              <MenuRow label="Sign out" icon="log-out" onPress={signOut} testID="menu-sign-out" />
-            </>
-          ) : null}
-        </Card>
-      ))}
+    <View style={{ gap: 16 }} testID="profile-menu">
+      {sections.map((sec) => {
+        const isAccountSection = sec.title === 'Account';
+        return (
+          <D3Card key={sec.title} style={s.groupCard}>
+            <Text style={s.groupTitle}>{sec.title}</Text>
+            <View>
+              {sec.links.map((item, idx) => {
+                const isLast = !isAccountSection && idx === sec.links.length - 1;
+                const isDisabled = disabledKeys.includes(item.key);
+                return (
+                  <MenuRow
+                    key={item.key}
+                    label={item.label}
+                    icon={item.icon}
+                    onPress={() => go(item.key)}
+                    testID={`profile-menu-${item.key}`}
+                    last={isLast}
+                    disabled={isDisabled}
+                  />
+                );
+              })}
+              {isAccountSection && (role === 'renter' || role === 'host') ? (
+                <>
+                  <MenuRow
+                    label={role === 'host' ? 'Switch to renting' : 'Switch to hosting'}
+                    icon="repeat"
+                    onPress={handleSwitchRole}
+                    testID="profile-menu-switch-role"
+                  />
+                  <MenuRow
+                    label="Sign out"
+                    icon="log-out"
+                    onPress={() => { void signOut(); }}
+                    testID="profile-menu-sign-out"
+                    destructive
+                    last
+                  />
+                </>
+              ) : null}
+            </View>
+          </D3Card>
+        );
+      })}
+
+      <HostToRenterQuickSetupModal
+        visible={quickSetupOpen}
+        userId={user?.id}
+        onClose={() => setQuickSetupOpen(false)}
+        onCompleted={async () => {
+          setQuickSetupOpen(false);
+          await switchTo('renter');
+        }}
+      />
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  groupCard: {
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    gap: 4,
+  },
+  groupTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: B1.ink,
+    marginBottom: 4,
+    fontFamily: B1.fontHeading,
+  },
+  row: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+  },
+  rowHairline: {
+    borderBottomWidth: 1,
+    borderBottomColor: B1.hairline,
+  },
+  rowLabel: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: B1.ink,
+    fontFamily: B1.fontBody,
+  },
+  helperBadge: {
+    fontSize: 14,
+    color: B1.inkSecondary,
+    fontFamily: B1.fontBody,
+  },
+});

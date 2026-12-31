@@ -1051,7 +1051,7 @@ export const CreateEditListingScreen = () => {
             `${title.trim()} has been updated with new details`,
           );
         }
-        await showAlert({ title: 'Saved', message: 'Your listing has been updated.', variant: 'success' });
+        await showAlert({ title: 'Changes saved', message: 'Changes saved · View listing', variant: 'success' });
         navigation.goBack();
       }
     } catch (error) {
@@ -2558,7 +2558,7 @@ export const CreateEditListingScreen = () => {
             <>
               <Feather name="check" size={18} color={theme.text} />
               <Text style={wiz.nextBtnText}>
-                {isEditing ? 'Update Listing' : 'Publish Listing'}
+                {isEditing ? 'Save changes' : 'Publish listing'}
               </Text>
             </>
           ) : returnToReview ? (

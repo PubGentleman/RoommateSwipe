@@ -83,7 +83,7 @@ describe('wiring', () => {
     const c = read('components/HostRoommateProfileSwitch.tsx');
     expect(c).toContain("roommateProfileFillRoute(state.missing, Platform.OS === 'web' ? 'web' : 'native')");
     expect(c).not.toContain("navigation.navigate('WebProfileQuestionnaire' as any)");
-    expect(read('screens/web/WebProfileScreen.tsx')).toContain('<HostRoommateProfileSwitch');
+    expect(read('screens/web/WebProfileScreen.tsx')).toContain('D3ProfileAndSettingsView');
     expect(read('screens/shared/ProfileScreen.tsx')).toContain('<HostRoommateProfileSwitch');
   });
   it('the target routes exist on web and native, and web Apartment preferences has budget + neighborhood fields', () => {

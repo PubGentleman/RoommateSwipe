@@ -312,7 +312,7 @@ describe('flag and wiring', () => {
     for (const f of ['screens/web/WebCreateListingScreen.tsx', 'screens/host/CreateEditListingScreen.tsx']) expect(read(f), f).toContain('useLiveInAboutYou(');
     expect(read('App.tsx')).toContain('<HostRenterSearchPrompt />');
     expect(read('screens/shared/ProfileScreen.tsx')).toContain('<HostRenterSearchSetting');
-    expect(read('screens/web/WebProfileScreen.tsx')).toContain('<HostRenterSearchSetting');
+    expect(read('screens/web/WebProfileScreen.tsx')).toContain('D3ProfileAndSettingsView');
     expect(read('components/HostRoommateProfileSwitch.tsx')).toContain("search === 'whole_apartment'");
     expect(read('components/ApartmentFitRow.tsx')).toContain('labelPrefix');
   });

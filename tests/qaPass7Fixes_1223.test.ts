@@ -60,7 +60,7 @@ describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
 
   it('9. Free tier normalization in AuthContext, WebSettingsScreen, and WebManageSubscriptionScreen', () => {
     expect(read('contexts/AuthContext.tsx')).toContain("!(subscription.plan === 'basic' && !subscription?.stripe_subscription_id)");
-    expect(read('screens/web/WebSettingsScreen.tsx')).toContain("!(pl === 'basic' && !sub?.stripeSubscriptionId && !sub?.stripe_subscription_id)");
+    expect(read('screens/web/WebSettingsScreen.tsx')).toContain("hostPlanBadge(hostPlan) || 'Free'");
     const ms = read('screens/web/WebManageSubscriptionScreen.tsx');
     expect(ms).toContain("const isFreePlan = !sub?.stripe_subscription_id && (!rawPlan || rawPlan === 'free' || rawPlan === 'basic');");
     expect(ms).toContain("const plan = isFreePlan ? 'Free' : String(rawPlan);");

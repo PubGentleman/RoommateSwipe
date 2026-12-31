@@ -154,9 +154,8 @@ describe('P1 streamlining batch', () => {
   });
 
   it('web Profile menu matches the iOS Profile sections', () => {
-    for (const role of ['renter', 'host'] as const) {
-      expect(profileMenuFor(role).map((s) => s.title)).toEqual(['Your Profile', 'Settings & Support']);
-    }
+    expect(profileMenuFor('renter').map((s) => s.title)).toEqual(['Your profile', 'Activity & rewards', 'Account']);
+    expect(profileMenuFor('host').map((s) => s.title)).toEqual(['Host tools', 'Billing & rewards', 'Account']);
     const renter = profileMenuFor('renter').flatMap((s) => s.links.map((l) => l.key));
     for (const gone of ['WebEvents', 'WebActivityFeed', 'WebOpenGroups', 'WebGroupSwipe', 'WebSavedSearches', 'WebProfileViews']) {
       expect(renter).not.toContain(gone);
