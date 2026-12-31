@@ -1,41 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { B1, focusRingWeb } from '../d3/batch1Tokens';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { B1 } from '../d3/batch1Tokens';
+import { ApartmentPrefsForm, BATCH2_NYC_NEIGHBORHOODS, type ApartmentPrefsValue } from '../onboarding/ApartmentPrefsForm';
 
-export const NYC_QUICK_AREAS = [
-  'Williamsburg',
-  'Bushwick',
-  'Bed-Stuy',
-  'Astoria',
-  'Harlem',
-  'East Village',
-  'Lower East Side',
-  'Upper West Side',
-  'Park Slope',
-  'Crown Heights',
-  'Long Island City',
-  "Hell's Kitchen",
-] as const;
+export const NYC_QUICK_AREAS = BATCH2_NYC_NEIGHBORHOODS;
+export type QuickSetupPrefsValue = ApartmentPrefsValue;
 
-/**
- * Same value shape as Batch 2's ApartmentPrefsForm (components/onboarding/ApartmentPrefsForm.tsx),
- * so the quick setup can swap to that shared component once Batch 2 lands on this branch.
- */
-export interface QuickSetupPrefsValue {
-  budgetMin: string;
-  budgetMax: string;
-  moveInDate: string;
-  neighborhoods: string[];
-  mustHaves: string[];
-}
-
-/**
- * SWAP POINT (Designer, Dec 31 2026): Batch 2 makes ApartmentPrefsForm the single shared apartment-prefs component.
- * When components/onboarding/ApartmentPrefsForm.tsx is on this branch, replace the body of this component with:
- *   return <ApartmentPrefsForm value={value} onChange={onChange} showMustHaves={false} disabled={disabled} />;
- * and render it once (it contains budget, neighborhoods and move-in date together).
- * Until then this Batch 1 fallback renders the same fields, split across the 2 quick-setup steps.
- */
+/** Uses the shared Batch 2 form; only the existing quick move-in choices remain here. */
 export function QuickSetupPrefsFields({
   step,
   value,
@@ -51,65 +22,10 @@ export function QuickSetupPrefsFields({
   onFlexibleChange: (next: boolean) => void;
   disabled?: boolean;
 }) {
-  const toggleArea = (area: string) => {
-    const has = value.neighborhoods.includes(area);
-    onChange({
-      ...value,
-      neighborhoods: has ? value.neighborhoods.filter((a) => a !== area) : [...value.neighborhoods, area],
-    });
-  };
-
   if (step === 1) {
     return (
       <View style={{ gap: 16 }} testID="quick-setup-prefs-step1">
-        <View style={s.row2}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={s.label}>Min monthly ($)</Text>
-            <TextInput
-              value={value.budgetMin}
-              onChangeText={(v) => onChange({ ...value, budgetMin: v })}
-              keyboardType="numeric"
-              placeholder="1200"
-              placeholderTextColor={B1.inkSecondary}
-              editable={!disabled}
-              testID="quick-setup-budget-min"
-              style={s.input}
-            />
-          </View>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={s.label}>Max monthly ($)*</Text>
-            <TextInput
-              value={value.budgetMax}
-              onChangeText={(v) => onChange({ ...value, budgetMax: v })}
-              keyboardType="numeric"
-              placeholder="2200"
-              placeholderTextColor={B1.inkSecondary}
-              editable={!disabled}
-              testID="quick-setup-budget-max"
-              style={s.input}
-            />
-          </View>
-        </View>
-
-        <View style={{ gap: 8 }}>
-          <Text style={s.label}>NYC neighborhoods*</Text>
-          <View style={s.chipWrap}>
-            {NYC_QUICK_AREAS.map((area) => {
-              const active = value.neighborhoods.includes(area);
-              return (
-                <Pressable
-                  key={area}
-                  onPress={() => toggleArea(area)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={({ focused }: any) => [s.chip, active && s.chipActive, focused && focusRingWeb]}
-                >
-                  <Text style={[s.chipText, active && { fontWeight: '700' }]}>{area}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+        <ApartmentPrefsForm value={value} onChange={onChange} sections={['budget', 'areas']} disabled={disabled} />
       </View>
     );
   }
@@ -127,9 +43,10 @@ export function QuickSetupPrefsFields({
           return (
             <Pressable
               key={opt.label}
+              disabled={disabled}
               onPress={() => { onFlexibleChange(opt.flex); onChange({ ...value, moveInDate: opt.val }); }}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: active, disabled }}
               style={[s.chip, active && s.chipActive]}
             >
               <Text style={[s.chipText, active && { fontWeight: '700' }]}>{opt.label}</Text>
@@ -137,37 +54,20 @@ export function QuickSetupPrefsFields({
           );
         })}
       </View>
-
-      <View style={{ gap: 6 }}>
-        <Text style={s.label}>Or exact date (YYYY-MM-DD)</Text>
-        <TextInput
-          value={moveInDate}
-          onChangeText={(t) => { onChange({ ...value, moveInDate: t }); if (t.trim()) onFlexibleChange(false); }}
-          placeholder="2027-02-01"
-          placeholderTextColor={B1.inkSecondary}
-          editable={!disabled}
-          testID="quick-setup-movein"
-          style={s.input}
-        />
-      </View>
+      <ApartmentPrefsForm
+        value={value}
+        onChange={(next) => {
+          onChange(next);
+          if (next.moveInDate !== value.moveInDate) onFlexibleChange(!next.moveInDate);
+        }}
+        sections={['movein']}
+        disabled={disabled}
+      />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  row2: { flexDirection: 'row', gap: 12 },
-  label: { fontSize: 14, fontWeight: '600', color: B1.ink, fontFamily: B1.fontBody },
-  input: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: B1.mutedBorder,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 14,
-    fontSize: 16,
-    color: B1.ink,
-    fontFamily: B1.fontBody,
-  },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 40,

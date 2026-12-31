@@ -127,4 +127,23 @@ describe('Batch 1 D3 Redesign (CTO-255)', () => {
     expect(read('components/web/SidebarPanel.tsx')).toContain("['WebProfile', 'Profile', 'ProfileMain'].includes(activeKey) ? null");
     expect(read('components/NativeRenterChrome.tsx')).toContain("routeName === 'Profile' || routeName === 'ProfileMain' ? null");
   });
+  it('quick setup reuses the shared Batch 2 form with a sticky footer', () => {
+    const fields = read('components/roleSwitch/QuickSetupPrefsFields.tsx');
+    expect(fields).toContain("from '../onboarding/ApartmentPrefsForm'");
+    expect(fields).toContain("sections={['budget', 'areas']}");
+    expect(fields).toContain("sections={['movein']}");
+    expect(fields).not.toContain('<TextInput');
+    const shared = read('components/onboarding/ApartmentPrefsForm.tsx');
+    expect(shared).toContain("sections = ALL_SECTIONS");
+    expect(shared).toContain('neighborhoodOptions.slice(0, 8)');
+    expect(shared).toContain('More neighborhoods');
+    expect(shared).toContain("@react-native-community/datetimepicker");
+    const modal = read('components/roleSwitch/HostToRenterQuickSetupModal.tsx');
+    expect(modal).toContain('label="Next"');
+    expect(modal).toContain('label="Browse places"');
+    expect(modal).toContain('label="Back"');
+    expect(modal).toContain('variant="outline"');
+    expect(modal.indexOf('testID="quick-setup-footer"')).toBeGreaterThan(modal.indexOf('</ScrollView>'));
+    expect(modal).toContain("width: 480");
+  });
 });
