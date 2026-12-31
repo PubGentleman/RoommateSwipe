@@ -1,5 +1,5 @@
 /** Batch 1 renter boost card, driven by live boost status. Other states use Designer's 10-boost spec. */
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -8,9 +8,16 @@ import { formatBoostClock, formatEtDayTime, type ProfileBoostStatus } from '../.
 import { BOOST_COPY } from '../../constants/boostDraftStrings';
 import { B1, D3Button, D3Card, D3SkeletonCard } from '../d3/batch1Tokens';
 import { Bar, T } from '../boost/BoostKit';
+import { BoostConfirmSheet, BoostToast } from '../boost/BoostConfirmSheet';
 
 export function batch1BoostCardState(status: ProfileBoostStatus | null, secondsLeft: number) {
-  if (!status || !status.available || !status.eligible) return null;
+  if (!status || !status.available) return null;
+  if (!status.eligible) {
+    if (['profile_incomplete', 'incomplete_profile', 'profile_not_complete'].includes(status.ineligibleReason || '')) {
+      return { kind: 'incomplete' as const, title: BOOST_COPY.cardTitle, line: 'Finish your profile to use your free boost.' };
+    }
+    return null;
+  }
   if (status.isBoosted && secondsLeft > 0) {
     return {
       kind: 'active' as const,
@@ -35,8 +42,34 @@ export function batch1BoostCardState(status: ProfileBoostStatus | null, secondsL
   };
 }
 
-export function Batch1ProfileBoostCard({ onOpenBoost, onInvite }: { onOpenBoost: () => void; onInvite: () => void }) {
-  const { status, loading, secondsLeft, refresh } = useProfileBoostStatus();
+export function Batch1ProfileBoostCard({ onOpenBoost, onInvite, onFinishProfile }: { onOpenBoost: () => void; onInvite: () => void; onFinishProfile: () => void }) {
+  const { status, loading, secondsLeft, refresh, activate } = useProfileBoostStatus();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+  const start = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await activate();
+      if (result.status === 'already_active') {
+        setToast(BOOST_COPY.alreadyRunning);
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 3500);
+      }
+      setConfirm(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const confirmation = (
+    <>
+      <BoostConfirmSheet visible={confirm} earned={false} busy={busy} onStart={start} onCancel={() => { if (!busy) setConfirm(false); }} />
+      <BoostToast message={toast} />
+    </>
+  );
   const focusedOnce = useRef(false);
 
   // The first load happens in the hook. Reload when returning from the Boost screen.
@@ -50,12 +83,27 @@ export function Batch1ProfileBoostCard({ onOpenBoost, onInvite }: { onOpenBoost:
 
   if (loading && !status) return <D3SkeletonCard height={220} />;
   const view = batch1BoostCardState(status, secondsLeft);
-  // Loading, unavailable and ineligible profile-card states have no dedicated boost-card spec.
-  // Match the existing boost card: never offer a free boost without a live, eligible status.
-  if (!view) return null;
+  // Designer ruling: hide when unavailable or ineligible for any reason other than an incomplete profile.
+  if (!view) return toast ? <BoostToast message={toast} /> : null;
 
   const title = <Text style={[s.cardTitle, { marginBottom: 6 }]}>{view.title}</Text>;
+  if (view.kind === 'incomplete') {
+    return (
+      <D3Card tint testID="profile-boost-card">
+        {title}
+        <Text style={s.bioText}>{view.line}</Text>
+        <D3Button
+          label="Finish your profile"
+          variant="outline"
+          onPress={onFinishProfile}
+          style={{ marginTop: 12, width: '100%' }}
+          testID="profile-boost-finish"
+        />
+      </D3Card>
+    );
+  }
   return (
+    <>
     <D3Card tint testID="profile-boost-card">
       {view.kind === 'earned' || view.kind === 'used' ? (
         <Pressable
@@ -84,12 +132,22 @@ export function Batch1ProfileBoostCard({ onOpenBoost, onInvite }: { onOpenBoost:
       )}
 
       {view.kind === 'free' ? (
-        <D3Button
-          label="Activate free boost"
-          onPress={onOpenBoost}
-          style={{ marginTop: 12, width: '100%' }}
-          testID="profile-activate-boost"
-        />
+        <>
+          <D3Button
+            label="Activate free boost"
+            onPress={() => setConfirm(true)}
+            style={{ marginTop: 12, width: '100%' }}
+            testID="profile-activate-boost"
+          />
+          <Pressable
+            onPress={onOpenBoost}
+            accessibilityRole="link"
+            style={s.boostInviteBtn}
+            testID="profile-boost-how"
+          >
+            <Text style={s.editLinkText}>How boosts work</Text>
+          </Pressable>
+        </>
       ) : null}
 
       {view.kind === 'active' ? (
@@ -111,6 +169,8 @@ export function Batch1ProfileBoostCard({ onOpenBoost, onInvite }: { onOpenBoost:
         <Text style={s.editLinkText}>Invite a friend for an extra boost →</Text>
       </Pressable>
     </D3Card>
+    {confirmation}
+    </>
   );
 }
 
