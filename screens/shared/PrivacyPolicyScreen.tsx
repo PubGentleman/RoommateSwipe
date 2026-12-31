@@ -146,6 +146,9 @@ export default function PrivacyPolicyScreen() {
         <LegalP bold>
           We do not sell your personal data to third parties.
         </LegalP>
+        <LegalP>
+          We don't sell or share your mobile number or text-message consent with third parties for their own marketing.
+        </LegalP>
       </Section>
 
       <Section id="p4" title="4. Your Choices and Controls">
