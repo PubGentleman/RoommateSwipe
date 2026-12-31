@@ -173,6 +173,8 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
         </ScrollView>
       ) : (
       <>
+      {/* DES-66: the desktop hub header (Now in New York City / Discover) is folded into the Places header row title. */}
+      {activeTab === 'roommates' && !roomsOnly ? (
       <View style={[s.hubHeader, { backgroundColor: c.bg }]} testID="discover-hub-header">
         <View style={s.hubInner}>
           <View style={s.titleGroup}>
@@ -225,6 +227,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
           ) : null}
         </View>
       </View>
+      ) : null}
 
       <AnnouncementBanner />
       <View style={s.content}>

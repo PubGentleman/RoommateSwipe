@@ -223,7 +223,8 @@ describe('Fix 6 + 8 + 9 + 10: polish', () => {
 
   it('scope=whole shows "Whole Apartments", hides room chips, and shortens the mobile placeholder', () => {
     const explore = read('screens/web/WebExploreScreen.tsx');
-    expect(explore).toContain("hubScope === 'whole' ? 'Whole Apartments'");
+    // DES-66: the Places title is "Places in NYC" on every scope.
+    expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain("DISCOVER_TITLE = 'Places in NYC'");
     // 08-filters (Dec 29): room type lives in the shared Places filters sheet.
     expect(explore).toContain('<PlacesFiltersPanel');
     expect(explore).toContain('placeholder={PLACES_SEARCH_PLACEHOLDER}');

@@ -120,7 +120,9 @@ describe('Designer UI review (Dec 29 2026)', () => {
 
     const exp = read('screens/web/WebExploreScreen.tsx');
     expect(exp).toContain('signed-out-mobile-search');
-    expect(exp).toContain('desktop-header-signin');
+    // DES-66: the signed-out desktop Sign in moved into the shared Places header row.
+    expect(exp).toContain('<DiscoverHeaderRow');
+    expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain('desktop-header-signin');
     expect(exp).toContain('No places match');
     expect(exp).not.toContain("whole ? 'Request a tour'");
     expect(PLACES_SEARCH_PLACEHOLDER).toBe('Neighborhood, address, or filters like “under 2k”');

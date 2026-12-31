@@ -56,6 +56,10 @@ export interface PlacesFiltersPanelProps {
   desktopPopover?: DesktopPopover | null;
   /** Desktop popover: window position measured under the quick-filter row (anchored under the row). */
   popoverAnchor?: { top: number; left: number } | null;
+  /** Web Discover: fit-weight editor shown as the first section of the full Filters sheet. */
+  fitSection?: React.ReactNode;
+  /** Increment to scroll the full Filters sheet to the fit section. */
+  scrollToFitSection?: number;
 }
 
 export type DesktopPopover = 'areas' | 'price' | 'beds' | 'pets' | 'movein' | 'more';
@@ -598,6 +602,26 @@ function Footer({ draftCount, loading, resetDisabled, onReset, onShow, resetLabe
 export default function PlacesFiltersPanel(props: PlacesFiltersPanelProps) {
   const { visible, surface, filters, onApply, onClose, excludeHostId, hasCommuteDestination = false, countOverride, onReset } = props;
   const insets = useSafeAreaInsets();
+  const fullScrollRef = useRef<ScrollView>(null);
+  const fitSectionRef = useRef<View>(null);
+  useEffect(() => {
+    if (!visible || !props.scrollToFitSection) return;
+    const go = () => {
+      const sc: any = fullScrollRef.current;
+      const target: any = fitSectionRef.current;
+      if (!sc) return;
+      const node: any = Platform.OS === 'web' ? (typeof sc.getScrollableNode === 'function' ? sc.getScrollableNode() : sc) : null;
+      if (node && target && typeof node.getBoundingClientRect === 'function' && typeof target.getBoundingClientRect === 'function') {
+        node.scrollTop += target.getBoundingClientRect().top - node.getBoundingClientRect().top;
+      } else {
+        sc.scrollTo?.({ y: 0, animated: false });
+      }
+    };
+    const t1 = setTimeout(go, 0);
+    const t2 = setTimeout(go, 350);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, props.scrollToFitSection]);
   const { width } = useWindowDimensions();
   const [draft, setDraft] = useState<PlacesFilterState>(() => sanitizePlacesFilters(filters));
   useEffect(() => { if (visible) setDraft(sanitizePlacesFilters(filters)); }, [visible, filters]);
@@ -619,6 +643,11 @@ export default function PlacesFiltersPanel(props: PlacesFiltersPanelProps) {
   }, [visible, onClose]);
 
   if (!visible) return null;
+  const fitTop = props.fitSection ? (
+    <View ref={fitSectionRef} testID="places-filters-fit-section">
+      <Section title="What matters to you">{props.fitSection}</Section>
+    </View>
+  ) : null;
   const desktop = surface === 'desktop';
   const pop = desktop ? (props.desktopPopover ?? 'more') : null;
   const title = draftCount > 0 ? 'Filters · ' + draftCount : 'Filters';
@@ -670,7 +699,8 @@ export default function PlacesFiltersPanel(props: PlacesFiltersPanelProps) {
             <Text style={st.headTitle}>{title.replace('Filters', 'More filters')}</Text>
             <View style={{ width: 44 }} />
           </View>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
+          <ScrollView ref={fullScrollRef} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
+            {fitTop}
             <AllSections d={draft} patch={patch} setAmenity={setAmenity} compact={false} hasCommute={hasCommuteDestination} />
           </ScrollView>
           {footer}
@@ -688,7 +718,8 @@ export default function PlacesFiltersPanel(props: PlacesFiltersPanelProps) {
           <Text style={st.headTitle}>{title}</Text>
           <View style={{ width: 44 }} />
         </View>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={fullScrollRef} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
+          {fitTop}
           <AllSections d={draft} patch={patch} setAmenity={setAmenity} compact={compact} hasCommute={hasCommuteDestination} />
         </ScrollView>
         {footer}

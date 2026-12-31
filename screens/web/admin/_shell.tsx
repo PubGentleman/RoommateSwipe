@@ -51,7 +51,7 @@ export const Card = ({ children, style }: { children: React.ReactNode; style?: a
 );
 
 export function Btn({
-  label, onPress, variant = 'primary', size = 'md', feather, style, full, disabled,
+  label, onPress, variant = 'primary', size = 'md', feather, style, full, disabled, mutedWhenDisabled = false,
 }: {
   label: string;
   onPress?: () => void;
@@ -61,6 +61,7 @@ export function Btn({
   style?: any;
   full?: boolean;
   disabled?: boolean;
+  mutedWhenDisabled?: boolean;
 }) {
   const padH = size === 'sm' ? 12 : 16;
   const padV = size === 'sm' ? 6 : 10;
@@ -78,6 +79,7 @@ export function Btn({
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
+      {...(mutedWhenDisabled ? { disabled, accessibilityRole: 'button' as const, 'aria-disabled': !!disabled } as any : {})}
       style={[
         {
           flexDirection: 'row',
@@ -92,11 +94,12 @@ export function Btn({
         },
         variantBg,
         full ? { width: '100%' } : null,
+        disabled && mutedWhenDisabled ? { backgroundColor: '#F2F3F5', borderColor: '#F2F3F5', opacity: 1 } : null,
         style,
       ]}
     >
       {feather ? <Feather name={feather} size={fontSize + 2} color={txt} /> : null}
-      <Text style={{ color: txt, fontWeight: '700', fontSize }}>{label}</Text>
+      <Text style={{ color: disabled && mutedWhenDisabled ? '#9AA0A6' : txt, fontWeight: '700', fontSize }}>{label}</Text>
     </Pressable>
   );
 }
