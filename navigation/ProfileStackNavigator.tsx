@@ -51,7 +51,7 @@ import { PlanComparisonScreen } from '../screens/shared/PlanComparisonScreen';
 import { BillingHistoryScreen } from '../screens/shared/BillingHistoryScreen';
 import MatchPrioritiesScreen from '../screens/renter/MatchPrioritiesScreen';
 import { ActivityFeedScreen } from '../screens/shared/ActivityFeedScreen';
-import TestimonialsScreen from '../screens/shared/TestimonialsScreen';
+import TestimonialsScreen from '../screens/shared/TestimonialsB8Screen';
 import WriteTestimonialScreen from '../screens/shared/WriteTestimonialScreen';
 import InviteFriendsScreen from '../screens/shared/InviteFriendsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';

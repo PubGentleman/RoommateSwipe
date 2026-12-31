@@ -266,7 +266,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
     return (
       <View key={star} style={styles.starBarRow}>
         <Text style={styles.starBarLabel}>{star}</Text>
-        <Feather name="star" size={12} color={palette.amber} />
+        <Feather name="star" size={12} color={'#111111'} />
         <View style={styles.starBarTrack}>
           <View style={[styles.starBarFill, { width: `${fillPct}%` }]} />
         </View>
@@ -325,7 +325,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
           <View style={{ width: 22 }} />
         </View>
         <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={palette.amber} />
+          <ActivityIndicator size="large" color={'#111111'} />
         </View>
       </View>
     );
@@ -368,14 +368,18 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
         {!isHost || tab === 'received' ? (
           <>
             <View style={styles.typeBanner}>
-              <Feather name="user" size={14} color={palette.amber} />
+              <Feather name="user" size={14} color={'#111111'} />
               <Text style={styles.typeBannerText}>These reviews are about the host/agent, not a specific property</Text>
             </View>
 
             {summary && summary.reviewCount > 0 ? (
               <View style={styles.summaryCard}>
                 <View style={styles.summaryTop}>
-                  <Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+                  {summary.reviewCount >= 3 ? (
+<Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+) : (
+<Text style={[styles.reviewCountText, { flexShrink: 1, maxWidth: 150 }]} testID="reviews-not-enough">Not enough reviews for an average yet.</Text>
+)}
                   <View>
                     <View style={styles.avgStars}>
                       {[1, 2, 3, 4, 5].map(star => (
@@ -383,7 +387,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
                           key={star}
                           name="star"
                           size={18}
-                          color={star <= Math.round(summary.averageRating || 0) ? palette.amber : theme.surface3}
+                          color={star <= Math.round(summary.averageRating || 0) ? '#111111' : theme.surface3}
                         />
                       ))}
                     </View>
@@ -413,7 +417,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
                 style={styles.writeBtn}
                 onPress={() => { setComposeFor(currentHostEligibility); setShowWriteReview(true); }}
               >
-                <Feather name="edit-3" size={16} color={palette.amber} />
+                <Feather name="edit-3" size={16} color={'#111111'} />
                 <Text style={styles.writeBtnText}>Review this Host</Text>
                 <BasisBadge basis={currentHostEligibility.basis} />
               </Pressable>
@@ -480,7 +484,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
                         key={star}
                         name="star"
                         size={14}
-                        color={star <= review.rating ? palette.amber : theme.surface3}
+                        color={star <= review.rating ? '#111111' : theme.surface3}
                       />
                     ))}
                   </View>
@@ -511,8 +515,8 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
                           style={[styles.helpfulBtn, helpedIds.has(review.id) ? styles.helpfulBtnActive : null]}
                           onPress={() => handleHelpful(review.id)}
                         >
-                          <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? palette.amber : theme.textFaint} />
-                          <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: palette.amber } : null]}>
+                          <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? '#111111' : theme.textFaint} />
+                          <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: '#111111' } : null]}>
                             Helpful{review.helpful_count > 0 ? ` (${review.helpful_count})` : ''}
                           </Text>
                         </Pressable>
@@ -581,7 +585,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
                       </View>
                     ) : (
                       <Pressable style={styles.addReplyBtn} onPress={() => setReplyingTo(review.id)}>
-                        <Feather name="corner-down-right" size={14} color={palette.amber} />
+                        <Feather name="corner-down-right" size={14} color={'#111111'} />
                         <Text style={styles.addReplyText}>Reply to this review</Text>
                       </Pressable>
                     )
@@ -720,7 +724,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
   );
 };
 
-const ACCENT = palette.amber;
+const ACCENT = '#111111';
 const GREEN = '#3ECF8E';
 
 function basisLabel(basis: EligibleHostBasis): string {

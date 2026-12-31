@@ -340,7 +340,11 @@ export const MyRenterReviewsScreen: React.FC = () => {
               {summary && summary.reviewCount > 0 ? (
                 <View style={styles.summaryCard}>
                   <View style={styles.summaryTop}>
-                    <Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+                    {summary.reviewCount >= 3 ? (
+<Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+) : (
+<Text style={[styles.reviewCountText, { flexShrink: 1, maxWidth: 150 }]} testID="reviews-not-enough">Not enough reviews for an average yet.</Text>
+)}
                     <View>
                       {renderStars(Math.round(summary.averageRating || 0), 18)}
                       <Text style={styles.reviewCountText}>
