@@ -41,11 +41,11 @@ async function store(p: PendingSignupMarketing) {
   } catch { /* storage unavailable */ }
 }
 
-export default function SignupMarketingOptIns({ forceShowSms }: { forceShowSms?: boolean } = {}) {
+export default function SignupMarketingOptIns() {
   const [p, setP] = useState<PendingSignupMarketing>({ push: false, sms: false, phone: '' });
   const [touched, setTouched] = useState(false);
   const serverSmsEnabled = useAnnouncementSmsEnabled();
-  const smsEnabled = forceShowSms ? true : (SMS_CONSENT_SIGNUP_ENABLED && serverSmsEnabled);
+  const smsEnabled = SMS_CONSENT_SIGNUP_ENABLED && serverSmsEnabled;
 
   const update = (n: Partial<PendingSignupMarketing>) => setP((x) => {
     const y = { ...x, ...n };
