@@ -16,6 +16,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import Batch4Shell from '../../components/navigation/Batch4Shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { resolveAppRole } from '../../utils/roleAccess';
+import { WebPage } from './_shell';
 import { Feather } from '../../components/VectorIcons';
 import {
   getConversationSharedMedia,
@@ -44,6 +48,15 @@ function formatShortDate(iso?: string): string {
 }
 
 export default function WebSharedMediaScreen() {
+  const { user } = useAuth() as any;
+  const role = resolveAppRole(user);
+  if (user && (role === 'agent' || role === 'company') && Platform.OS === 'web') {
+    return <WebPage bg="#F2F3F5"><SharedMediaContent /></WebPage>;
+  }
+  return <Batch4Shell screen="media"><SharedMediaContent /></Batch4Shell>;
+}
+
+function SharedMediaContent() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { width } = useWindowDimensions();
@@ -118,7 +131,7 @@ export default function WebSharedMediaScreen() {
   };
 
   const backLabel = conversationName ? `← Back to ${conversationName}` : '← Back to conversation';
-  const isDesktop = width >= 960;
+  const isDesktop = width >= 1024;
 
   return (
     <ScrollView style={s.page} contentContainerStyle={s.pageContent} testID="shared-media-screen">
@@ -134,13 +147,14 @@ export default function WebSharedMediaScreen() {
         </Pressable>
 
         <View style={s.titleBlock}>
-          <Text style={s.title} accessibilityRole="header">
+          <Text style={[s.title, { fontSize: width <= 340 ? 21 : 24 }]} accessibilityRole="header">
             Shared media
           </Text>
           <Text style={s.sub}>Photos, files, and links from this conversation</Text>
         </View>
 
-        <View style={s.chips} accessibilityRole={'tablist' as any} testID="shared-media-tabs">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={[s.chips, { width: 'auto' as any }]} accessibilityRole={'tablist' as any} testID="shared-media-tabs">
           {([
             { key: 'photos' as const, label: `Photos (${photos.length})` },
             { key: 'files' as const, label: `Files (${files.length})` },
@@ -155,13 +169,14 @@ export default function WebSharedMediaScreen() {
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={t.label}
                 testID={`shared-media-tab-${t.key}`}
-                style={({ focused }: any) => [s.chip, on ? s.chipOn : null, focused ? s.focus : null]}
+                style={({ focused }: any) => [s.chip, width <= 340 ? { paddingHorizontal: 10 } : null, on ? s.chipOn : null, focused ? s.focus : null]}
               >
-                <Text style={[s.chipText, on ? s.chipTextOn : null]}>{t.label}</Text>
+                <Text numberOfLines={1} style={[s.chipText, on ? s.chipTextOn : null]}>{t.label}</Text>
               </Pressable>
             );
           })}
         </View>
+        </ScrollView>
 
         {loading ? (
           <View style={s.grid} testID="shared-media-loading">
@@ -382,15 +397,15 @@ const s = StyleSheet.create({
   pageContent: { paddingBottom: 40 },
   layout: {
     width: '100%',
-    maxWidth: 880,
+    maxWidth: 820,
     alignSelf: 'center',
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 16,
     gap: 14,
   },
   layoutDesktop: {
-    paddingHorizontal: 28,
-    paddingTop: 24,
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   backLink: {
     alignSelf: 'flex-start',
@@ -420,16 +435,18 @@ const s = StyleSheet.create({
   },
   chips: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 8,
+    width: '100%',
   },
   chip: {
-    minHeight: 44,
-    paddingHorizontal: 16,
+    height: 36,
+    paddingHorizontal: 14,
+    flexShrink: 0,
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(17,17,17,0.12)',
+    borderColor: 'rgba(17,17,17,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
