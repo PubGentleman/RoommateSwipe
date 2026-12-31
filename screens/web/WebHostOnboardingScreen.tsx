@@ -337,12 +337,12 @@ export default function WebHostOnboardingScreen({ nativeContinuation }: { native
           </View>
         </>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}>
+      <View testID="host-onboarding-rent-beds" style={width < 360 ? { flexDirection: 'column', gap: 12 } : { flexDirection: 'row', gap: 12 }}>
+        <View style={width < 360 ? { width: '100%' } : { flex: 1 }}>
           <Text style={ob.lbl}>Monthly rent (USD)</Text>
           <TextInput value={s.rent ? '$' + Number(s.rent).toLocaleString() : ''} onChangeText={(v) => set({ rent: v.replace(/[^0-9]/g, '') })} placeholder="$2,500" keyboardType="numeric" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Monthly rent" />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={width < 360 ? { width: '100%' } : { flex: 1 }}>
           <Text style={ob.lbl}>Beds</Text>
           <TextInput value={bedsDisplay} onChangeText={(v) => set({ bedrooms: /studio/i.test(v) ? '0' : v.replace(/[^0-9]/g, '') })} placeholder="Studio" placeholderTextColor={B6.muted} style={ob.input} accessibilityLabel="Beds" />
         </View>
@@ -396,7 +396,7 @@ export default function WebHostOnboardingScreen({ nativeContinuation }: { native
       {progress}
       {bar}
       <Text style={ob.h2}>Review your details</Text>
-      <Text style={ob.row}>Host type: <Text style={ob.rowVal}>{TYPES.find((t) => t.key === s.hostType)?.title}</Text></Text>
+      <Text style={ob.row}>Host type: <Text style={ob.rowVal}>{s.hostType === 'live_in_host' ? 'Live-in host' : TYPES.find((t) => t.key === s.hostType)?.title}</Text></Text>
       {s.fullName ? <Text style={ob.row}>Display name: <Text style={ob.rowVal}>{s.fullName}</Text></Text> : null}
       {s.title ? <Text style={ob.row}>First listing: <Text style={ob.rowVal}>{s.title}</Text></Text> : null}
       {s.address ? <Text style={ob.row}>Address: <Text style={ob.rowVal}>{s.address}{s.city ? ', ' + s.city : ''}</Text></Text> : null}
