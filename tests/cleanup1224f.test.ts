@@ -16,17 +16,15 @@ describe('cleanup 1224f', () => {
     expect(mig).toContain('revoke delete, truncate, trigger, references on public.user_ai_memory from authenticated;');
   });
 
-  it('client writers only use real user_ai_memory columns', () => {
-    const sheet = read('components/RhomeAISheet.tsx');
-    expect(sheet).not.toMatch(/memoryUpdate\.(commute_preference|priority_factor)/);
-    expect(sheet).toContain("memoryUpdate.memory_notes = [...keptNotes.slice(-10), label + ': ' + optionLabel];");
-    expect(sheet).toContain("if (question.profileField === 'roommateRelationship') memoryUpdate.social_preference = value;");
-    for (const f of ['screens/renter/onboarding/PlaceSeekerOnboardingScreen.tsx', 'screens/renter/onboarding/RoommateOnboardingScreen.tsx']) {
+  it('client screens pause user_ai_memory writes until Pi launch', () => {
+    for (const f of [
+      'components/RhomeAISheet.tsx',
+      'screens/renter/onboarding/PlaceSeekerOnboardingScreen.tsx',
+      'screens/renter/onboarding/RoommateOnboardingScreen.tsx',
+    ]) {
       const src = read(f);
-      const i = src.indexOf("from('user_ai_memory').upsert({");
-      const block = src.slice(i, src.indexOf('onConflict', i));
-      expect(block, f).toContain('last_updated:');
-      expect(block, f).not.toMatch(/\bupdated_at:/);
+      expect(src, f).toContain('await skipUserAIMemoryWrite();');
+      expect(src, f).not.toContain("from('user_ai_memory')");
     }
   });
 
