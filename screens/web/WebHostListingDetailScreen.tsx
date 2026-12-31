@@ -30,6 +30,9 @@ import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { listingWasPublished } from '../../services/stateTermsService';
 
 
+import { Share } from 'react-native';
+import { fetchHostListingViewCounts } from '../../services/hostViewCounts';
+import { B6, B6_DISPLAY, B6_BODY, bedsLabelB6, bathsLabelB6, viewsAllTimeLabel, inquiriesLabel } from '../../components/host/batch6Tokens';
 import { palette } from '../../constants/tokens';
 type WebListingRouteParams = {
   WebHostListingDetail: { listingId?: string; propertyId?: string };
@@ -247,7 +250,7 @@ export default function WebHostListingDetailScreen() {
         <View style={s.centered}>
           <H2>Couldn't load this listing</H2>
           <Sub style={{ marginTop: 8 }}>Please check your connection and try again.</Sub>
-          <Button label="Try again" onPress={load} style={{ marginTop: 20 }} />
+          <Button label="Retry" onPress={load} style={{ marginTop: 20 }} />
         </View>
       </WebPage>
     );
@@ -268,6 +271,66 @@ export default function WebHostListingDetailScreen() {
   }
 
   const photos = (property.photos || []).filter(Boolean);
+  if (isOwner && listingId) {
+    const setStatus = async (next: 'active' | 'paused' | 'rented') => {
+      if (!currentUserId) return;
+      if (next === 'active' && property.isRented) { await reactivate(); return; }
+      if (next === 'active' && !(await ensureStateTerms({ listingState: property.state, publishing: true, wasPublished: listingWasPublished(property) }, () => { void setStatus('active'); }))) return;
+      setStatusBusy(true);
+      try {
+        const patch = next === 'active'
+          ? { is_rented: false, is_paused: false, is_active: true, rented_date: null }
+          : next === 'paused'
+            ? { is_rented: false, is_paused: true, rented_date: null }
+            : { is_rented: true, rented_date: new Date().toISOString() };
+        await updateListing(listingId, patch as any, currentUserId);
+        notify(next === 'active' ? 'Listing is active' : next === 'paused' ? 'Listing paused' : 'Marked as rented');
+        await refreshProperty();
+      } catch (e: any) {
+        notify(e?.message || 'Could not update listing');
+      } finally { setStatusBusy(false); }
+    };
+    const shareListing = async () => {
+      const url = publicListingUrl(listingId);
+      try {
+        if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) {
+          await (navigator as any).share({ title: property.title || 'Listing', url });
+          return;
+        }
+        if (Platform.OS !== 'web') {
+          await Share.share({ message: url, url });
+          return;
+        }
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          notify('Listing link copied');
+        }
+      } catch { /* share dismissed */ }
+    };
+    const ownerPhotos = (property.photos || []).filter(Boolean);
+    return (
+      <>
+        <HostListingDetailB6
+          property={property}
+          listingId={listingId}
+          winW={winW}
+          statusBusy={statusBusy}
+          setStatus={(n) => { void setStatus(n); }}
+          onEdit={() => { try { (navigation as any).navigate('WebCreateListing', { listingId }); } catch { go('WebMyListings'); } }}
+          onShare={() => { void shareListing(); }}
+          onBack={() => { try { if ((navigation as any).canGoBack?.()) (navigation as any).goBack(); else go('WebMyListings'); } catch { go('WebMyListings'); } }}
+          onOpenGallery={() => { setGalleryIndex(0); setGalleryOpen(true); }}
+          gallery={(
+            <Modal visible={galleryOpen} transparent animationType="fade" onRequestClose={() => setGalleryOpen(false)}>
+              <PhotoLightbox photos={ownerPhotos} index={galleryIndex} onIndexChange={setGalleryIndex} onClose={() => setGalleryOpen(false)} width={winW} height={winH} />
+            </Modal>
+          )}
+        />
+        {stateTermsModal}
+      </>
+    );
+  }
+
   const amenities = property.amenities || [];
   const transitStops: TransitStop[] = property.transitInfo?.stops || [];
   const hostInitials = initialsFromName(property.hostName);
@@ -727,4 +790,188 @@ const s = StyleSheet.create({
     backgroundColor: C.bg2,
     borderRadius: 10,
   },
+});
+
+/** Batch 6 host listing detail (owner view). Layout from batch-6 renders 04. */
+function HostListingDetailB6(props: {
+  property: Property;
+  listingId: string;
+  winW: number;
+  statusBusy: boolean;
+  setStatus: (next: 'active' | 'paused' | 'rented') => void;
+  onEdit: () => void;
+  onShare: () => void;
+  onBack: () => void;
+  gallery: React.ReactNode;
+  onOpenGallery: () => void;
+}) {
+  const { property, listingId, winW } = props;
+  const desktop = winW >= 1024;
+  const [views, setViews] = useState<number | null>(null);
+  const [inquiries, setInquiries] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchHostListingViewCounts([listingId], null).then((m) => {
+      if (cancelled || !m) return;
+      const row = m.get(listingId);
+      if (row) { setViews(row.views); setInquiries(row.inquiries); }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [listingId]);
+  const photos = (property.photos || []).filter(Boolean);
+  const hero = photos[0];
+  const status: 'active' | 'paused' | 'rented' | 'draft' = property.isRented ? 'rented'
+    : property.isDraft ? 'draft'
+    : (property.isPaused || (property as any).isActive === false) ? 'paused' : 'active';
+  const meta = [
+    bedsLabelB6(property.bedrooms),
+    bathsLabelB6(property.bathrooms),
+    views != null ? viewsAllTimeLabel(views) : null,
+    inquiries != null ? inquiriesLabel(inquiries) : null,
+  ].filter(Boolean).join(' · ');
+  const amenities = (property.amenities || []).map((a) => amenityDisplayLabel(a)).filter(Boolean);
+  const price = property.price && Number.isFinite(property.price) ? '$' + Math.round(property.price).toLocaleString() + '/mo' : '';
+
+  const infoCard = (
+    <View style={ld.card}>
+      <View style={ld.rowBetween}>
+        <View style={ld.badge}><Text style={ld.badgeText}>Your listing</Text></View>
+        {price ? <Text style={ld.price}>{price}</Text> : null}
+      </View>
+      <Text style={ld.title} accessibilityRole="header">{property.title || 'Untitled listing'}</Text>
+      {meta ? <Text style={ld.meta}>{meta}</Text> : null}
+    </View>
+  );
+
+  const statusCard = (
+    <View style={ld.card}>
+      {status !== 'draft' ? (
+        <>
+          <Text style={ld.eyebrow}>LISTING STATUS</Text>
+          <View style={ld.segRow}>
+            {(['active', 'paused', 'rented'] as const).map((k) => {
+              const on = status === k;
+              return (
+                <Pressable
+                  key={k}
+                  onPress={() => { if (!on && !props.statusBusy) props.setStatus(k); }}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on, disabled: props.statusBusy }}
+                  testID={'listing-status-' + k}
+                  style={[ld.seg, on && ld.segOn]}
+                >
+                  <Text style={[ld.segText, on && ld.segTextOn]}>{k === 'active' ? 'Active' : k === 'paused' ? 'Paused' : 'Rented'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : (
+        <View style={ld.badge}><Text style={ld.badgeText}>Draft</Text></View>
+      )}
+      {property.description ? (
+        <>
+          <Text style={ld.h3}>About this place</Text>
+          <Text style={ld.body}>{stripDepositLines(property.description)}</Text>
+        </>
+      ) : null}
+      {amenities.length ? (
+        <View style={ld.chips}>
+          {amenities.map((a, i) => (
+            <View key={a + '-' + i} style={ld.chip}><Text style={ld.chipText}>{a}</Text></View>
+          ))}
+        </View>
+      ) : null}
+      <View style={ld.actions}>
+        <Pressable onPress={props.onEdit} accessibilityRole="button" accessibilityLabel="Edit listing" style={[ld.btn, ld.btnCoral]} testID="listing-detail-edit">
+          <Text style={ld.btnText}>Edit listing</Text>
+        </Pressable>
+        <Pressable onPress={props.onShare} accessibilityRole="button" accessibilityLabel="Share" style={[ld.btn, ld.btnOutline]} testID="listing-detail-share">
+          <Text style={ld.btnText}>Share</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const photo = (
+    <Pressable
+      onPress={photos.length > 1 ? props.onOpenGallery : undefined}
+      disabled={photos.length <= 1}
+      accessibilityRole={photos.length > 1 ? 'button' : undefined}
+      accessibilityLabel={photos.length > 1 ? 'View all ' + photos.length + ' photos' : undefined}
+      style={[ld.photo, { aspectRatio: desktop ? 1 : 4 / 5 }]}
+    >
+      {hero ? (
+        <Image source={{ uri: hero }} style={[ld.photoImg, Platform.OS === 'web' ? ({ objectPosition: 'center 25%' } as any) : null]} resizeMode="cover" />
+      ) : (
+        <Feather name="home" size={48} color="#9AA0A6" />
+      )}
+    </Pressable>
+  );
+
+  return (
+    <WebPage bg={B6.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: B6.canvas }} contentContainerStyle={{ paddingBottom: 96 }}>
+        {!desktop ? (
+          <View style={ld.mobileBar}>
+            <Pressable onPress={props.onBack} accessibilityRole="button" accessibilityLabel="Back" style={ld.backBtn}>
+              <Feather name="arrow-left" size={22} color={B6.ink} />
+            </Pressable>
+            <Text style={ld.mobileTitle} numberOfLines={1}>{property.title || 'Listing detail'}</Text>
+          </View>
+        ) : (
+          <Text style={ld.h1} accessibilityRole="header">Listing detail</Text>
+        )}
+        {desktop ? (
+          <View style={ld.twoCol}>
+            <View style={{ flex: 1.25, minWidth: 0, gap: 14 }}>
+              {photo}
+              {infoCard}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>{statusCard}</View>
+          </View>
+        ) : (
+          <View style={{ gap: 14, paddingHorizontal: 16 }}>
+            {photo}
+            {infoCard}
+            {statusCard}
+          </View>
+        )}
+      </ScrollView>
+      {props.gallery}
+    </WebPage>
+  );
+}
+
+const ld = StyleSheet.create({
+  h1: { ...B6_DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: B6.ink, marginBottom: 16 },
+  mobileBar: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 52, paddingHorizontal: 8, marginBottom: 8 },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  mobileTitle: { ...B6_DISPLAY, flex: 1, fontSize: 18, fontWeight: '700', color: B6.ink },
+  twoCol: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+  photo: { width: '100%', borderRadius: 16, overflow: 'hidden', backgroundColor: B6.canvas, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: B6.line },
+  photoImg: { width: '100%', height: '100%' },
+  card: { backgroundColor: B6.card, borderRadius: 16, borderWidth: 1, borderColor: B6.line, padding: 16, gap: 8 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  badge: { backgroundColor: B6.canvas, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
+  badgeText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.secondary },
+  price: { ...B6_DISPLAY, fontSize: 18, fontWeight: '800', color: B6.ink },
+  title: { ...B6_DISPLAY, fontSize: 22, lineHeight: 28, fontWeight: '800', color: B6.ink },
+  meta: { ...B6_BODY, fontSize: 14, color: B6.secondary },
+  eyebrow: { ...B6_BODY, fontSize: 14, fontWeight: '700', letterSpacing: 0.6, color: B6.muted },
+  segRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  seg: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: B6.lineStrong, backgroundColor: B6.card, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: B6.ink, borderColor: B6.ink },
+  segText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  segTextOn: { color: '#FFFFFF' },
+  h3: { ...B6_DISPLAY, fontSize: 16, fontWeight: '700', color: B6.ink, marginTop: 6 },
+  body: { ...B6_BODY, fontSize: 15, lineHeight: 22, color: B6.secondary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  chip: { backgroundColor: B6.canvas, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chipText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  btn: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  btnCoral: { backgroundColor: B6.coral },
+  btnOutline: { backgroundColor: B6.card, borderWidth: 1.5, borderColor: B6.lineStrong },
+  btnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
 });
