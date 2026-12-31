@@ -374,7 +374,7 @@ function Stars({ value, onChange }: { value: number; onChange: (n: number) => vo
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
       {[1, 2, 3, 4, 5].map(n => (
-        <Pressable key={n} onPress={() => onChange(n)} style={{ width: 56, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: n <= value ? C.primary : C.bg2, borderWidth: 1, borderColor: n <= value ? C.primary : C.line }}>
+        <Pressable key={n} onPress={() => onChange(n)} style={{ flex: 1, maxWidth: 56, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: n <= value ? C.primary : C.bg2, borderWidth: 1, borderColor: n <= value ? C.primary : C.line }}>
           <Text style={{ fontSize: 18, fontWeight: '800', color: n <= value ? '#111111' : C.ink3 }}>{n}</Text>
         </Pressable>
       ))}
