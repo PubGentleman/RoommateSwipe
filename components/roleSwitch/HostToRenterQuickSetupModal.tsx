@@ -1,22 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { B1, D3Button, D3Card, D3ErrorBanner, focusRingWeb } from '../d3/batch1Tokens';
 import { setMyHostSetup } from '../../services/accountSetupService';
+import { QuickSetupPrefsFields, NYC_QUICK_AREAS, type QuickSetupPrefsValue } from './QuickSetupPrefsFields';
 
-export const NYC_QUICK_AREAS = [
-  'Williamsburg',
-  'Bushwick',
-  'Bed-Stuy',
-  'Astoria',
-  'Harlem',
-  'East Village',
-  'Lower East Side',
-  'Upper West Side',
-  'Park Slope',
-  'Crown Heights',
-  'Long Island City',
-  "Hell's Kitchen",
-] as const;
+export { NYC_QUICK_AREAS };
 
 export const ALLOWED_ONBOARDING_STEPS = ['profile', 'plan', 'complete'] as const;
 export type AllowedOnboardingStep = (typeof ALLOWED_ONBOARDING_STEPS)[number];
@@ -50,17 +38,18 @@ export function HostToRenterQuickSetupModal({
   onCompleted: () => Promise<void> | void;
 }) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [budgetMin, setBudgetMin] = useState('1200');
-  const [budgetMax, setBudgetMax] = useState('2200');
-  const [areas, setAreas] = useState<string[]>(['Williamsburg']);
-  const [moveInDate, setMoveInDate] = useState('');
+  const [prefs, setPrefs] = useState<QuickSetupPrefsValue>({
+    budgetMin: '1200',
+    budgetMax: '2200',
+    moveInDate: '',
+    neighborhoods: ['Williamsburg'],
+    mustHaves: [],
+  });
+  const { budgetMin, budgetMax, moveInDate } = prefs;
+  const areas = prefs.neighborhoods;
   const [flexible, setFlexible] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const toggleArea = (area: string) => {
-    setAreas((prev) => (prev.includes(area) ? prev.filter((a) => a !== area) : [...prev, area]));
-  };
 
   const handleContinue = () => {
     const minNum = Number(budgetMin.replace(/[^0-9]/g, ''));
@@ -144,56 +133,7 @@ export function HostToRenterQuickSetupModal({
                   <Text style={s.sub}>Quick setup before switching to renting. You can update this anytime in Profile & settings.</Text>
                 </View>
 
-                <View style={s.row2}>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Text style={s.label}>Min monthly ($)</Text>
-                    <TextInput
-                      value={budgetMin}
-                      onChangeText={setBudgetMin}
-                      keyboardType="numeric"
-                      placeholder="1200"
-                      placeholderTextColor={B1.inkSecondary}
-                      testID="quick-setup-budget-min"
-                      style={s.input}
-                    />
-                  </View>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Text style={s.label}>Max monthly ($)*</Text>
-                    <TextInput
-                      value={budgetMax}
-                      onChangeText={setBudgetMax}
-                      keyboardType="numeric"
-                      placeholder="2200"
-                      placeholderTextColor={B1.inkSecondary}
-                      testID="quick-setup-budget-max"
-                      style={s.input}
-                    />
-                  </View>
-                </View>
-
-                <View style={{ gap: 8 }}>
-                  <Text style={s.label}>NYC neighborhoods*</Text>
-                  <View style={s.chipWrap}>
-                    {NYC_QUICK_AREAS.map((area) => {
-                      const active = areas.includes(area);
-                      return (
-                        <Pressable
-                          key={area}
-                          onPress={() => toggleArea(area)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: active }}
-                          style={({ focused }: any) => [
-                            s.chip,
-                            active && s.chipActive,
-                            focused && focusRingWeb,
-                          ]}
-                        >
-                          <Text style={[s.chipText, active && { fontWeight: '700' }]}>{area}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
+                <QuickSetupPrefsFields step={1} value={prefs} onChange={setPrefs} flexible={flexible} onFlexibleChange={setFlexible} />
 
                 <D3Button label="Continue →" onPress={handleContinue} testID="quick-setup-continue" style={{ minHeight: 48 }} />
               </View>
@@ -204,38 +144,7 @@ export function HostToRenterQuickSetupModal({
                   <Text style={s.sub}>We’ll tailor NYC Places around your target move-in window.</Text>
                 </View>
 
-                <View style={s.chipWrap}>
-                  {[
-                    { label: 'Flexible (next 30 days)', flex: true, val: '' },
-                    { label: 'Next month', flex: false, val: new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10) },
-                    { label: 'In 60 days', flex: false, val: new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10) },
-                  ].map((opt) => {
-                    const active = opt.flex ? flexible && !moveInDate : !flexible && moveInDate === opt.val;
-                    return (
-                      <Pressable
-                        key={opt.label}
-                        onPress={() => { setFlexible(opt.flex); setMoveInDate(opt.val); }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        style={[s.chip, active && s.chipActive]}
-                      >
-                        <Text style={[s.chipText, active && { fontWeight: '700' }]}>{opt.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View style={{ gap: 6 }}>
-                  <Text style={s.label}>Or exact date (YYYY-MM-DD)</Text>
-                  <TextInput
-                    value={moveInDate}
-                    onChangeText={(t) => { setMoveInDate(t); if (t.trim()) setFlexible(false); }}
-                    placeholder="2027-02-01"
-                    placeholderTextColor={B1.inkSecondary}
-                    testID="quick-setup-movein"
-                    style={s.input}
-                  />
-                </View>
+                <QuickSetupPrefsFields step={2} value={prefs} onChange={setPrefs} flexible={flexible} onFlexibleChange={setFlexible} disabled={saving} />
 
                 <View style={s.footerActions}>
                   <D3Button label="← Back" variant="outline" onPress={() => setStep(1)} disabled={saving} />
