@@ -25,6 +25,31 @@ const CLEAN = [
   { v: 1, label: 'Relaxed' },
 ];
 
+// Canonical noise mapping (supabase/functions/_shared/matching/profile.ts): Quiet = 1, Moderate = 3, Lively = 5.
+const NOISE = [
+  { v: 1, label: 'Quiet' },
+  { v: 3, label: 'Moderate' },
+  { v: 5, label: 'Lively' },
+];
+function noiseBucket(v: unknown): number | null {
+  if (v === 'prefer_quiet') return 1;
+  if (v === 'normal_noise') return 3;
+  if (v === 'loud_environments') return 5;
+  if (typeof v !== 'number') return null;
+  if (v <= 1) return 1;
+  if (v <= 3) return 3;
+  return 5;
+}
+const DEALBREAKERS = [
+  { k: 'smoking', label: 'Smoking indoors' },
+  { k: 'pets', label: 'Pets' },
+  { k: 'overnight_guests', label: 'Overnight guests' },
+  { k: 'drinking', label: 'Heavy drinking' },
+  { k: 'loud_music', label: 'Loud music' },
+  { k: 'drugs', label: 'Drug use' },
+];
+const MAX_DEALBREAKERS = 3;
+
 function cleanBucket(v: unknown): number | null {
   if (typeof v !== 'number') return null;
   if (v >= 4) return 5;
@@ -42,7 +67,8 @@ export default function WebRoommateOnboardingScreen() {
   const [sleep, setSleep] = useState<string | null>(null);
   const [clean, setClean] = useState<number | null>(null);
   const [guests, setGuests] = useState(false);
-  const [quiet, setQuiet] = useState(false);
+  const [noise, setNoise] = useState<number | null>(null);
+  const [dealbreakers, setDealbreakers] = useState<string[]>([]);
   const [nonSmoker, setNonSmoker] = useState(false);
   const [pets, setPets] = useState(false);
   const initialProfile = useRef<Record<string, any>>({});
@@ -64,7 +90,8 @@ export default function WebRoommateOnboardingScreen() {
       setSleep(s === 'normal' ? 'flexible' : s === 'Early bird' || s === 'early_sleeper' ? 'early_bird' : s === 'Night owl' || s === 'late_sleeper' ? 'night_owl' : s === 'Flexible' ? 'flexible' : s);
       setClean(cleanBucket(p.cleanliness));
       setGuests(p.guests === 'occasionally');
-      setQuiet(typeof p.noise_tolerance === 'number' && p.noise_tolerance <= 2);
+      setNoise(noiseBucket(p.noise_tolerance));
+      setDealbreakers(Array.isArray(p.dealbreakers) ? p.dealbreakers.filter((d: unknown) => typeof d === 'string') : []);
       setNonSmoker(p.smoking === false || p.smoking === 'no');
       setPets(petsFormFromRow(p).okay === 'yes');
     } catch (e: any) {
@@ -86,7 +113,8 @@ export default function WebRoommateOnboardingScreen() {
       if (c.has('sleep')) updates.sleep_schedule = sleep;
       if (c.has('clean')) updates.cleanliness = clean;
       if (c.has('guests')) updates.guests = guests ? 'occasionally' : null;
-      if (c.has('quiet')) updates.noise_tolerance = quiet ? 1 : null;
+      if (c.has('noise')) updates.noise_tolerance = noise;
+      if (c.has('dealbreakers')) updates.dealbreakers = dealbreakers;
       if (c.has('smoking')) updates.smoking = nonSmoker ? false : null;
       if (c.has('pets')) {
         const form = petsFormFromRow(initialProfile.current);
@@ -125,7 +153,6 @@ export default function WebRoommateOnboardingScreen() {
   const chips = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 };
   const third = [
     { k: 'guests', label: 'Occasional guests', on: guests, set: setGuests },
-    { k: 'quiet', label: 'Quiet home', on: quiet, set: setQuiet },
     { k: 'smoking', label: 'Non-smoker', on: nonSmoker, set: setNonSmoker },
     { k: 'pets', label: 'Pets ok', on: pets, set: setPets },
   ];
@@ -158,6 +185,29 @@ export default function WebRoommateOnboardingScreen() {
           {third.map((o) => <D3Chip key={o.k} label={o.label} selected={o.on} disabled={saving}
             testID={'lifestyle-' + o.k}
             onPress={() => { changed.current.add(o.k); o.set(!o.on); }} />)}
+        </View>
+      </View>
+      <View style={b2.group}>
+        <Text style={b2.groupTitle}>Noise tolerance</Text>
+        <View style={chips}>
+          {NOISE.map((o) => <D3Chip key={o.v} label={o.label} selected={noise === o.v} disabled={saving}
+            testID={'lifestyle-noise-' + o.v}
+            onPress={() => { changed.current.add('noise'); setNoise(noise === o.v ? null : o.v); }} />)}
+        </View>
+      </View>
+      <View style={b2.group}>
+        <Text style={b2.groupTitle}>Dealbreakers (optional, up to 3)</Text>
+        <View style={chips}>
+          {DEALBREAKERS.map((o) => {
+            const on = dealbreakers.includes(o.k);
+            const capped = !on && dealbreakers.length >= MAX_DEALBREAKERS;
+            return <D3Chip key={o.k} label={o.label} selected={on} disabled={saving || capped}
+              testID={'lifestyle-dealbreaker-' + o.k}
+              onPress={() => {
+                changed.current.add('dealbreakers');
+                setDealbreakers(on ? dealbreakers.filter((d) => d !== o.k) : dealbreakers.length < MAX_DEALBREAKERS ? [...dealbreakers, o.k] : dealbreakers);
+              }} />;
+          })}
         </View>
       </View>
       {error ? <Text accessibilityRole="alert" style={b2.error}>{error}</Text> : null}
