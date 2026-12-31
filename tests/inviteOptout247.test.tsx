@@ -35,7 +35,7 @@ describe('legal invite email and marketing opt-out', () => {
   });
 
   it('sends only an explicitly submitted normalized opt-out address through the RPC', async () => {
-    const rpc = vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: { ok: true, status: 'received' }, error: null });
+    const rpc = (vi.spyOn(supabase, 'rpc') as any).mockResolvedValue({ data: { ok: true, status: 'received' }, error: null });
     expect(await submitInviteOptout('  Person+Tag@Example.COM ')).toBe('received');
     expect(rpc).toHaveBeenCalledWith('invite_optout', { email: 'person+tag@example.com' });
     rpc.mockClear();
@@ -46,7 +46,7 @@ describe('legal invite email and marketing opt-out', () => {
 
   it('returns errors for server failures and timeouts', async () => {
     vi.useFakeTimers();
-    const rpc = vi.spyOn(supabase, 'rpc');
+    const rpc = vi.spyOn(supabase, 'rpc') as any;
     rpc.mockResolvedValueOnce({ data: { ok: false, status: 'rate_limited' }, error: null });
     expect(await submitInviteOptout('a@example.com')).toBe('rate_limited');
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'x' } });
@@ -58,7 +58,7 @@ describe('legal invite email and marketing opt-out', () => {
   });
 
   it('renders the public page with final copy without making a request', async () => {
-    const rpc = vi.spyOn(supabase, 'rpc');
+    const rpc = vi.spyOn(supabase, 'rpc') as any;
     const Page = (await import('../screens/web/WebInviteOptoutScreen.web')).default;
     const html = renderToStaticMarkup(React.createElement(Page))
       .replace(/&#x27;/g, "'").replace(/&quot;/g, '"');

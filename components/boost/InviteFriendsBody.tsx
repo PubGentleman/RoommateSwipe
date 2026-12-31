@@ -592,7 +592,7 @@ function InviteFriendsContent({ userId, authLoading }: { userId: string | null; 
               <InviteButton {...common} dialog label={INVITE_COPY.copyLink} icon="link" accessibilityLabel={INVITE_COPY.a11yCopyLink} onPress={() => void copy('link')} />
             </>
           ) : (
-            <InviteButton {...common} dialog kind="primary" label={INVITE_COPY.retryCopy} icon="copy" onPress={() => void copy(dialog.key, dialog.text)} />
+            <InviteButton {...common} dialog kind="primary" label={INVITE_COPY.retryCopy} icon="copy" onPress={() => { if (dialog.kind === 'copy') void copy(dialog.key, dialog.text); }} />
           )}
         </InviteDialog>
       ) : null}

@@ -26,7 +26,7 @@ export default function InviteQr({ link }: { link: string }) {
     <View accessible accessibilityRole="image" aria-label={INVITE_COPY.a11yQr} style={{ width: 160, height: 160, backgroundColor: '#FFFFFF', borderRadius: 8, overflow: 'hidden' }}>
       <Svg width={160} height={160} viewBox={'0 0 ' + qr.size + ' ' + qr.size}>
         <Rect x={0} y={0} width={qr.size} height={qr.size} fill="#FFFFFF" />
-        <Path d={qr.path} fill="#111111" shapeRendering="crispEdges" />
+        <Path d={qr.path} fill="#111111" {...({ shapeRendering: "crispEdges" } as object)} />
       </Svg>
     </View>
   );
