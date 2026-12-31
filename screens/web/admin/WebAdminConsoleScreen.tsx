@@ -79,11 +79,11 @@ export default function WebAdminConsoleScreen() {
         return (
           <ScrollView style={{ flex: 1, backgroundColor: A.bg2 }} contentContainerStyle={{ padding: 28, gap: 18, maxWidth: 1180, width: '100%' as any, alignSelf: 'center' as any }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <View style={{ gap: 4 }}>
+              <View style={{ gap: 4, flexShrink: 1, maxWidth: '100%' }}>
                 <H1>Rhome admin</H1>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <AdminRolePill role={ctx.role} />
-                  <Sub>{ROLE_DESCRIPTIONS[ctx.role]}</Sub>
+                  <Sub style={{ flexShrink: 1, minWidth: 0 }}>{ROLE_DESCRIPTIONS[ctx.role]}</Sub>
                 </View>
               </View>
               <Btn label="Back to app" variant="outline" size="sm" onPress={() => { try { nav.navigate('WebExplore'); } catch { /* no-op */ } }} />
