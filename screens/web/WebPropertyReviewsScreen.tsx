@@ -11,7 +11,7 @@ import { C, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 
 import { palette } from '../../constants/tokens';
 const GRADIENTS: [string, string][] = [
-  [palette.coral, '#FFA500'],
+  [palette.coral, '#FF5A4A'],
   ['#4ECDC4', '#5B7FFF'],
   ['#111111', palette.coral],
   ['#3ECF8E', '#4ECDC4'],
@@ -101,7 +101,7 @@ export default function WebPropertyReviewsScreen() {
         {error ? (
           <Card style={{ marginTop: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
             <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn’t load reviews</Text>
-            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 13 }}>{error}</Text>
+            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 14 }}>{error}</Text>
             <View style={{ flexDirection: 'row', marginTop: 12 }}><Button label="Retry" variant="outline" size="sm" onPress={() => load()} /></View>
           </Card>
         ) : null}
@@ -116,9 +116,9 @@ export default function WebPropertyReviewsScreen() {
         ) : (
           <>
             <Card style={{ marginTop: 16, alignItems: 'center', paddingVertical: 24 }}>
-              <Text style={{ fontSize: 48, fontWeight: '900', color: C.ink }}>{summary.reviewCount >= 3 && summary.averageRating != null ? summary.averageRating.toFixed(1) : 'Not enough reviews for an average yet.'}</Text>
-              <Text style={{ fontSize: 18, color: '#111111' }}>{stars(summary.averageRating ?? 0)}</Text>
-              <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>
+              <Text style={{ fontSize: summary.reviewCount >= 3 && summary.averageRating != null ? 48 : 18, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{summary.reviewCount >= 3 && summary.averageRating != null ? summary.averageRating.toFixed(1) : 'Not enough reviews for an average yet.'}</Text>
+              {summary.reviewCount >= 3 ? <Text style={{ fontSize: 18, color: '#111111' }}>{stars(summary.averageRating ?? 0)}</Text> : null}
+              <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>
                 {summary.reviewCount === 0 ? 'No reviews yet' : `Based on ${summary.reviewCount} review${summary.reviewCount === 1 ? '' : 's'}`}
               </Text>
               {user && listing?.hostId ? (
@@ -133,11 +133,11 @@ export default function WebPropertyReviewsScreen() {
                   const pct = summary.reviewCount > 0 ? (count / summary.reviewCount) * 100 : 0;
                   return (
                     <View key={star} style={s.barRow}>
-                      <Text style={{ fontSize: 12, color: C.ink2, width: 24 }}>{star}★</Text>
+                      <Text style={{ fontSize: 14, color: C.ink2, width: 24 }}>{star}★</Text>
                       <View style={s.barTrack}>
                         <View style={[s.barFill, { width: `${Math.max(pct, count > 0 ? 4 : 0)}%` as any }]} />
                       </View>
-                      <Text style={{ fontSize: 12, color: C.ink3, width: 32, textAlign: 'right' as any }}>{count}</Text>
+                      <Text style={{ fontSize: 14, color: C.ink3, width: 32, textAlign: 'right' as any }}>{count}</Text>
                     </View>
                   );
                 })}
@@ -160,15 +160,15 @@ export default function WebPropertyReviewsScreen() {
                       <Avatar initials={initialsOf(r.reviewer_name)} size={40} gradient={GRADIENTS[idx % GRADIENTS.length]} />
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{r.reviewer_name || 'Renter'}</Text>
-                        <Text style={{ fontSize: 11, color: C.ink3 }}>{timeAgo(r.created_at)}</Text>
+                        <Text style={{ fontSize: 14, color: C.ink3 }}>{timeAgo(r.created_at)}</Text>
                       </View>
                       <Text style={{ fontSize: 14, color: '#111111' }}>{stars(r.rating)}</Text>
                     </View>
                     {r.review_text ? <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 12 }}>{r.review_text}</Text> : null}
                     {r.host_reply ? (
                       <View style={s.replyBox}>
-                        <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.5 }}>HOST REPLY</Text>
-                        <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4, lineHeight: 20 }}>{r.host_reply}</Text>
+                        <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '700', letterSpacing: 0.5 }}>HOST REPLY</Text>
+                        <Text style={{ fontSize: 14, color: C.ink2, marginTop: 4, lineHeight: 20 }}>{r.host_reply}</Text>
                       </View>
                     ) : null}
                   </Card>

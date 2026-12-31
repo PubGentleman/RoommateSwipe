@@ -273,7 +273,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   stepHint: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginBottom: 16,
   },
@@ -337,7 +337,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: palette.coral,
   },
   traitPillText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '600',
   },
@@ -348,7 +348,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.background,
     borderRadius: 14,
     padding: 16,
-    fontSize: 15,
+    fontSize: 16,
     color: theme.text,
     minHeight: 140,
     textAlignVertical: 'top',
@@ -358,7 +358,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   charCount: {
     textAlign: 'right',
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 6,
   },
