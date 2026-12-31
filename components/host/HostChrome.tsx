@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Modal, ScrollView, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -36,18 +37,7 @@ export function useHostMobileShell(): boolean {
 
 /** 44px round coral #FF5A4A Pi button with #111111 π glyph (never yellow/amber, never white on coral). */
 export function HostPiButton({ onPress, testID = 'host-pi-button' }: { onPress: () => void; testID?: string }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Open Pi assistant"
-      testID={testID}
-      hitSlop={4}
-      style={st.piCircle}
-    >
-      <Text style={st.piGlyph}>π</Text>
-    </Pressable>
-  );
+  return <SharedPiPill onPress={onPress} label="Open Pi assistant" testID={testID} />;
 }
 
 /** 60px white top bar for mobile web, native iOS, and native Android host tabs. */
