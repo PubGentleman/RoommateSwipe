@@ -107,7 +107,7 @@ export default function WebProfileQuestionnaireScreen() {
   const isWhole = isWholeRenterProfile(user?.profileData);
   // "Your move" is for renters only, and only once draft 193 is live (MATCHING_GAPS_ENABLED). Required whenever it is shown.
   const showMove = MATCHING_GAPS_ENABLED && user?.role === 'renter';
-  const SECTIONS = sectionsFor(isOnboarding).filter((sec) => (sec !== 'Apartment' || (isWhole && !isOnboarding)) && (sec !== 'Your move' || showMove));
+  const SECTIONS = sectionsFor(isOnboarding).filter((sec) => (sec !== 'Apartment' || isWhole) && (sec !== 'Your move' || showMove));
   const route = useRoute<any>();
   const [section, setSection] = useState<Section>(showMove && route?.params?.section === 'move' ? 'Your move' : 'Photos');
   const [moveBasics, setMoveBasics] = useState<MoveBasicsForm>(EMPTY_MOVE_BASICS);
