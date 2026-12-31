@@ -688,7 +688,7 @@ function ShareFallback({ url, visible, onClose, onCopied }: { url: string; visib
 function CopyCrossfade({ copied, onPress }: { copied: boolean; onPress: () => void }) {
   return (
     <View style={{ alignSelf: 'stretch' }} testID="offer-copy-wrap">
-      <Btn label={copied ? T.copied : T.copyLink} icon={copied ? 'check' : 'copy'} kind={copied ? 'ink' : 'primary'} onPress={copy} height={56} style={{ alignSelf: 'stretch' }} testID="offer-copy" />
+      <Btn label={copied ? T.copied : T.copyLink} icon={copied ? 'check' : 'copy'} kind={copied ? 'ink' : 'primary'} onPress={onPress} height={56} style={{ alignSelf: 'stretch' }} testID="offer-copy" />
       <CopyOverlay copied={copied} />
     </View>
   );
@@ -752,7 +752,7 @@ function CreatedView({ link, desktop, narrow, beta, onShare, onView, onDone }: a
             <Text style={s.linkUrl} selectable>{'rhomeapp.io/offer/'}<Text style={{ fontWeight: '700' }}>{link.alias || link.token}</Text></Text>
           )}
         </View>
-        <CopyCrossfade copied={copied} onPress={onPress} />
+        <CopyCrossfade copied={copied} onPress={copy} />
         {copied ? <OfferFade ms={150}><Text style={s.sub} accessibilityLiveRegion="polite" {...({ role: 'status' } as any)}>{T.copiedNote}</Text></OfferFade> : null}
         {manual ? <Text style={s.sub} selectable>{shown} · {desktop ? T.copyManualDesktop : T.copyManualMobile}</Text> : null}
         <Btn label={T.share} icon="share-2" kind="outline" onPress={() => onShare(() => setShareOpen(true))} style={{ alignSelf: 'stretch' }} testID="offer-share" />
