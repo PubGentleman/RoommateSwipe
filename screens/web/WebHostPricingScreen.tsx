@@ -1,8 +1,12 @@
 import React from 'react';
+import { Platform } from 'react-native';
+import WebPricingScreen from './marketing/WebPricingScreen';
 import ManageSubscriptionPanel from '../../components/batch8/ManageSubscriptionPanel';
 
-// Retired in Redesign Batch 8. Existing routes open the combined Manage subscription screen.
-// When merging Batch 3, keep its redesigned pricing for normal visits and render this panel for legacyManagement.
-export default function WebHostPricingScreen() {
+// Normal web visits show Redesign Batch 3 pricing. Management visits show Batch 8 Manage subscription.
+export default function WebHostPricingScreen({ route }: { route?: { params?: { legacyManagement?: boolean } } }) {
+  if (Platform.OS === 'web' && !route?.params?.legacyManagement) {
+    return <WebPricingScreen />;
+  }
   return <ManageSubscriptionPanel />;
 }
