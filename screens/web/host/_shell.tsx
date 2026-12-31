@@ -65,8 +65,10 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
 
 export function HostShell({
   children, scroll = true, noPadding, bg, activeKey, hideSidebarBelow, focusedChat = false,
+  deckHeader = false,
 }: {
   children: React.ReactNode;
+  deckHeader?: boolean;
   scroll?: boolean;
   noPadding?: boolean;
   bg?: string;
@@ -83,7 +85,7 @@ export function HostShell({
   const showSidebar = Platform.OS === 'web' && !fullChat && !(hideSidebarBelow && winW < hideSidebarBelow);
   const offset = showSidebar ? insets.paddingLeft : 0;
   const content = (
-    <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: winW < 768 ? 16 : 32, maxWidth: 1200, width: '100%', alignSelf: 'center' }]}>
+    <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: winW < 768 ? 16 : 32, maxWidth: 1200, width: '100%', alignSelf: 'center' }, !noPadding && deckHeader && winW >= 1024 ? { paddingTop: 0 } : null]}>
       {children}
     </View>
   );

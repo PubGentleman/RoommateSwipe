@@ -1,3 +1,5 @@
+import { PrivateImage as NativeProfileImage } from '../../components/PrivateImage';
+import { nativeProfileStyles } from '../../components/deck/NativeProfileStyles';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 'use no memo';
 import { fetchVerificationStatuses } from '../../services/verificationBadgeService';
@@ -2752,7 +2754,7 @@ const RoommatesScreenInner = () => {
         transparent={false}
         onRequestClose={() => { setShowProfileDetail(false); setShowPhotoGrid(false); }}
       >
-        <View style={{ flex: 1, backgroundColor: D3D.canvas }}>
+        <View style={nativeProfileStyles.page}>
           {(() => {
             const photosArray = Array.isArray(currentProfile.photos)
               ? currentProfile.photos
@@ -2761,11 +2763,9 @@ const RoommatesScreenInner = () => {
                 : [];
             const matchScore = currentProfile.compatibility ?? 50;
             const detailedScore = user ? calculateDetailedCompatibility(user, currentProfile) : null;
-            const verifyLevel = getVerificationLevel(currentProfile.verification);
-            const heroW = Math.max(200, pdWidth - 24);
-            const heroH = 372;
+            const heroW = Math.max(200, pdWidth - 32);
+            const heroH = Math.round(heroW * 1.25);
             const hoods: string[] = Array.isArray(currentProfile.preferred_neighborhoods) ? currentProfile.preferred_neighborhoods.filter(Boolean) : [];
-            const hoodPill = hoods.length > 0 ? hoods[0] : (currentProfile.preferences?.location || '');
             const trainsRaw: any = (currentProfile as any).preferred_trains || (currentProfile as any)._deckRow?.profile?.preferred_trains || (currentProfile as any).profileData?.preferredTrains || (currentProfile as any).requiredTrainLines || [];
             const trains: string[] = Array.from(new Set((Array.isArray(trainsRaw) ? trainsRaw : String(trainsRaw || '').split(/[,\s]+/)).map((t: any) => String(t || '').trim().toUpperCase()).filter(Boolean)));
             const safePhotoIndex = Math.min(currentPhotoIndex, Math.max(0, photosArray.length - 1));
@@ -2809,91 +2809,6 @@ const RoommatesScreenInner = () => {
             const budgetText = '$' + currentProfile.budget + '/mo';
             const moveInText = currentProfile.preferences?.moveInDate ? formatMoveInDate(currentProfile.preferences.moveInDate) : 'ASAP';
 
-            const whyAskRow = (
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                  {true ? ( // CTO-65: match breakdown is free for renters
-                    <Pressable
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        paddingVertical: 11, minHeight: 44,
-                        borderRadius: 12,
-                        backgroundColor: D3D.card,
-                        borderWidth: 1,
-                        borderColor: D3D.border,
-                      }}
-                      onPress={() => setShowWhyModal(true)}
-                    >
-                      <Feather name="zap" size={14} color="#C62F28" />
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
-                        Why this match?
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        paddingVertical: 11, minHeight: 44,
-                        borderRadius: 999,
-                        backgroundColor: '#FFE9E6',
-                        borderWidth: 1,
-                        borderColor: '#FF5A4A',
-                      }}
-                      onPress={() => {
-                        setShowProfileDetail(false);
-                        setShowPhotoGrid(false);
-                        setTimeout(() => (navigation as any).navigate('Plans'), 200);
-                      }}
-                    >
-                      <Feather name="lock" size={13} color="#C62F28" />
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
-                        Why this match?
-                      </Text>
-                    </Pressable>
-                  )}
-
-                  <Pressable
-                    style={{
-                      flex: 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      paddingVertical: 11, minHeight: 44,
-                      borderRadius: 999,
-                      backgroundColor: '#FFE9E6',
-                      borderWidth: 1,
-                      borderColor: '#FF5A4A',
-                    }}
-                    onPress={() => {
-                      setShowProfileDetail(false);
-                      setShowPhotoGrid(false);
-                      setTimeout(() => {
-                        setAskAboutTarget({
-                          id: currentProfile.id,
-                          name: currentProfile.name,
-                          compatibility: currentProfile.compatibility,
-                          entryPoint: 'match_screen',
-                        });
-                        setAskAboutVisible(true);
-                      }, 300);
-                    }}
-                  >
-                    <Feather name="cpu" size={14} color="#C62F28" />
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
-                      Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}
-                    </Text>
-                  </Pressable>
-              </View>
-            );
-
             return (
               <>
               <View style={[nd.topBar, { paddingTop: insets.top + 8, paddingHorizontal: 12 }]} testID="native-roommate-detail-topbar">
@@ -2918,7 +2833,7 @@ const RoommatesScreenInner = () => {
 
                 <ScrollView
                   style={{ flex: 1 }}
-                  contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24, gap: 12 }}
+                  contentContainerStyle={nativeProfileStyles.content}
                   showsVerticalScrollIndicator={false}
                 >
                   {/* R1 photo language: black ROOMMATE pill, frosted neighborhood pill, 44px arrows, dots, 1/N counter. */}
@@ -2943,11 +2858,11 @@ const RoommatesScreenInner = () => {
                       >
                         {photosArray.length > 0 ? photosArray.map((uri, i) => (
                           <View key={i} style={{ width: heroW, height: heroH, overflow: 'hidden' }}>
-                            {/* Top-weighted portrait crop so faces stay framed (RN has no object-position). */}
-                            <Image
+                            <NativeProfileImage
                               source={{ uri }}
-                              style={{ width: heroW, height: Math.round(heroH * 1.25), position: 'absolute', top: 0, left: 0 }}
-                              resizeMode="cover"
+                              style={{ width: heroW, height: heroH }}
+                              contentFit="cover"
+                              contentPosition={{ left: '50%', top: '25%' }}
                             />
                           </View>
                         )) : (
@@ -2957,14 +2872,26 @@ const RoommatesScreenInner = () => {
                         )}
                       </ScrollView>
 
-                      <View style={nd.heroTopLeft} pointerEvents="none">
-                        <View style={nd.rmPill}><Text style={nd.rmPillText}>ROOMMATE</Text></View>
-                      </View>
-                      {hoodPill ? (
-                        <View style={nd.heroTopRight} pointerEvents="none">
-                          <View style={nd.hoodPill}><Text style={nd.hoodPillText} numberOfLines={1}>{String(hoodPill).toUpperCase()}</Text></View>
+                      {photosArray.length > 1 ? (
+                        <View style={nativeProfileStyles.bars} pointerEvents="none">
+                          {photosArray.map((_, i) => <View key={i} style={[nativeProfileStyles.bar, i === safePhotoIndex && { backgroundColor: '#FFFFFF' }]} />)}
                         </View>
                       ) : null}
+                      <View style={nativeProfileStyles.photoPills} pointerEvents="none">
+                        {typeof currentProfile.compatibility === 'number' ? (
+                          <View style={nativeProfileStyles.pill} testID="native-roommate-detail-match">
+                            <Text style={nativeProfileStyles.pillText}>
+                              {typeof (currentProfile as any).matchConfidence === 'number' && (currentProfile as any).matchConfidence < 0.3 ? 'New' : Math.round(matchScore) + '% match'}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {nativeVerification?.id === true ? (
+                          <View style={nativeProfileStyles.pill}>
+                            <Feather name="shield" size={14} color="#111111" />
+                            <Text style={nativeProfileStyles.pillText}>ID checked</Text>
+                          </View>
+                        ) : null}
+                      </View>
 
                       {photosArray.length > 1 ? (
                         <>
@@ -2999,232 +2926,121 @@ const RoommatesScreenInner = () => {
                     </View>
                   </View>
 
-                  {/* Identity card: name, match badge, budget, neighborhood, What I do, verification, zodiac, gender, move-in. */}
-                  <View style={nd.card} testID="native-roommate-detail-identity">
-                    <View style={nd.idTopRow}>
-                      <Text style={nd.name}>{nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}</Text>
-                      <View style={[nd.matchBadge, { backgroundColor: nativeDetailMatchTone(matchScore, (currentProfile as any).matchConfidence).bg }]} testID="native-roommate-detail-match">
-                        <Feather name="heart" size={13} color={nativeDetailMatchTone(matchScore, (currentProfile as any).matchConfidence).fg} />
-                        <Text style={[nd.matchBadgeText, { color: nativeDetailMatchTone(matchScore, (currentProfile as any).matchConfidence).fg }]}>
-                          {typeof (currentProfile as any).matchConfidence === 'number' && (currentProfile as any).matchConfidence < 0.3 ? 'New' : <>{matchScore}% Match</>}
-                        </Text>
-                      </View>
+                  <View style={nativeProfileStyles.identity} testID="native-roommate-detail-identity">
+                    <View style={nativeProfileStyles.identityRow}>
+                      <Text style={nativeProfileStyles.name}>{(currentProfile.name || 'Roommate').trim().split(/\s+/)[0]}</Text>
+                      {currentProfile.budget ? <Text style={nativeProfileStyles.budget}>{budgetText}</Text> : null}
                     </View>
-                    {currentProfile.budget ? <Text style={nd.idBudget}>{budgetText}</Text> : null}
-                    <View style={nd.idLine}>
-                      {hoodPill ? <Text style={nd.idHood}>{String(hoodPill).toUpperCase()}</Text> : null}
-                      {(currentProfile as any).whatIDo ? (
-                        <View style={nd.idItem}>
-                          <Feather name="briefcase" size={14} color={D3D.ink2} />
-                          <Text style={nd.idItemText}>What I do: {(currentProfile as any).whatIDo}</Text>
-                        </View>
-                      ) : null}
-                      {verifyLevel > 0 ? (
-                        <View style={nd.idItem}>
-                          <Feather name="check-circle" size={14} color="#15803D" />
-                          <Text style={[nd.idItemText, { fontWeight: '700' }]}>
-                            {verifyLevel >= 3 ? 'Fully Verified' : verifyLevel >= 2 ? 'Verified' : 'Partial'}
-                          </Text>
-                        </View>
-                      ) : null}
-                      {currentProfile.zodiacSign ? (
-                        <View style={nd.zodiacPill}>
-                          <Text style={nd.zodiacText}>{currentProfile.zodiacSign}</Text>
-                        </View>
-                      ) : null}
-                      {(currentProfile as any).genderLabel ? (
-                        <View style={nd.zodiacPill}>
-                          <Text style={nd.zodiacText}>{(currentProfile as any).genderLabel}</Text>
-                        </View>
-                      ) : null}
-                      <View style={nd.idItem}>
-                        <Feather name="calendar" size={14} color={D3D.ink2} />
-                        <Text style={nd.idItemText}>Move-in {moveInText}</Text>
-                      </View>
+                    <View style={nativeProfileStyles.meta}>
+                      <Feather name="calendar" size={15} color="#5F6368" />
+                      <Text style={nativeProfileStyles.secondary}>Move-in {moveInText}</Text>
                     </View>
                   </View>
 
-                  <View style={nd.statStrip}>
-                    {[
-                      { icon: 'dollar-sign' as const, label: 'Budget', value: budgetText },
-                      { icon: 'map-pin' as const, label: 'Location', value: hoods.length > 0 ? hoods.join(', ') : (currentProfile.preferences?.location ?? 'Flexible') },
-                      { icon: 'calendar' as const, label: 'Move-in', value: moveInText },
-                      { icon: 'home' as const, label: 'Rooms', value: (currentProfile.preferences?.bedrooms ?? 1) + ' bd' },
-                    ].map((stat, i) => (
-                      <View key={i} style={[nd.stat, i > 0 && nd.statBorder]}>
-                        <Feather name={stat.icon} size={16} color="#C62F28" />
-                        <Text style={nd.statValue}>{stat.value}</Text>
-                        <Text style={nd.statLabel}>{stat.label}</Text>
-                      </View>
-                    ))}
-                  </View>
-
-                  {currentProfile.bio ? (
-                    <View style={nd.card}>
-                      <Text style={nd.sectionTitle}>About</Text>
-                      <Text style={[nd.bioText, { marginTop: 8 }]}>{currentProfile.bio}</Text>
+                  <View style={nativeProfileStyles.insight} testID="native-roommate-detail-insights">
+                    <View style={nativeProfileStyles.insightHead}>
+                      <View style={nativeProfileStyles.pi}><Text style={nativeProfileStyles.piText}>{'\u03C0'}</Text></View>
+                      <Text style={[nativeProfileStyles.heading, { flex: 1 }]}>Pi profile insights</Text>
                     </View>
-                  ) : null}
-
-                  {currentProfile.profileData?.profileNote ? (
-                    <View style={nd.card}>
-                      <View style={nd.ownWords}>
-                        <Text style={nd.ownWordsLabel}>IN THEIR OWN WORDS</Text>
-                        <Text style={nd.ownWordsText}>"{currentProfile.profileData.profileNote}"</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
-                          <Feather name="eye" size={13} color={D3D.ink2} />
-                          <Text style={{ color: D3D.ink2, fontSize: 14 }}>
-                            Written by {currentProfile.name?.split(' ')[0]}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  ) : null}
-
-                  {currentProfile.ideal_roommate_text ? (
-                    <View style={nd.card}>
-                      <View style={nd.piWant}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                          <Text style={{ color: D3D.concern, fontSize: 14, fontWeight: '700', letterSpacing: 0.5 }}>
-                            {'\u03C0'} Looking for...
-                          </Text>
-                        </View>
-                        <Text style={{ color: D3D.ink, fontSize: 14, lineHeight: 21, fontStyle: 'italic' }}>
-                          "{currentProfile.ideal_roommate_text}"
-                        </Text>
-                      </View>
-                    </View>
-                  ) : null}
-
-                  <View style={nd.card}>
-                    <Text style={nd.sectionTitle}>Lifestyle</Text>
-                    <View style={nd.lifeGrid}>
-                      {([
-                        {
-                          icon: 'star' as const,
-                          value: getCleanlinessLabel(currentProfile.lifestyle?.cleanliness),
-                          sub: (() => {
-                            const v = currentProfile.lifestyle?.cleanliness ?? 3;
-                            if (v >= 4.5) return 'Keeps shared spaces spotless';
-                            if (v >= 3.5) return 'Tidies up regularly';
-                            if (v >= 2.5) return 'Moderately tidy';
-                            if (v >= 1.5) return 'Relaxed about mess';
-                            return 'Very laid-back about cleanliness';
-                          })(),
-                          color: palette.coral,
-                        },
-                        {
-                          icon: 'users' as const,
-                          value: getSocialLevelLabel(currentProfile.lifestyle?.socialLevel),
-                          sub: (() => {
-                            const v = currentProfile.lifestyle?.socialLevel ?? 3;
-                            if (v >= 4.5) return 'Loves having people over';
-                            if (v >= 3.5) return 'Enjoys socializing at home';
-                            if (v >= 2.5) return 'Balanced — social but values quiet time';
-                            if (v >= 1.5) return 'Prefers a quieter home';
-                            return 'Needs a very quiet environment';
-                          })(),
-                          color: palette.coral,
-                        },
-                        {
-                          icon: 'briefcase' as const,
-                          value: getWorkScheduleLabel(currentProfile.lifestyle?.workSchedule),
-                          sub: (() => {
-                            const s = currentProfile.lifestyle?.workSchedule;
-                            if (s === 'wfh' || s === 'wfh_fulltime' || s === 'remote') return 'Home most of the day';
-                            if (s === 'office' || s === 'office_fulltime') return 'Out of the apartment 9\u20135';
-                            if (s === 'hybrid') return 'Mix of home and office days';
-                            if (s === 'night_shift') return 'Works nights — sleeps during the day';
-                            if (s === 'irregular') return 'Varied schedule — hours change often';
-                            if (s === 'student') return 'On campus most days';
-                            if (s === 'freelance') return 'Works from home on flexible hours';
-                            return 'Schedule varies';
-                          })(),
-                          color: palette.coral,
-                        },
-                        currentProfile.lifestyle?.pets
-                          ? { icon: 'heart' as const, value: 'Has Pets', sub: 'Will bring a pet to the apartment', color: '#f39c12' }
-                          : null,
-                        currentProfile.lifestyle?.smoking
-                          ? { icon: 'wind' as const, value: 'Smoking OK', sub: 'Open to smoking in shared spaces', color: theme.textSecondary }
-                          : { icon: 'x' as const, value: 'No Smoking', sub: 'Prefers a smoke-free home', color: theme.textSecondary },
-                        currentProfile.preferences?.privateBathroom
-                          ? { icon: 'droplet' as const, value: 'Needs Private Bath', sub: 'Requires their own bathroom', color: palette.coral }
-                          : null,
-                      ] as (null | { icon: any; value: string; sub: string; color: string })[])
-                        .filter(Boolean)
-                        .map((tag, i) => (
-                          <View key={i} style={nd.lifeCell}>
-                            <View style={{
-                              width: 32, height: 32, borderRadius: 10,
-                              backgroundColor: '#FFF0EE',
-                              alignItems: 'center', justifyContent: 'center',
-                              marginTop: 1,
-                            }}>
-                              <Feather name={tag!.icon} size={14} color="#C62F28" />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 14, fontWeight: '700', color: D3D.ink }}>
-                                {tag!.value}
-                              </Text>
-                              <Text style={{ fontSize: 14, color: D3D.ink2, marginTop: 2 }}>
-                                {tag!.sub}
-                              </Text>
-                            </View>
-                          </View>
-                        ))}
-                    </View>
-                  </View>
-
-                  {(hoods.length > 0 || trains.length > 0) ? (
-                    <View style={nd.card} testID="native-roommate-detail-neighborhoods">
-                      <Text style={nd.sectionTitle}>{trains.length > 0 ? 'Target neighborhoods & trains' : 'Target neighborhoods'}</Text>
-                      {hoods.length > 0 ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 }}>
-                          <Feather name="map-pin" size={15} color="#C62F28" />
-                          <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: D3D.ink }}>Wants: {hoods.join(', ')}</Text>
-                        </View>
-                      ) : null}
-                      {trains.length > 0 ? (
-                        <View style={{ marginTop: 10 }}>
-                          <SubwayBullets lines={trains} commuteText={hoods.length > 0 ? 'Trains near ' + hoods[0] : undefined} mode={D3D.dark ? 'dark' : 'light'} />
-                        </View>
-                      ) : null}
-                    </View>
-                  ) : null}
-
-                  {/* Pi Match Insights */}
-                  <View style={nd.piShadow} testID="native-roommate-detail-insights">
-                    <View style={nd.piClip}>
-                      {showInsights ? (
-                        <>
-                          <View style={nd.piHead}>
-                            <View style={nd.piMark}><Text style={nd.piMarkText}>{'\u03C0'}</Text></View>
-                            <Text style={nd.piTitle}>Match Insights</Text>
-                            <View style={{ flex: 1 }} />
-                            <Text style={nd.piScore}>{matchScore}%</Text>
-                          </View>
-                          <MatchInsights score={detailedScore!} />
-                        </>
-                      ) : null}
-                      <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: showInsights ? 0 : 4 }}>
-                        {whyAskRow}
-                      </View>
+                    {showInsights ? (
+                      sharedViewerIsHostSide(user as any) ? (
+                        detailedScore!.reasons.strengths.slice(0, 3).map((reason, i) => sharedHostSafeText(reason) ? (
+                          <Text key={i} style={[nativeProfileStyles.text, { paddingHorizontal: 16 }]}>{reason}</Text>
+                        ) : null)
+                      ) : (
+                        (detailedScore!.reasons.strengths || []).slice(0, 3).map((reason, i) => (
+                          <Text key={i} style={[nativeProfileStyles.text, { paddingHorizontal: 16 }]}>{'• ' + reason}</Text>
+                        ))
+                      )
+                    ) : null}
+                    <View style={{ paddingHorizontal: 16, gap: 8 }}>
+                      <Pressable accessibilityRole="button" style={nativeProfileStyles.button} onPress={() => setShowWhyModal(true)}>
+                        <Text style={nativeProfileStyles.buttonText}>Why this match?</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        style={nativeProfileStyles.button}
+                        onPress={() => {
+                          setShowProfileDetail(false);
+                          setShowPhotoGrid(false);
+                          setTimeout(() => {
+                            setAskAboutTarget({
+                              id: currentProfile.id,
+                              name: currentProfile.name,
+                              compatibility: currentProfile.compatibility,
+                              entryPoint: 'match_screen',
+                            });
+                            setAskAboutVisible(true);
+                          }, 300);
+                        }}
+                      >
+                        <Text style={nativeProfileStyles.buttonText}>Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}</Text>
+                      </Pressable>
                     </View>
                   </View>
 
                   {(() => {
+                    const host = sharedViewerIsHostSide(user as any);
+                    const cp: any = currentProfile;
+                    const safe = (v: unknown) => host ? sharedHostSafeText(v) : (typeof v === 'string' && v.trim() ? v : null);
+                    const age = host ? null : renterAgeForViewer(user as any, cp);
+                    const personal = host ? [] : [age, cp.whatIDo, cp.genderLabel, cp.zodiacSign].filter((v) => v !== null && v !== undefined && v !== '').map(String);
+                    const bio = safe(cp.bio);
+                    const note = safe(cp.profileData?.profileNote);
+                    const ideal = safe(cp.ideal_roommate_text);
+                    return (
+                      <View style={nativeProfileStyles.section} testID="native-roommate-detail-about">
+                        <Text style={nativeProfileStyles.heading}>About</Text>
+                        {personal.length ? <Text style={[nativeProfileStyles.text, { color: '#4B5563' }]}>{personal.join(' · ')}</Text> : null}
+                        {bio ? <Text style={nativeProfileStyles.text}>{bio}</Text> : null}
+                        {note ? (
+                          <View style={{ gap: 4 }}>
+                            <Text style={nativeProfileStyles.text}>"{note}"</Text>
+                            <Text style={nativeProfileStyles.secondary}>Written by {currentProfile.name?.split(' ')[0] || 'this roommate'}</Text>
+                          </View>
+                        ) : null}
+                        {ideal ? <Text style={nativeProfileStyles.text}>Looking for: {ideal}</Text> : null}
+                      </View>
+                    );
+                  })()}
+
+                  {(() => {
+                    const host = sharedViewerIsHostSide(user as any);
+                    const cp: any = currentProfile;
+                    const life = cp.lifestyle || {};
+                    const tags: string[] = [];
+                    if (life.cleanliness != null) tags.push('Cleanliness: ' + getCleanlinessLabel(life.cleanliness));
+                    if (life.socialLevel != null) tags.push(getSocialLevelLabel(life.socialLevel));
+                    if (life.workSchedule && !host) tags.push('Schedule: ' + getWorkScheduleLabel(life.workSchedule));
+                    if (life.pets != null) tags.push(life.pets ? 'Has pets' : 'No pets');
+                    if (life.smoking != null) tags.push(life.smoking ? 'Smoking OK' : 'No smoking');
+                    if (cp.preferences?.privateBathroom) tags.push('Needs private bath');
+                    if (cp.preferences?.bedrooms != null) tags.push(String(cp.preferences.bedrooms) + ' bd');
+                    const visibleTags = tags.filter((t) => typeof t === 'string' && !!t && (!host || !!sharedHostSafeText(t)));
+                    if (!visibleTags.length) return null;
+                    return (
+                      <View style={nativeProfileStyles.section} testID="native-roommate-detail-lifestyle">
+                        <Text style={nativeProfileStyles.heading}>Lifestyle & habits</Text>
+                        <View style={nativeProfileStyles.chips}>
+                          {visibleTags.map((t) => <View key={t} style={nativeProfileStyles.chip}><Text style={nativeProfileStyles.chipText}>{t}</Text></View>)}
+                        </View>
+                      </View>
+                    );
+                  })()}
+
+                  {(() => {
                     const rawProfileTags = (currentProfile.profileData?.interests) || (currentProfile as any).interests;
                     const profileTags: string[] = Array.isArray(rawProfileTags) ? rawProfileTags : [];
+                    const detailHost = sharedViewerIsHostSide(user as any);
                     const rawMyTags2 = user?.profileData?.interests;
                     const myTags: string[] = Array.isArray(rawMyTags2) ? rawMyTags2 : [];
                     const myTagSet = new Set(myTags);
                     if (profileTags.length === 0) return null;
                     return (
-                      <View style={nd.card}>
-                        <Text style={[nd.sectionTitle, { marginBottom: 10 }]}>Interests</Text>
+                      <View style={nativeProfileStyles.section}>
+                        <Text style={nativeProfileStyles.heading}>Interests</Text>
                         {Object.entries(INTEREST_TAGS).map(([catKey, cat]) => {
-                          const catTags = cat.tags.filter(t => profileTags.includes(t.id));
+                          const catTags = cat.tags.filter(t => profileTags.includes(t.id) && (!detailHost || !!sharedHostSafeText(t.label)));
                           if (catTags.length === 0) return null;
                           return (
                             <View key={catKey} style={{ marginBottom: 12 }}>
@@ -3236,17 +3052,9 @@ const RoommatesScreenInner = () => {
                                 {catTags.map(tag => {
                                   const isShared = myTagSet.has(tag.id);
                                   return (
-                                    <View key={tag.id} style={{
-                                      flexDirection: 'row', alignItems: 'center',
-                                      paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
-                                      backgroundColor: isShared ? '#FFF0EE' : D3D.chip,
-                                      borderWidth: 1,
-                                      borderColor: isShared ? '#FFD2CC' : D3D.border,
-                                    }}>
+                                    <View key={tag.id} style={[nativeProfileStyles.chip, isShared && nativeProfileStyles.chipShared]}>
                                       {isShared ? <Feather name="heart" size={12} color="#C62F28" /> : null}
-                                      <Text style={{ fontSize: 14, fontWeight: isShared ? '700' : '500', color: isShared ? '#C62F28' : D3D.ink }}>
-                                        {tag.label}
-                                      </Text>
+                                      <Text style={nativeProfileStyles.chipText}>{tag.label}</Text>
                                     </View>
                                   );
                                 })}
@@ -3258,21 +3066,41 @@ const RoommatesScreenInner = () => {
                     );
                   })()}
 
-                  {user && currentProfile.zodiacSign && (user as any).zodiacShowOptIn && (user as any).zodiacCountOptIn && user.zodiacSign && (BETA_MODE || user.subscription?.plan === 'plus' || user.subscription?.plan === 'elite') ? (
-                    <View style={nd.card}>
-                      <Text style={nd.sectionTitle}>Zodiac Compatibility</Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
-                        <Text style={{ fontSize: 22, marginRight: 8 }}>
-                          {getZodiacSymbol(user.zodiacSign)}
-                        </Text>
-                        <Feather name="heart" size={16} color={palette.coral} />
-                        <Text style={{ fontSize: 22, marginLeft: 8 }}>
-                          {getZodiacSymbol(currentProfile.zodiacSign)}
-                        </Text>
-                      </View>
-                      <Text style={nd.bioText}>
-                        {getZodiacCompatibilityLevel(user.zodiacSign, currentProfile.zodiacSign)}
-                      </Text>
+                  {(hoods.length > 0 || trains.length > 0 || currentProfile.preferences?.location) ? (
+                    <View style={nativeProfileStyles.section} testID="native-roommate-detail-neighborhoods">
+                      <Text style={nativeProfileStyles.heading}>Neighborhoods & commute</Text>
+                      {(hoods.length > 0 || currentProfile.preferences?.location) ? (
+                        <View style={nativeProfileStyles.meta}>
+                          <Feather name="map-pin" size={16} color="#5F6368" />
+                          <Text style={[nativeProfileStyles.text, { flex: 1 }]}>{hoods.length > 0 ? hoods.join(', ') : String(currentProfile.preferences?.location || '')}</Text>
+                        </View>
+                      ) : null}
+                      {trains.length > 0 ? (
+                        <SubwayBullets lines={trains} commuteText={hoods.length > 0 ? 'Trains near ' + hoods[0] : undefined} mode={D3D.dark ? 'dark' : 'light'} />
+                      ) : null}
+                    </View>
+                  ) : null}
+
+                  {!sharedViewerIsHostSide(user as any) && user && currentProfile.zodiacSign && (user as any).zodiacShowOptIn && (user as any).zodiacCountOptIn && user.zodiacSign && (BETA_MODE || user.subscription?.plan === 'plus' || user.subscription?.plan === 'elite') ? (
+                    <View style={nativeProfileStyles.section}>
+                      <Text style={nativeProfileStyles.heading}>Zodiac compatibility</Text>
+                      <Text style={nativeProfileStyles.text}>{String(getZodiacCompatibilityLevel(user.zodiacSign, currentProfile.zodiacSign))}</Text>
+                    </View>
+                  ) : null}
+
+                  {user ? (
+                    <View style={nativeProfileStyles.section}>
+                      <Pressable accessibilityRole="button" testID="native-roommate-detail-body-message" style={nativeProfileStyles.button} onPress={() => { void detailMessage(); }}>
+                        <Feather name="message-circle" size={16} color="#C62F28" />
+                        <Text style={nativeProfileStyles.buttonText}>Message {(currentProfile.name || 'roommate').split(' ')[0]}</Text>
+                      </Pressable>
+                      {monFlags.superMessageEnabled === true ? (
+                        <Pressable accessibilityRole="button" testID="native-roommate-detail-body-super" style={nativeProfileStyles.button}
+                          onPress={() => { setShowProfileDetail(false); setShowPhotoGrid(false); setTimeout(() => { void handleSuperInterest(); }, Platform.OS === 'ios' ? 350 : 0); }}>
+                          <Feather name="star" size={16} color="#C62F28" />
+                          <Text style={nativeProfileStyles.buttonText}>Send a Super message</Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                   ) : null}
                 </ScrollView>

@@ -1,3 +1,5 @@
+import { DeckToastMessage } from '../deck/DeckToast';
+import { HostDeckControls, HostDeckSelectListing, DeckPageHeader, DeckKeyboardHint } from '../deck/DeckHeader';
 import { HostGroupGenderList } from '../../components/HostRenterGender';
 import { GroupCard, SharedFitStrip, DeckHelperLine } from '../deck/UnifiedCards';
 import { DeckActionRow, DeckBookmark, type DeckActionRowProps } from '../deck/SharedDeckCard';
@@ -105,6 +107,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   const [scopeListingId, setScopeListingId] = useState<string | 'all'>('all');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showAllGroups, setShowAllGroups] = useState(false);
+  const [groupFiltersOpen, setGroupFiltersOpen] = useState(false);
+  const [groupArea, setGroupArea] = useState<string | null>(null);
   const [fitExpanded, setFitExpanded] = useState(false);
 
   const [groups, setGroups] = useState<HostSwipeGroup[]>([]);
@@ -297,18 +301,23 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     void loadData();
   }, [loadData]);
 
+  const groupAreas = useMemo(
+    () => Array.from(new Set(groups.flatMap((g) => g.searchedAreas.split(',')).map((a) => a.trim()).filter(Boolean))).sort(),
+    [groups]
+  );
   const deck = useMemo(
     () =>
       filterAndOrderGroupsForDeck(
-        groups,
+        groupArea ? groups.filter((g) => g.searchedAreas.split(',').some((a) => a.trim() === groupArea)) : groups,
         activeListings,
         scopeListingId,
         showAllGroups,
         likedPairs,
         passedGroupIds
       ),
-    [groups, activeListings, scopeListingId, showAllGroups, likedPairs, passedGroupIds]
+    [groups, activeListings, scopeListingId, showAllGroups, likedPairs, passedGroupIds, groupArea]
   );
+  const groupFilterCount = (groupArea ? 1 : 0) + (showAllGroups ? 1 : 0);
 
   const currentGroup = deck[0] || null;
 
@@ -449,7 +458,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   }, [flushPending, undoProgress, persistLike]);
 
   const handleLikeTap = useCallback((group: HostSwipeGroup | null) => {
-    if (!group || chooseModal || pickerOpen) return;
+    if (!group || chooseModal || pickerOpen || groupFiltersOpen) return;
     const res = resolveGroupLikeTarget(group, activeListings, scopeListingId);
     if (res.kind === 'none') return;
     if (res.kind === 'direct') {
@@ -462,10 +471,10 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       selectedId: res.listings[0].id,
       mismatchNote: res.mismatchNote,
     });
-  }, [chooseModal, pickerOpen, activeListings, scopeListingId, startLikeWithUndo]);
+  }, [chooseModal, pickerOpen, groupFiltersOpen, activeListings, scopeListingId, startLikeWithUndo]);
 
   const handlePassTap = useCallback((group: HostSwipeGroup | null) => {
-    if (!group || chooseModal || pickerOpen) return;
+    if (!group || chooseModal || pickerOpen || groupFiltersOpen) return;
     flushPending();
     setViewGroup(null);
     setPassedGroupIds((prev) => new Set(prev).add(group.id));
@@ -474,7 +483,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     pendingRef.current = action;
     setPendingAction(action);
 
-  }, [chooseModal, pickerOpen, flushPending]);
+  }, [chooseModal, pickerOpen, groupFiltersOpen, flushPending]);
 
   const handleUndo = useCallback(() => {
     const cur = pendingRef.current;
@@ -537,10 +546,11 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       if (e.key === 'Escape') {
         setChooseModal(null);
         setPickerOpen(false);
+        setGroupFiltersOpen(false);
         setViewGroup(null);
         return;
       }
-      if (chooseModal || pickerOpen || groupShortlist.open || groupMenu.active || superGroupTarget) return;
+      if (chooseModal || pickerOpen || groupFiltersOpen || groupShortlist.open || groupMenu.active || superGroupTarget) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); handlePassTap(currentGroup); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); handleLikeTap(currentGroup); }
       else if (e.key === 'ArrowUp' || e.key === 'Enter') {
@@ -559,13 +569,13 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentGroup, mutualMatch, chooseModal, pickerOpen, handlePassTap, handleLikeTap, handleUndo, viewGroup, groupShortlist, groupMenu.active, superGroupTarget, monFlags.superMessageEnabled, sentSuperGroupIds]);
+  }, [currentGroup, mutualMatch, chooseModal, pickerOpen, groupFiltersOpen, handlePassTap, handleLikeTap, handleUndo, viewGroup, groupShortlist, groupMenu.active, superGroupTarget, monFlags.superMessageEnabled, sentSuperGroupIds]);
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_evt, g) =>
-          !chooseModal && !pickerOpen && Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
+          !chooseModal && !pickerOpen && !groupFiltersOpen && Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
         onPanResponderMove: (_evt, g) => { panX.setValue(g.dx); },
         onPanResponderRelease: (_evt, g) => {
           if (g.dx > 90) {
@@ -579,7 +589,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           }
         },
       }),
-    [chooseModal, pickerOpen, panX, handleLikeTap, handlePassTap, currentGroup]
+    [chooseModal, pickerOpen, groupFiltersOpen, panX, handleLikeTap, handlePassTap, currentGroup]
   );
 
   const openMessages = (groupId?: string) => {
@@ -682,12 +692,6 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   }
 
   const selectedListing = scopeListingId !== 'all' ? activeListings.find((l) => l.id === scopeListingId) || null : null;
-  const pickerLabel = activeListings.length === 1
-    ? `For listing: ${activeListings[0].shortName} · ${pluralRooms(activeListings[0].openRooms)} open`
-    : selectedListing
-      ? `For listing: ${selectedListing.shortName} · ${pluralRooms(selectedListing.openRooms)} open`
-      : 'For: All my listings';
-
   const groupActions = (g: HostSwipeGroup | null, inProfile = false): DeckActionRowProps => {
     const active = !!g && (g.id === currentGroup?.id || (!passedGroupIds.has(g.id) && !likedEntries.some((e) => e.groupId === g.id)));
     const sent = !!g && sentSuperGroupIds.has(g.id);
@@ -719,36 +723,25 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
 
   const deckColumn = (
     <View style={[st.deckCol, isDesktop && st.deckColDesktop]}>
-      {/* Scope bar + Show all groups quiet toggle */}
-      <View style={st.topControls}>
-        {activeListings.length >= 2 ? (
-          <Pressable
-            onPress={() => setPickerOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={pickerLabel}
-            testID="host-groups-listing-picker"
-            style={[st.scopePill, width < 360 && { flexBasis: '100%', flexGrow: 1, width: '100%' }]}
-          >
-            <Text style={st.scopePillText} numberOfLines={1}>{pickerLabel}</Text>
-            <Feather name="chevron-down" size={16} color={HOST_D3.secondary} />
-          </Pressable>
-        ) : (
-          <View style={[st.scopeStatic, width < 360 && { flexBasis: '100%', flexGrow: 1, width: '100%' }]} testID="host-groups-single-listing-label">
-            <Text style={st.scopePillText} numberOfLines={2}>{pickerLabel}</Text>
-          </View>
-        )}
-
-        <Pressable
-          onPress={() => setShowAllGroups((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={showAllGroups ? 'Show fitting groups' : 'Show all groups'}
-          testID="host-groups-show-all-toggle"
-          style={st.showAllBtn}
-        >
-          <Text style={st.showAllText}>{showAllGroups ? 'Show fitting groups' : 'Show all groups'}</Text>
-        </Pressable>
-        {!isDesktop ? <DeckShortlistButton count={groupShortlist.ids.size} onPress={() => groupShortlist.setOpen(true)} testID="host-groups-shortlist-chip" /> : null}
-      </View>
+      <DeckPageHeader title="Groups" />
+      <HostDeckControls
+        title={selectedListing ? selectedListing.title : 'All my listings'}
+        subtitle={activeListings.length > 0
+          ? (selectedListing
+            ? (selectedListing.rent ? '$' + selectedListing.rent.toLocaleString() + '/mo · ' : '') + pluralRooms(selectedListing.openRooms || 1) + ' open'
+            : activeListings.length + ' active · ' + activeListings.reduce((n, l) => n + (l.openRooms || 1), 0) + ' open rooms')
+          : null}
+        photo={selectedListing?.photo || null}
+        onPickListing={() => setPickerOpen(true)}
+        isDesktop={isDesktop}
+        shortlistCount={groupShortlist.ids.size}
+        onOpenShortlist={() => groupShortlist.setOpen(true)}
+        activeFilterCount={groupFilterCount}
+        onOpenFilters={() => setGroupFiltersOpen(true)}
+        pickerTestID="host-groups-listing-picker"
+        shortlistTestID="host-groups-shortlist-chip"
+        filterTestID="host-groups-filter-btn"
+      />
 
       {/* Shared group card */}
       {currentGroup && currentFit ? (
@@ -772,7 +765,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             onOpen={() => setViewGroup(currentGroup)}
             fit={groupFitLabel(currentGroup)}
             gender={<HostGroupGenderList liveInGate listing={genderListingFor(currentGroup)} members={currentGroup.members} />}
-            matchLabel={currentScoreLabel || undefined}
+            match={currentScore ? currentScore.score : null}
             budget={currentGroup.combinedBudgetLabel}
             moveIn={currentGroup.moveInLabel}
             location={currentGroup.searchedAreas}
@@ -805,32 +798,34 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
               ? `No remaining groups fit ${selectedListing.shortName} (${pluralRooms(selectedListing.openRooms)} open).`
               : 'No remaining groups fit your active listings right now.'}
           </Text>
-          {!showAllGroups ? (
+          {selectedListing ? (
             <Pressable
-              onPress={() => setShowAllGroups(true)}
+              onPress={() => setScopeListingId('all')}
               accessibilityRole="button"
-              testID="host-groups-empty-show-all"
+              testID="host-groups-empty-all-listings"
               style={st.coralBtn}
             >
-              <Text style={st.coralBtnText}>Show all groups</Text>
+              <Text style={st.coralBtnText}>All my listings</Text>
             </Pressable>
-          ) : (
-            <Pressable
-              onPress={() => setPassedGroupIds(new Set())}
-              accessibilityRole="button"
-              style={st.outlineBtn}
-            >
-              <Text style={st.outlineBtnText}>Review passed groups</Text>
-            </Pressable>
-          )}
+          ) : null}
+          <Pressable
+            onPress={() => {
+              setGroupArea(null);
+              if (!groupArea) setPassedGroupIds(new Set());
+            }}
+            accessibilityRole="button"
+            style={st.outlineBtn}
+          >
+            <Text style={st.outlineBtnText}>{groupArea ? 'Clear filters' : 'Review passed groups'}</Text>
+          </Pressable>
         </View>
       )}
 
-      {currentGroup || pendingAction ? (
+      {currentGroup || pendingAction || likedEntries.length > 0 || passedGroupIds.size > 0 ? (
         <>
           <DeckActionRow {...groupActions(currentGroup)} />
           <DeckHelperLine />
-          {isDesktop ? <Text style={st.kbdHint}>← Pass · Z Undo · S Super · → Like · B Save · Enter Group</Text> : null}
+          <DeckKeyboardHint kind="group" />
         </>
       ) : null}
     </View>
@@ -970,12 +965,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   return (
     <View style={st.page}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
-          {likeError ? (
-            <View accessibilityRole="alert" testID="host-groups-like-error" style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-              <Text style={{ fontSize: 14, color: '#B83229' }}>{likeError}</Text>
-            </View>
-          ) : null}
-        {isDesktop ? <Text style={st.desktopTitle} accessibilityRole="header">Groups</Text> : null}
+          {likeError ? <DeckToastMessage message={likeError} testID="host-groups-like-error" /> : null}
         <View style={isDesktop ? st.desktopSplit : undefined}>
           <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
             {deckColumn}
@@ -984,39 +974,52 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         </View>
       </ScrollView>
 
-      {/* Listing Picker Modal (2+ active listings) */}
-      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable style={st.modalBackdrop} onPress={() => setPickerOpen(false)}>
-          <Pressable style={st.modalSheet} onPress={() => undefined} testID="host-groups-picker-modal">
-            <Text style={st.modalTitle}>Show groups for</Text>
-            <Pressable
-              onPress={() => { setScopeListingId('all'); setPickerOpen(false); }}
-              style={[st.pickerOption, scopeListingId === 'all' && st.pickerOptionOn]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={st.pickerTitle}>All my listings</Text>
-                <Text style={st.pickerMeta}>{activeListings.length} active listings</Text>
+      <HostDeckSelectListing
+        visible={pickerOpen}
+        listings={activeListings}
+        selectedId={scopeListingId === 'all' ? null : scopeListingId}
+        onSelect={(id) => { setScopeListingId(id || 'all'); setPickerOpen(false); }}
+        onClose={() => setPickerOpen(false)}
+      />
+
+      {/* Host-safe group filters: only listing fit and searched neighborhoods. */}
+      <Modal visible={groupFiltersOpen} transparent animationType="fade" onRequestClose={() => setGroupFiltersOpen(false)}>
+        <Pressable style={st.modalBackdrop} onPress={() => setGroupFiltersOpen(false)}>
+          <Pressable style={st.modalSheet} onPress={() => undefined} testID="host-groups-filter-modal">
+            <Text style={st.modalTitle}>Filter groups</Text>
+            <ScrollView style={{ maxHeight: 420, width: '100%' }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111', marginBottom: 8 }}>Neighborhood</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+                {[null, ...groupAreas].map((area) => {
+                  const on = groupArea === area;
+                  return (
+                    <Pressable key={area ?? '__any__'} accessibilityRole="button" accessibilityState={{ selected: on }}
+                      onPress={() => setGroupArea(area)}
+                      style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1,
+                        borderColor: on ? HOST_D3.coral : HOST_D3.border, backgroundColor: on ? HOST_D3.coral : '#FFFFFF',
+                        alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>{area ?? 'Any'}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
-              {scopeListingId === 'all' ? <Feather name="check" size={18} color={HOST_D3.deepCoral} /> : null}
-            </Pressable>
-            {activeListings.map((l) => {
-              const on = scopeListingId === l.id;
-              return (
-                <Pressable
-                  key={l.id}
-                  onPress={() => { setScopeListingId(l.id); setPickerOpen(false); }}
-                  style={[st.pickerOption, on && st.pickerOptionOn]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.pickerTitle}>{l.shortName}</Text>
-                    <Text style={st.pickerMeta}>
-                      {pluralRooms(l.openRooms)} open{l.rent > 0 ? ` · $${l.rent.toLocaleString()}/mo` : ''}
-                    </Text>
-                  </View>
-                  {on ? <Feather name="check" size={18} color={HOST_D3.deepCoral} /> : null}
-                </Pressable>
-              );
-            })}
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: showAllGroups }} aria-checked={showAllGroups}
+                onPress={() => setShowAllGroups((v) => !v)} testID="host-groups-filter-include-unmatched"
+                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' }}>Include groups that need more rooms</Text>
+                <Feather name={showAllGroups ? 'check-square' : 'square'} size={20} color={HOST_D3.ink} />
+              </Pressable>
+            </ScrollView>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+              <Pressable accessibilityRole="button" onPress={() => { setGroupArea(null); setShowAllGroups(false); }}
+                style={{ flex: 1, minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: HOST_D3.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>Reset</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setGroupFiltersOpen(false)}
+                style={{ flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: HOST_D3.coral, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111' }}>Apply</Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1056,7 +1059,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
                 {viewGroup.id === currentGroup?.id && (currentScoreLabel || groupScoresLoading) ? (
                   <View style={st.groupAvgRow} testID="host-group-detail-average">
                     <Text style={st.groupAvgLabel}>Group average</Text>
-                    <HostScorePill label={currentScoreLabel} loading={!currentScoreLabel && groupScoresLoading} surface="onwhite" testID="host-group-detail-average-pill" />
+                    <HostScorePill label={currentScoreLabel ? currentScoreLabel.replace(/^(\d+(?:\.\d+)?)%\s+(?:Listing fit|Pi Match)/, '$1% match') : currentScoreLabel} loading={!currentScoreLabel && groupScoresLoading} surface="onwhite" testID="host-group-detail-average-pill" />
                   </View>
                 ) : null}
                 <Text style={[st.pickerTitle, { marginTop: 14, marginBottom: 8 }]}>Members</Text>

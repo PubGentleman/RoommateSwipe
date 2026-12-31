@@ -1,3 +1,4 @@
+import { DeckKeyboardHint } from './deck/DeckHeader';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Animated, PanResponder, Easing } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -279,7 +280,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
         rowTestID="roommate-swipe-actions"
       />
       <DeckHelperLine />
-      {desktop ? <Text style={[st.hudHint, { marginTop: 6 }]}>← Pass · Z Undo · S Super · → Like · B Save · Enter Profile</Text> : null}
+      <DeckKeyboardHint />
       {renderProfile?.()}
     </View>
   );

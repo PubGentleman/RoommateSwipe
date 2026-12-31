@@ -1,3 +1,4 @@
+import { DeckPageHeader } from '../../components/deck/DeckHeader';
 /**
  * Web group swipe deck (Errol, Dec 7 2026). Same behavior as the native screens/renter/GroupsScreen.tsx deck:
  *   Like  -> group_likes row (draft 94 notifies the group's admins; liking a full group or a group with a block is refused)
@@ -155,12 +156,15 @@ export default function WebGroupSwipeScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: width < 520 ? 16 : 24, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: width < 520 ? 16 : 24, paddingTop: wide ? 0 : width < 520 ? 16 : 24, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+        <DeckPageHeader title="Groups" />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          {!wide ? (
           <View style={{ flexShrink: 1, minWidth: 200 }}>
             <H2>Swipe groups</H2>
             <Sub>Like groups you would want to live with. Admins see your like and can like you back.</Sub>
           </View>
+          ) : null}
           <Button label="Search & filters" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
         </View>
 
