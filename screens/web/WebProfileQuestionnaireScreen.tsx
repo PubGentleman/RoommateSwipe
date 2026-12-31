@@ -897,7 +897,7 @@ export default function WebProfileQuestionnaireScreen() {
             saving={sectionSaving} saveDisabled={c.id === 'photos' && photos.length < 2} error={editing === c.id ? sectionError : null}>
             {c.id === 'photos' ? (
               <View style={{ gap: 8 }}>
-                <Batch2PhotoGrid photos={photos} onPick={() => openSection('photos')} addLabel="+ Add photo" max={MAX_PHOTOS} Img={Image} />
+                <Batch2PhotoGrid photos={photos} onPick={() => openSection('photos')} addLabel="+ Add photo" max={photos.length} Img={Image} />
                 <Text style={[ep.helper, FONT_SANS]}>{photos.length} of 6 photos · minimum 2</Text>
                 <Text style={[ep.helper, FONT_SANS]}>First photo is your main photo.</Text>
               </View>

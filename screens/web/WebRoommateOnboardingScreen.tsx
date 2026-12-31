@@ -41,12 +41,14 @@ function noiseBucket(v: unknown): number | null {
   return 5;
 }
 const DEALBREAKERS = [
-  { k: 'smoking', label: 'Smoking indoors' },
-  { k: 'pets', label: 'Pets' },
-  { k: 'overnight_guests', label: 'Overnight guests' },
-  { k: 'drinking', label: 'Heavy drinking' },
-  { k: 'loud_music', label: 'Loud music' },
-  { k: 'drugs', label: 'Drug use' },
+  { k: 'no_smokers', label: 'No smokers' },
+  { k: 'no_cats', label: 'No cats' },
+  { k: 'no_dogs', label: 'No dogs' },
+  { k: 'no_pets', label: 'No pets at all' },
+  { k: 'private_bathroom', label: 'Private bathroom' },
+  { k: 'no_overnight_guests', label: 'No overnight guests' },
+  { k: 'quiet_hours', label: 'Strict quiet hours' },
+  { k: 'no_wfh_all_day', label: 'WFH all day (I need privacy)' },
 ];
 const MAX_DEALBREAKERS = 3;
 
