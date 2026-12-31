@@ -8,7 +8,7 @@ import { HostGroupsDeckD3 } from '../../../components/host/HostGroupsDeckD3';
  */
 export default function WebHostInviteGroupsScreen() {
   return (
-    <HostShell activeKey="WebHostInviteGroups" scroll={false}>
+    <HostShell activeKey="WebHostInviteGroups" scroll={false} deckHeader>
       <HostGroupsDeckD3 useWebRoutes={true} />
     </HostShell>
   );

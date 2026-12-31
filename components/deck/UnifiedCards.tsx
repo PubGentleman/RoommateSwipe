@@ -1,12 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View, useWindowDimensions, type PressableProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { PrivateRNImage as Image } from '../PrivateImage';
+import * as PrivateImages from '../PrivateImage';
 import { DeckBookmark, DeckCardShell, DeckPhotoArrow, DeckViewFullProfile } from './SharedDeckCard';
 
 export type DeckRole = 'host' | 'renter';
 const font = Platform.OS === 'web' ? "'Inter', system-ui, sans-serif" : 'Inter';
 const heading = Platform.OS === 'web' ? "'Plus Jakarta Sans', Inter, system-ui, sans-serif" : undefined;
+
+/** Optional face focal point, expressed as percentages of the photo (0–100). */
+export type DeckPhotoFocus = { x: number; y: number };
+
+function focusPercent(v: number | undefined, fallback: number) {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : fallback;
+}
+
+function DeckPhoto({ uri, focus }: { uri: string; focus?: DeckPhotoFocus | null }) {
+  const x = focusPercent(focus?.x, 50);
+  const y = focusPercent(focus?.y, 25);
+  const Image = PrivateImages.PrivateImage;
+  return <Image source={{ uri }} contentFit="cover" contentPosition={{ left: (x + '%') as any, top: (y + '%') as any }} style={StyleSheet.absoluteFill} />;
+}
 
 export interface SharedCardCommon {
   role: DeckRole;
@@ -42,6 +56,7 @@ export interface RoommateCardProps extends SharedCardCommon {
   firstName: string;
   initials?: string;
   photos: string[];
+  photoFocus?: Record<string, DeckPhotoFocus>;
   photoIndex?: number;
   onPhotoIndexChange?: (index: number) => void;
   idChecked?: boolean;
@@ -54,6 +69,7 @@ export interface SharedGroupMember {
   firstName: string;
   photo?: string | null;
   initials?: string;
+  focus?: DeckPhotoFocus | null;
 }
 
 export interface GroupCardProps extends SharedCardCommon {
@@ -72,10 +88,19 @@ export function SharedFitStrip({ role, fit, testID }: { role: DeckRole; fit?: st
   );
 }
 
-function usePhotoHeight(group = false) {
+function usePhotoAspect() {
   const { width } = useWindowDimensions();
-  if (Platform.OS === 'web' && width >= 1024) return group ? 244 : 252;
-  return width < 360 ? 172 : 192;
+  return Platform.OS === 'web' && width >= 1024 ? 1 : 4 / 5;
+}
+
+function usePhotoLayout() {
+  const aspectRatio = usePhotoAspect();
+  const [height, setHeight] = useState<number | undefined>(undefined);
+  const onLayout = (e: any) => {
+    const next = e.nativeEvent.layout.height;
+    setHeight((prev) => prev === next ? prev : next);
+  };
+  return { aspectRatio, height, onLayout };
 }
 
 function first(name: string) {
@@ -132,7 +157,8 @@ function CardDetails(p: SharedCardCommon & {
 function Top({ match, matchLabel, idChecked }: { match?: number | null; matchLabel?: string; idChecked?: boolean }) {
   const { width } = useWindowDimensions();
   const narrow = width < 360;
-  const score = matchLabel || (match != null && Number.isFinite(Number(match)) ? Math.round(Number(match)) + '% match' : '');
+  const numeric = matchLabel ? /^(\d+(?:\.\d+)?)%\s*(?:Listing fit|Pi Match|match)\b.*$/i.exec(matchLabel) : null;
+  const score = numeric ? Math.round(Number(numeric[1])) + '% match' : matchLabel || (match != null && Number.isFinite(Number(match)) ? Math.round(Number(match)) + '% match' : '');
   return (
     <View pointerEvents="none" style={st.top}>
       <View style={[st.topLeft, narrow && { flexWrap: 'nowrap', gap: 4 }]}>
@@ -174,7 +200,7 @@ function bookmarkNode(p: SharedCardCommon, name: string, group = false) {
 
 export function RoommateCard(p: RoommateCardProps) {
   const [localIndex, setLocalIndex] = useState(0);
-  const height = usePhotoHeight(false);
+  const { aspectRatio, height, onLayout: onPhotoLayout } = usePhotoLayout();
   const photos = (p.photos || []).filter(Boolean);
   useEffect(() => { setLocalIndex(0); }, [photos.join('|')]);
   const index = photos.length ? Math.min(Math.max(0, p.photoIndex ?? localIndex), photos.length - 1) : 0;
@@ -195,7 +221,7 @@ export function RoommateCard(p: RoommateCardProps) {
         label={"Open " + name + "'s profile"}
         onOpen={p.onOpen}
         testID={p.testID}
-        photoHeight={height}
+        photoHeight={height} photoAspectRatio={aspectRatio}
         style={st.front}
         accessibilityActions={[
           { name: 'activate', label: 'Open profile' },
@@ -217,9 +243,9 @@ export function RoommateCard(p: RoommateCardProps) {
           </>
         ) : null}
       >
-        <View style={[st.photo, { height }]}>
+        <View style={[st.photo, { aspectRatio }]} onLayout={onPhotoLayout} testID={p.testID + '-photo'}>
           {photos[index] ? (
-            <Image source={{ uri: photos[index] }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <DeckPhoto uri={photos[index]} focus={p.photoFocus?.[photos[index]]} />
           ) : (
             <View style={[StyleSheet.absoluteFill, st.fallback]}>
               <Text style={st.initials}>{p.initials || name.slice(0, 1)}</Text>
@@ -243,17 +269,17 @@ export function RoommateCard(p: RoommateCardProps) {
 }
 
 export function GroupCard(p: GroupCardProps) {
-  const height = usePhotoHeight(true);
+  const { aspectRatio, height, onLayout: onPhotoLayout } = usePhotoLayout();
   const open = Math.max(0, p.openSpots || 0);
   const members = p.members.slice(0, open > 0 ? 2 : 3);
   return (
     <Stack count={p.stacked}>
       <DeckCardShell label={'View group ' + p.name} onOpen={p.onOpen} testID={p.testID} style={st.front}
-        photoHeight={height} bookmark={bookmarkNode(p, p.name, true)}>
-        <View style={[st.photo, st.mosaic, { height }]}>
+        photoHeight={height} photoAspectRatio={aspectRatio} bookmark={bookmarkNode(p, p.name, true)}>
+        <View style={[st.photo, st.mosaic, { aspectRatio }]} onLayout={onPhotoLayout} testID={p.testID + "-photo"}>
           {members.map((m) => (
             <View key={m.id} style={st.tile}>
-              {m.photo ? <Image source={{ uri: m.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : (
+              {m.photo ? <DeckPhoto uri={m.photo} focus={m.focus} /> : (
                 <View style={[StyleSheet.absoluteFill, st.fallback]}>
                   <Text style={st.initials}>{m.initials || first(m.firstName).slice(0, 1)}</Text>
                 </View>
