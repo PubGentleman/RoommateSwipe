@@ -43,8 +43,9 @@ describe('Marketing pages: D3 Facebook Marketplace cleanup (Dec 27 2026)', () =>
     const pricing = read('screens/web/marketing/WebPricingScreen.tsx');
     // Batch 2A: the renter cards read their prices from the shared pricing source.
     // Redesign Batch 3 (Dec 31 2026): same $0 Renter Free card, new layout.
-    expect(pricing).toContain('<B3H3>Renter Free</B3H3>');
-    expect(pricing).toContain('<Price amount="$0" period="/ mo" />');
+    expect(pricing).toContain('<B3H3>Renter {FREE_RENTER.label}</B3H3>');
+    expect(pricing).toContain('<Price amount={FREE_RENTER.price} period="/ mo" />');
+    expect(pricing).toContain('const FREE_RENTER = RENTER_PLAN_LIMITS.free;');
     expect(pricing).toContain('amount={usd(d.monthlyCents)}');
     expect(pricing).toContain('const plus = RENTER_PAID_PLANS.renter_plus;');
     expect(pricing).toContain('const elite = RENTER_PAID_PLANS.renter_elite;');
@@ -94,7 +95,7 @@ describe('Pricing page marks every paid plan as free during beta (Errol, Dec 27 
     expect(src).toContain('<B3Grid cols={3}>');
     expect(src).toContain('RENTER_PAID_PLANS.renter_plus');
     expect(src).toContain('RENTER_PAID_PLANS.renter_elite');
-    expect(src).toContain('<B3H3>Renter Free</B3H3>');
+    expect(src).toContain('<B3H3>Renter {FREE_RENTER.label}</B3H3>');
   });
 });
 

@@ -179,6 +179,13 @@ export function B3Card({ children, style, testID }: { children: React.ReactNode;
 export function B3Grid({ cols, gap = 18, children, style }: { cols: number; gap?: number; children: React.ReactNode; style?: ViewStyle }) {
   const { mobile } = useB3Width();
   const items = React.Children.toArray(children);
+  if (!mobile && Platform.OS === 'web') {
+    return (
+      <View style={[{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap, alignItems: 'stretch' } as any, style]}>
+        {items.map((c, i) => <View key={i} style={{ display: 'flex', minWidth: 0 }}>{c}</View>)}
+      </View>
+    );
+  }
   if (mobile) {
     return <View style={[{ gap }, style]}>{items.map((c, i) => <View key={i}>{c}</View>)}</View>;
   }
