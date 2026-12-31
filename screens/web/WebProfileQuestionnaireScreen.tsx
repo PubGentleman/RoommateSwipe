@@ -607,7 +607,7 @@ export default function WebProfileQuestionnaireScreen() {
 
         </View>
         {section !== 'Photos' && section !== 'About me' ? (
-          <D3PrimaryButton title={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save profile'} onPress={onSave} disabled={saving || uploading}
+          <D3PrimaryButton title={saving ? 'Saving…' : isOnboarding ? 'Continue' : 'Save'} onPress={onSave} disabled={saving || uploading}
             testID="edit-profile-additional-save" />
         ) : null}
       </View>
@@ -681,7 +681,7 @@ export default function WebProfileQuestionnaireScreen() {
           </View>
         ))}
       </View>
-      <D3PrimaryButton title={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save profile'} onPress={onSave} disabled={saving || uploading}
+      <D3PrimaryButton title={saving ? 'Saving…' : isOnboarding ? 'Continue' : 'Save'} onPress={onSave} disabled={saving || uploading}
         testID="edit-profile-save" />
     </Batch2OnboardingLayout>
   );

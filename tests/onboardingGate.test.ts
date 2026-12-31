@@ -70,7 +70,7 @@ describe('birthdayProblem / web onboarding', () => {
     // gender is optional: skipping never blocks onboarding
     expect(webOnboardingProblem({ ...ok, gender: '' })).toBeNull();
     expect(webOnboardingProblem({ fullName: ok.fullName, birthday: ok.birthday, bio: ok.bio })).toBeNull();
-    expect(webOnboardingProblem({ ...ok, bio: 'short' })).toMatch(/20 characters/);
+    expect(webOnboardingProblem({ ...ok, bio: 'short' })).toBeNull();
   });
 });
 

@@ -782,7 +782,7 @@ const ProfileQuestionnaireScreenNative = () => {
           if (!v.valid) { setBirthdayError(v.error); await showAlert({ title: 'Error', message: v.error, variant: 'warning' }); return false; }
         }
         const bioLabel = isHostProfessional ? 'about your company' : 'about yourself';
-        if (bio.trim().length < 20) { await showAlert({ title: 'Required', message: `Please write at least 20 characters ${bioLabel}`, variant: 'warning' }); return false; }
+        // Bio is optional everywhere (Designer ruling, Dec 31 2026).
         return true;
       }
       case 'budgetLocation': {

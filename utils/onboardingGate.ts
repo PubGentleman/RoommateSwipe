@@ -53,6 +53,6 @@ export function webOnboardingProblem(f: { fullName: string; birthday: string; ge
   if (!f.fullName.trim()) return 'Enter your name';
   if (!f.birthday.trim()) return 'Enter your date of birth';
   // Gender is optional (constants/genderFieldCopy.ts): skipping never blocks onboarding.
-  if (f.bio.trim().length < 20) return 'Write at least 20 characters about yourself';
+  // Bio is optional everywhere (Designer ruling, Dec 31 2026). A bio of 20+ characters still counts toward profile completion.
   return null;
 }
