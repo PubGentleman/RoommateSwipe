@@ -1,7 +1,6 @@
 import { MessagesAvatar, UnreadBadge, VerifiedIcon, FilterChips, InboxSkeletonRows, InboxEmptyCard, InboxErrorCard, M3 } from '../../components/messages/MessagesD3';
 import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
 import { chatRowTag } from '../../utils/chatRowTag';
-import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
 import { myHiddenConversationIds } from '../../services/chatLeaveService';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
