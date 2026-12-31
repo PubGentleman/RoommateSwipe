@@ -11,6 +11,7 @@ import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
+import { savePendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE } from '../../utils/authErrorMessage';
 import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
@@ -138,7 +139,7 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
         <Text style={[s.lead, FONT_SANS]}>Free to start for hosts and renters.</Text>
       </View>
 
-      <SocialAuthButtons mode="signup" onBusyChange={setBusy} dividerPosition="bottom" />
+      <SocialAuthButtons mode="signup" onBusyChange={setBusy} dividerPosition="bottom" beforeSignIn={() => savePendingSocialSignup({ role: role === 'host' ? 'host' : 'renter' })} />
 
       <WebSignupForm onSubmit={onContinue}>
         <View style={[s.grid2, stackTwoCol ? s.grid1 : null]}>

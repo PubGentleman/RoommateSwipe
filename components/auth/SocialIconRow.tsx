@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
+import { clearPendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { signInWithProvider } from '../../services/socialAuthService';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../OAuthProviderIcons';
@@ -35,10 +36,16 @@ export function SocialIconRow({
     lockedRef.current = true;
     setBusy(p);
     try {
-      if (beforeSignIn) await beforeSignIn();
+      if (beforeSignIn) {
+        void Promise.resolve(beforeSignIn()).catch(() => {});
+      } else {
+        void clearPendingSocialSignup();
+      }
       const result = await signInWithProvider(p);
+      if (!result.success) await clearPendingSocialSignup();
       if (result.error) await showAlert({ title: failTitle, message: result.error, variant: 'error' });
     } catch {
+      await clearPendingSocialSignup();
       await showAlert({ title: failTitle, message: 'Something went wrong. Please try again.', variant: 'error' });
     } finally {
       lockedRef.current = false;

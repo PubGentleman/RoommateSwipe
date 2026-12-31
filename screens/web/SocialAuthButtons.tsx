@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { notify } from './_actions';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
+import { clearPendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { signInWithProvider, takeOAuthError } from '../../services/socialAuthService';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../../components/OAuthProviderIcons';
@@ -18,8 +19,10 @@ export function SocialAuthButtons({
   mode,
   onBusyChange,
   dividerPosition = 'bottom',
+  beforeSignIn,
 }: {
   mode: 'login' | 'signup';
+  beforeSignIn?: () => Promise<void> | void;
   onBusyChange?: (b: boolean) => void;
   dividerPosition?: 'top' | 'bottom';
 }) {
@@ -72,13 +75,20 @@ export function SocialAuthButtons({
     setBusyProvider(p);
     onBusyChange?.(true);
     try {
+      if (mode === 'signup' && beforeSignIn) {
+        void Promise.resolve(beforeSignIn()).catch(() => {});
+      } else {
+        void clearPendingSocialSignup();
+      }
       const res = await signInWithProvider(p);
+      if (!res.success) await clearPendingSocialSignup();
       if (!res.success && res.error) { setError(res.error); notify(res.error); }
       if (res.success && Platform.OS === 'web') {
         redirecting = true;
         timerRef.current = setTimeout(release, 15000);
       }
     } catch (e: any) {
+      await clearPendingSocialSignup();
       const msg = e?.message || `${SOCIAL_LABELS[p]} sign-in failed`;
       setError(msg); notify(msg);
     } finally {

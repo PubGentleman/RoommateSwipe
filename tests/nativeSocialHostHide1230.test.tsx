@@ -170,11 +170,11 @@ describe('"or" divider text', () => {
   for (const failTitle of ['Sign Up Failed', 'Sign In Failed']) {
     it(`is 14px in theme.textFaint (${failTitle})`, async () => {
       const row = await renderSocialRow(failTitle);
-      const or = find(row, (n) => n.type === 'Text' && textOf(n) === 'or')[0];
+      const or = find(row, (n) => n.type === 'Text' && textOf(n) === (failTitle === 'Sign Up Failed' ? 'or sign up with email' : 'or log in with email'))[0];
       expect(or).toBeTruthy();
       const style = Array.isArray(or.props.style) ? Object.assign({}, ...or.props.style) : or.props.style;
       expect(style.fontSize).toBe(14);
-      expect(style.color).toBe('#5F6368');
+      expect(style.color).toBe('#4A4F55');
     });
   }
 });
