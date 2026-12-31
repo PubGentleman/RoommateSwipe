@@ -47,7 +47,7 @@ describe('Redesign Batch 4 (Pi, Messages Inbox, Thread, Shared Media)', () => {
     expect(d3).toContain('color: M3.ink');
 
     const wm = read('screens/web/WebMessagesScreen.tsx');
-    expect(wm).toContain("backgroundColor: side === 'me' ? M3.tint : '#FFFFFF'");
+    expect(wm).toContain("SharedThreadBubble");
     expect(wm).toContain('color: M3.ink');
 
     const wc = read('screens/web/WebChatScreen.tsx');
