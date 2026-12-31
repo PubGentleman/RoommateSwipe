@@ -2822,7 +2822,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         visible={showOptionsMenu}
         onClose={() => setShowOptionsMenu(false)}
         items={([
-          { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => {
+          { id: 'media', label: 'Shared media', icon: 'grid', onPress: () => {
             if (conversationId.startsWith('group-')) {
               const gid = conversationId.replace('group-', '');
               (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
@@ -2832,7 +2832,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             (navigation as any).navigate('ConversationMedia', { matchId: mid, title: MC.MSG_SHARED_MEDIA });
           } },
           { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
-          ...(!conversationId.startsWith('group-') ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) }] : []),
+          ...(!conversationId.startsWith('group-') ? [{ id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) }] : []),
           ...(!conversationId.startsWith('group-') && leaveCaps.leaveConversation && (matchIdFromConversation || conversationId)
             ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('conversation') }]
             : []),
@@ -2846,12 +2846,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         visible={showInquiryOptionsMenu}
         onClose={() => setShowInquiryOptionsMenu(false)}
         items={([
-          { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => {
+          { id: 'media', label: 'Shared media', icon: 'image', onPress: () => {
             const gid = inquiryGroup?.id || chatGroupId;
             (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
           } },
           { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
-          { id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          { id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
           ...(leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
         ] as ThreadMenuItem[])}
       />
