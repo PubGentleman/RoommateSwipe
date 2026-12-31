@@ -572,8 +572,8 @@ describe('Invite friends Designer fixes', () => {
     ['web', 34, 120],
   ] as const)('%s frame with bottom inset %i has %i bottom padding', async (platform, bottom, expected) => {
     h.platform = platform; h.width = 390; h.bottom = bottom;
-    rt.root = React.createElement(InviteFriendsFrame, { title: 'Invite friends', testID: 'invite-friends-screen' },
-      React.createElement(InviteFriendsBody));
+    rt.root = React.createElement(InviteFriendsFrame, { title: 'Invite friends', testID: 'invite-friends-screen',
+      children: React.createElement(InviteFriendsBody) });
     await flush();
     const padding = get('invite-friends-screen').props.contentContainerStyle.paddingBottom;
     if (platform === 'web') {
@@ -587,7 +587,7 @@ describe('Invite friends Designer fixes', () => {
 
   it('desktop frame keeps its original bottom padding', async () => {
     nav.userAgent = DESKTOP; h.width = 1440;
-    rt.root = React.createElement(InviteFriendsFrame, { title: 'Invite friends', testID: 'invite-friends-screen' }, null);
+    rt.root = React.createElement(InviteFriendsFrame, { title: 'Invite friends', testID: 'invite-friends-screen', children: null });
     await flush();
     expect(get('invite-friends-screen').props.contentContainerStyle.paddingBottom).toBe(32);
   });
