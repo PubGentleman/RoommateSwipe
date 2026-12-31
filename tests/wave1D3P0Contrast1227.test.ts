@@ -134,7 +134,8 @@ describe('P0-10 Native bottom tab bar (iOS, Android)', () => {
   const src = read('navigation/RenterTabNavigator.tsx');
   it('active icon uses deep coral and unread badge is 12px bold in a 20x20 badge', () => {
     expect(src).toContain("const iconColor = isFocused ? '#C62F28' : '#65676B'");
-    expect(src).toContain('color={iconColor}');
+    expect(src).toContain("color={route.name === 'Roommates' ? '#111111' : iconColor}");
+    expect(src).toContain("size={route.name === 'Roommates' ? 24 : 22}");
     expect(src).toMatch(/badgeText: \{\n\s*color: theme\.text,\n\s*fontSize: 12,\n\s*fontWeight: '700'/);
     expect(src).toMatch(/minWidth: 20,\n\s*height: 20,/);
   });
