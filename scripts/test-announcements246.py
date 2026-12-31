@@ -76,7 +76,8 @@ try:
               "supabase/migrations/20261230260000_announcements_schema.sql",
               "supabase/migrations/20261230261000_announcements_rpcs.sql",
               "supabase/migrations/20261230262000_announcements_worker.sql",
-              "supabase/migrations/20261230263000_announcements_step2.sql"]:
+              "supabase/migrations/20261230263000_announcements_step2.sql",
+              "supabase/migrations/20261230264000_announcement_stats.sql"]:
         p = run(psql_args() + ["-f", str(W/f) if not f.startswith("/") else f])
         if p.returncode: raise RuntimeError(f + ": " + p.stderr)
 
@@ -284,6 +285,21 @@ try:
     check("cannot dismiss someone else's", j(sql("select public.set_my_announcement_state('%s', 'dismiss_card')" % eid, user=h[1]))["status"], "not_found")
     check("anon cannot get announcements", sql("select public.get_my_announcements()", role="anon", error=True).startswith("42501"), True)
 
+    # ---- stats (264000)
+    j(sql("select public.set_my_announcement_state('%s', 'seen')" % eid, user=r[0]))
+    j(sql("select public.set_my_announcement_state('%s', 'click')" % eid, user=r[0]))
+    j(sql("select public.set_my_announcement_state('%s', 'seen')" % eid, user=r[1]))
+    st = j(sql("select public.admin_get_announcement('%s')" % eid, user=admin))
+    check("in-app seen counted", st["in_app_seen"], 2)
+    check("in-app clicks counted", st["in_app_clicks"], 1)
+    ia = [c for c in st["by_channel"] if c["channel"] == "in_app"][0]
+    check("in-app channel shows seen", ia["opened"], 2)
+    check("delivered not claimed", ia["delivered"], None)
+    ls = j(sql("select public.admin_list_announcements(100, 0)", user=admin))
+    check("list carries in-app seen", [x for x in ls["items"] if x["id"] == eid][0]["in_app_seen"], 2)
+    p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230264000_announcement_stats.rollback.sql")])
+    check("rollback 20261230264000_announcement_stats.rollback.sql", p.returncode, 0)
+    if p.returncode: print(p.stderr)
     # rollbacks
     p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230263000_announcements_step2.rollback.sql")])
     check("rollback 20261230263000_announcements_step2.rollback.sql", p.returncode, 0)

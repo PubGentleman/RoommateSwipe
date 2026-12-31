@@ -109,7 +109,7 @@ function History({ onNew, onOpen }: { onNew: () => void; onOpen: (a: Announcemen
       ) : desktop ? (
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <View style={[st.tr, st.thead]}>
-            {[S.colTitle, S.colDate, S.colAudience, S.colChannels, S.colSent, S.colDelivered, S.colOpened, S.colDetails].map((h, i) => (
+            {[S.colTitle, S.colDate, S.colAudience, S.colChannels, S.colSent, S.colSeenInApp, S.colDetails].map((h, i) => (
               <Text key={h} style={[st.th, { flex: i === 0 ? 2.2 : i === 3 ? 1.6 : 1 }]}>{h}</Text>
             ))}
           </View>
@@ -120,8 +120,7 @@ function History({ onNew, onOpen }: { onNew: () => void; onOpen: (a: Announcemen
               <Text style={[st.td, { flex: 1 }]}>{audienceName(a.audience)}</Text>
               <Text style={[st.td, { flex: 1.6 }]}>{a.channels.map(channelName).join(', ')}</Text>
               <Text style={[st.td, { flex: 1 }]}>{a.status === 'draft' ? statusName(a.status) : a.sent_count}</Text>
-              <Text style={[st.td, { flex: 1 }]}>{a.status === 'draft' ? S.notTracked : a.sent_count}</Text>
-              <Text style={[st.td, { flex: 1 }]}>{S.notTracked}</Text>
+              <Text style={[st.td, { flex: 1 }]}>{a.status === 'draft' || !a.channels.includes('in_app') ? S.notTracked : String((a as any).in_app_seen ?? 0)}</Text>
               <Text style={[st.td, { flex: 1, color: C.link, fontWeight: '700' }]}>{a.status === 'draft' ? S.continueDraft : S.historyView}</Text>
             </Pressable>
           ))}
@@ -138,7 +137,7 @@ function History({ onNew, onOpen }: { onNew: () => void; onOpen: (a: Announcemen
                 <Sub>{fmtDate(a.sent_at ?? a.created_at)} · {audienceName(a.audience)} · {a.channels.map(channelName).join(', ')}</Sub>
                 {a.status !== 'draft' ? (
                   <View style={{ flexDirection: 'row', gap: 18 }}>
-                    {[[S.colSent, String(a.sent_count)], [S.colDelivered, String(a.sent_count)], [S.colOpened, S.notTracked]].map(([k, v]) => (
+                    [[S.colSent, String(a.sent_count)], [S.colSeenInApp, a.channels.includes('in_app') ? String((a as any).in_app_seen ?? 0) : S.notTracked]] as string[][]).map(([k, v]) => (
                       <View key={k}><Text style={st.statNum}>{v}</Text><Sub>{k}</Sub></View>
                     ))}
                   </View>
@@ -616,7 +615,7 @@ function Detail({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const r = await getAnnouncementDetail(id);
-    if (r.ok && r.announcement) { setA(r.announcement); setChs(r.by_channel ?? []); }
+    if (r.ok && r.announcement) { setA({ ...r.announcement, in_app_seen: (r as any).in_app_seen ?? 0, in_app_clicks: (r as any).in_app_clicks ?? 0 } as any); setChs(r.by_channel ?? []); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
   if (!a) return <Card><ActivityIndicator color={C.coral} /></Card>;
@@ -641,11 +640,11 @@ function Detail({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit
         </View>
         <Sub>{fmtDate(a.sent_at ?? a.send_requested_at ?? a.created_at, true)} · {audienceName(a.audience)}</Sub>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
-          {[[S.colSent, String(a.sent_count)], [S.colDelivered, String(a.sent_count)], [S.colOpened, S.notTracked], [S.colClicks, S.notTracked]].map(([k, v]) => (
+          ([[S.colSent, String(a.sent_count)], ...(a.channels.includes('in_app') ? [[S.colSeenInApp, String((a as any).in_app_seen ?? 0)], [S.colClicks, String((a as any).in_app_clicks ?? 0)]] : [])] as string[][]).map(([k, v]) => (
             <View key={k}><Text style={st.statNum}>{v}</Text><Sub>{k}</Sub></View>
           ))}
         </View>
-        <Sub>{S.notTrackedNote}</Sub>
+        <Sub>{S.statsNote}</Sub>
         {a.status === 'draft' ? <Btn label={S.continueDraft} kind="outline" onPress={() => onEdit(a)} style={{ alignSelf: 'flex-start' }} /> : null}
         {a.status === 'sending' && a.queued_count > 0 ? <Btn label="Continue sending" kind="outline" onPress={resume} disabled={busy} style={{ alignSelf: 'flex-start' }} /> : null}
       </Card>
@@ -654,7 +653,7 @@ function Detail({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit
         {chs.map((c) => (
           <View key={c.channel} style={[st.tr, narrow && { flexWrap: 'wrap' }]}>
             <Text style={[st.tdStrong, { flex: 1.2, fontSize: 15 }]}>{channelName(c.channel)}</Text>
-            {[[S.colSent, c.sent], [S.colDelivered, c.delivered], [S.colOpened, S.notTracked]].map(([k, v]) => (
+            ([[S.colSent, String(c.sent)], ...(c.channel === 'in_app' ? [[S.colSeenInApp, String(c.opened ?? 0)], [S.colClicks, String(c.clicks ?? 0)]] : [])] as string[][]).map(([k, v]) => (
               <View key={String(k)} style={{ flex: 1 }}><Text style={st.tdStrong}>{String(v)}</Text>{narrow ? <Sub>{k}</Sub> : null}</View>
             ))}
             <View style={{ flex: 1 }}><Pill text={c.failed > 0 ? c.failed + ' failed' : c.queued > 0 ? S.statusSending : S.done} tone={c.failed > 0 ? 'warn' : 'ok'} /></View>

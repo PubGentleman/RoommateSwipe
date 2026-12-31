@@ -141,7 +141,7 @@ export function AnnouncementCard({ item, onDismiss, onOpen }: { item: MyAnnounce
       <Text style={st.title}>{item.title}</Text>
       <Text style={st.body}>{item.body}</Text>
       {item.cta_label ? (
-        <Pressable onPress={() => { onOpen?.(); openLink(item.cta_url); }} accessibilityRole="button" style={st.cta} testID="announcement-card-cta">
+        <Pressable onPress={() => { onOpen?.(); void setMyAnnouncementState(item.id, 'click'); openLink(item.cta_url); }} accessibilityRole="button" style={st.cta} testID="announcement-card-cta">
           <Text style={st.ctaText}>{item.cta_label}</Text>
         </Pressable>
       ) : null}
@@ -160,7 +160,7 @@ export default function AnnouncementBanner() {
   const card = a.items.find((x) => !x.card_dismissed);
   const undo = a.undoId ? a.items.find((x) => x.id === a.undoId) : null;
   useEffect(() => {
-    if (card && !card.read) void a.markRead(card.id);
+    if (card) void setMyAnnouncementState(card.id, 'seen');
     // Opening the screen marks the shown announcement read.
   }, [card?.id]);
   if (!card && !undo) return null;

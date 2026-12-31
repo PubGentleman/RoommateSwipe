@@ -139,7 +139,7 @@ export async function getMyAnnouncements(): Promise<MyAnnouncement[]> {
   return (data.items ?? []) as MyAnnouncement[];
 }
 
-export async function setMyAnnouncementState(id: string, action: 'dismiss_card' | 'undo_card' | 'dismiss_row' | 'read'): Promise<boolean> {
+export async function setMyAnnouncementState(id: string, action: 'dismiss_card' | 'undo_card' | 'dismiss_row' | 'read' | 'seen' | 'click'): Promise<boolean> {
   const { data, error } = await supabase.rpc('set_my_announcement_state', { p_announcement_id: id, p_action: action });
   return !error && !!data?.ok;
 }

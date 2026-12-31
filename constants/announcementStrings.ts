@@ -32,6 +32,8 @@ export const ANNOUNCEMENT_STRINGS = {
   colDetails: 'Details',
   colStatus: 'Status',
   colClicks: 'Button clicks',
+  colSeenInApp: 'Seen in app',
+  statsNote: 'Seen and button clicks count people who saw the in-app card. Email opens are not tracked.',
   notTracked: '—',
   notTrackedNote: 'Opens and button clicks are not tracked yet.',
   steps: ['Compose', 'Audience', 'Channels', 'Preview', 'Send'],
