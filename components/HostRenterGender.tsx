@@ -170,6 +170,7 @@ function LiveInGroupGenderLine({ members, listing }: {
     });
     return () => { cancelled = true; };
   }, [allowed, viewerId, ids, key]);
+  const deckCompact = useDeckFit()?.compact ?? 0;
   if (!allowed || !loaded || loaded.key !== key || loaded.values.length === 0) return null;
   return <Text testID="host-group-gender" numberOfLines={deckCompact >= 2 ? 1 : undefined} style={liveInStyle}>{'Members: ' + loaded.values.join(', ')}</Text>;
 }
