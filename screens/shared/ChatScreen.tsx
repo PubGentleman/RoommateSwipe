@@ -2880,7 +2880,6 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
 
 
       {/* CTO-63: the renter upgrade banner is removed. Safety reminder (ported from live web c88a0e65), once per conversation, dismissible. */}
-      {safeChat.visible && !isSupportChat ? <SafeChatReminder onDismiss={safeChat.dismiss} /> : null}
 
       {!isInquiryChat && showGroupOption && otherUser ? (
         <Pressable
@@ -3271,7 +3270,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
                 onChangeText={handleTextChange}
                 onMentionsChanged={setMentionedUserIds}
                 members={groupMembers.map(m => ({ id: m.id, name: m.name }))}
-                placeholder="Type a message..."
+                placeholder="Write a message…"
                 style={[
                   styles.input,
                   {
@@ -3289,7 +3288,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
                     color: theme.text,
                   },
                 ]}
-                placeholder={inquiryGroup?.isArchived ? 'This inquiry is archived' : 'Type a message...'}
+                placeholder={inquiryGroup?.isArchived ? 'This inquiry is archived' : 'Write a message…'}
                 placeholderTextColor={theme.textSecondary}
                 value={inputText}
                 onChangeText={handleTextChange}

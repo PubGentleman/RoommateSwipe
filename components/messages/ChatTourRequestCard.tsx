@@ -14,8 +14,18 @@ const BODY = Platform.OS === 'web' ? ('Inter, system-ui, sans-serif' as any) : u
 export function formatTourRequestTimeEST(meta: any): string {
   const dateStr = meta?.proposed_date || meta?.date || meta?.tour_time || meta?.tourTime;
   const timeStr = meta?.proposed_time || meta?.time;
+  const clock = (raw) => {
+    const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return String(raw || '');
+    let h = Number(m[1]);
+    const suffix = h >= 12 ? 'PM' : 'AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return `${h}:${m[2]} ${suffix}`;
+  };
   if (dateStr) {
-    const dt = new Date(dateStr);
+    const rawDate = String(dateStr);
+    const dt = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(rawDate + 'T12:00:00Z') : new Date(rawDate);
     if (!Number.isNaN(dt.getTime())) {
       try {
         const day = dt.toLocaleDateString('en-US', {
@@ -24,7 +34,7 @@ export function formatTourRequestTimeEST(meta: any): string {
           day: 'numeric',
           timeZone: 'America/New_York',
         });
-        if (timeStr) return `${day} · ${timeStr} EST`;
+        if (timeStr) return `${day} · ${clock(timeStr)} EST`;
         const tm = dt.toLocaleTimeString('en-US', {
           hour: 'numeric',
           minute: '2-digit',
@@ -32,12 +42,12 @@ export function formatTourRequestTimeEST(meta: any): string {
         });
         return `${day} · ${tm} EST`;
       } catch {
-        return timeStr ? `${dateStr} · ${timeStr} EST` : String(dateStr);
+        return timeStr ? `${dateStr} · ${clock(timeStr)} EST` : String(dateStr);
       }
     }
-    return timeStr ? `${dateStr} · ${timeStr} EST` : String(dateStr);
+    return timeStr ? `${dateStr} · ${clock(timeStr)} EST` : String(dateStr);
   }
-  return timeStr ? `${timeStr} EST` : 'Requested time';
+  return timeStr ? `${clock(timeStr)} EST` : 'Requested time';
 }
 
 export function ChatTourRequestCard({
