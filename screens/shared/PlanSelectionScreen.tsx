@@ -1,3 +1,4 @@
+import { audienceForHostType, BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -283,6 +284,7 @@ export const PlanSelectionScreen = () => {
         contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}
         showsVerticalScrollIndicator={false}
       >
+        <BoostSuperExplainers listing={isHost} style={{ marginHorizontal: 16 }} />
         {plans.map(plan => {
           const price = getPrice(plan, billingCycle);
           const perMonth = getPerMonth(plan, billingCycle);
@@ -321,7 +323,7 @@ export const PlanSelectionScreen = () => {
               ) : null}
 
               <View style={styles.featureList}>
-                {plan.features.map((f, i) => (
+                {plan.features.filter((f) => !isBoostOrSuperFeature(f.text)).map((f, i) => (
                   <View key={i} style={styles.featureRow}>
                     <Feather
                       name={f.included ? 'check' : 'x'}
@@ -331,6 +333,7 @@ export const PlanSelectionScreen = () => {
                     <Text style={[styles.featureText, !f.included ? styles.featureTextDim : null]}>{f.text}</Text>
                   </View>
                 ))}
+                <BoostSuperPlanLines audience={isHost ? audienceForHostType(hostType) : 'renter'} planId={plan.id} style={{ marginTop: 8 }} />
               </View>
 
               {hostType === 'company' ? (() => {
@@ -345,7 +348,7 @@ export const PlanSelectionScreen = () => {
                       <Text style={styles.metricLabel}>Agents</Text>
                     </View>
                     <View style={styles.metricPill}>
-                      <Feather name="zap" size={16} color={pillColor} />
+                      <Feather name="trending-up" size={16} color="#111111" />
                       <Text style={[styles.metricValue, isEnt ? styles.metricValueSmall : null]}>{m.freeBoosts}</Text>
                       <Text style={styles.metricLabel}>Free Boosts</Text>
                     </View>
@@ -364,7 +367,7 @@ export const PlanSelectionScreen = () => {
                 return (
                   <View style={styles.metricsRow}>
                     <View style={styles.metricPill}>
-                      <Feather name="zap" size={16} color={pillColor} />
+                      <Feather name="trending-up" size={16} color="#111111" />
                       <Text style={styles.metricValue}>{m.freeBoosts}</Text>
                       <Text style={styles.metricLabel}>Free Boosts</Text>
                     </View>

@@ -291,7 +291,7 @@ export function getImprovementTips(position: MarketPosition): ImprovementTip[] {
       title: 'Try boosting your listing',
       description: 'A boost can increase your visibility by 40-60% and help you compete with higher-ranked listings.',
       impact: 'medium',
-      icon: 'zap',
+      icon: 'trending-up',
     });
   }
 

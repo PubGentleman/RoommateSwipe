@@ -4,6 +4,8 @@
  * Do not hard-code these strings in screens or components.
  */
 
+import { SUPER_MESSAGE_DAILY_LIMIT } from '../supabase/functions/_shared/superMessageCatalog.ts';
+
 /** Legal final: profile Boost explainer. */
 export const BOOST_EXPLAINER_PROFILE =
   'Boost shows your profile higher in search and decks for a set time, with a "Boosted" label. It doesn\'t message anyone or change your match score.';
@@ -77,3 +79,13 @@ export const BOOST_SUPER_BANNED_COPY: readonly string[] = [
   'guaranteed matches',
   'more matches',
 ];
+
+/** Plan cards and Manage subscription (spec section 6). */
+export const BOOST_SUPER_PLAN_COPY = {
+  renterWeekly: '1 free profile boost a week, plus boosts earned through invites',
+  renterMonthly: (n: number) => '1 free profile boost a week, plus ' + n + ' free ' + (n === 1 ? 'boost' : 'boosts') + ' a month',
+  hostBoost: (n: number) => n === 0 ? 'No monthly listing boost included' : n < 0 ? 'Unlimited listing boosts' : n + ' free ' + (n === 1 ? 'boost' : 'boosts') + ' a month',
+  superWeek: (n: number) => n + ' Super ' + (n === 1 ? 'message' : 'messages') + ' a week',
+  superBeta: 'Super messages free during beta (' + SUPER_MESSAGE_DAILY_LIMIT + '/day)',
+  balanceUnavailable: "Your Super message balance isn't available right now.",
+};

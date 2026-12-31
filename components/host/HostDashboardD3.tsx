@@ -432,8 +432,8 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
         {tool('inquiries', 'Inquiries', 'inbox', navToInquiries)}
         {tool('tours', 'Tour availability', 'calendar', navToInquiries)}
         {tool('analytics', 'Analytics', 'bar-chart-2', () => go('WebHostAnalytics', 'Analytics'))}
-        {tool('trends', 'Inquiry trends', 'trending-up', () => go('WebInquiryTrends', 'InquiryTrends'))}
-        {tool('boosts', 'Boosts', 'zap', () => go('WebBoostManagement', 'BoostManagement'))}
+        {tool('trends', 'Inquiry trends', 'activity', () => go('WebInquiryTrends', 'InquiryTrends'))}
+        {tool('boosts', 'Boosts', 'trending-up', () => go('WebBoostManagement', 'BoostManagement'))}
         {tool('plans', 'Plans', 'star', navToPlan)}
         {tool('reviews', 'Reviews', 'message-square', () => {
           if (useWebRoutes) go('WebHostReviews', 'WebHostReviews');

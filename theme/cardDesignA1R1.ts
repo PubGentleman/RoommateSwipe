@@ -65,6 +65,6 @@ export function roommateTagIcon(label: string): string {
   if (l.startsWith('noise')) return 'volume-2';
   if (l.includes('early riser') || l.includes('night owl')) return 'sun';
   if (l.includes('quiet')) return 'volume-1';
-  if (l.includes('boosted')) return 'zap';
+  if (l.includes('boosted')) return 'trending-up';
   return 'tag';
 }

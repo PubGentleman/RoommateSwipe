@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -56,12 +57,13 @@ function PlanCard({ p, cycle, current, onSelect }: any) {
         <Sub style={{ marginTop: 2 }}>{billed}</Sub>
       </View>
       <View style={{ gap: 8 }}>
-        {p.features.map((f: string) => (
+        {p.features.filter((f: string) => !isBoostOrSuperFeature(f)).map((f: string) => (
           <View key={f} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
             <Sub style={{ color: '#166534', fontWeight: '800' as any }}>✓</Sub>
             <Sub style={{ flex: 1, color: C.ink2 }}>{f}</Sub>
           </View>
         ))}
+        <BoostSuperPlanLines audience="renter" planId={p.tier} />
       </View>
       <Button
         label={isCurrent ? 'Current plan' : p.tier === 'free' ? 'Downgrade' : `Choose ${p.name}`}
@@ -122,6 +124,7 @@ export default function WebPlanComparisonScreen() {
           ))}
         </View>
 
+        <BoostSuperExplainers style={{ marginVertical: 0 }} />
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
           {PLANS.map(p => (
             <PlanCard key={p.tier} p={p} cycle={cycle} current={currentTier} onSelect={() => onSelect(p.tier)} />

@@ -926,7 +926,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
 
         {plan === 'basic' && cardsUsed >= cardLimit - 1 ? (
           <View style={styles.upgradeNudge}>
-            <Feather name="zap" size={13} color="#FFD700" />
+            <Feather name="star" size={16} color="#C62F28" />
             <Text style={styles.upgradeNudgeText}>
               You've used {cardsUsed} of {cardLimit} interest cards today. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.
             </Text>

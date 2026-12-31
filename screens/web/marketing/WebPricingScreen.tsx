@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature, type PlanAudience } from '../../../components/boost/BoostSuperPlanInfo';
 import { B3, B3Pill } from './_batch3';
 import { useAuth } from '../../../contexts/AuthContext';
 import { isHostSide, resolveAppRole } from '../../../utils/roleAccess';
@@ -14,7 +15,8 @@ import { SUPER_MESSAGE_PACKS } from '../../../supabase/functions/_shared/superMe
 
 type PlanFeat = { txt: string; ok: boolean };
 
-function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVariant, popular, onCta, footnote }: {
+function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVariant, popular, onCta, footnote, boostSuper }: {
+  boostSuper?: { audience: PlanAudience; planId: string };
   title: string; sub: string; price: string; period?: string;
   accent: string; features: PlanFeat[]; ctaLabel: string;
   ctaVariant: 'primary' | 'secondary' | 'outline'; popular?: boolean; onCta?: () => void; footnote?: string;
@@ -40,12 +42,13 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
         {footnote ? <Text style={[{ fontSize: 14, color: M.success, fontWeight: '600', marginBottom: 16 }, FONT_BODY]}>{footnote}</Text> : null}
         <Btn label={ctaLabel} variant={ctaVariant} style={{ width: '100%', marginBottom: 20 }} onPress={onCta} />
         <View style={{ borderTopWidth: 1, borderTopColor: M.line, paddingTop: 16, gap: 10 }}>
-          {features.map((f, i) => (
+          {features.filter((f) => !boostSuper || !isBoostOrSuperFeature(f.txt)).map((f, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
               <View style={{ marginTop: 2 }}>{f.ok ? <CheckIcon size={16} color={M.success} /> : <XIcon size={16} color={M.ink3} />}</View>
               <Text style={[{ flex: 1, fontSize: 14, lineHeight: 20, color: f.ok ? M.ink2 : M.ink3 }, FONT_BODY]}>{f.txt}</Text>
             </View>
           ))}
+          {boostSuper ? <BoostSuperPlanLines audience={boostSuper.audience} planId={boostSuper.planId} style={{ marginTop: 6 }} /> : null}
         </View>
       </Card>
     </View>
@@ -114,6 +117,7 @@ function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: 
         <H2 style={{ textAlign: 'center' }}>{title}</H2>
         <Lead style={{ marginTop: 10, textAlign: 'center' }}>{lead}</Lead>
       </View>
+      <BoostSuperExplainers listing={type !== 'renter'} />
       <Grid cols={Math.min(defs.length, 4) as any}>
         {defs.map((d) => {
           const cycle = annual && d.monthlyCents ? 'annual' : 'monthly';
@@ -128,6 +132,7 @@ function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: 
               period={!d.contractOnly && suffix ? '/' + suffix : undefined}
               accent={M.ink}
               features={planFeatures(d)}
+              boostSuper={{ audience: d.accountType, planId: d.id }}
               ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Join free beta'}
               ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
               onCta={onCta}
@@ -205,16 +210,17 @@ export default function WebPricingScreen() {
         <View style={{ alignItems: 'center', marginBottom: 36 }}>
           <H2>Renters</H2>
         </View>
+        <BoostSuperExplainers style={{ marginTop: 0 }} />
         <Grid cols={3}>
           <PlanCard title="Renter Free" sub="Free core access" price="$0" accent={M.ink}
-            features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
+            features={RENTER_FREE_FEATURES} boostSuper={{ audience: "renter", planId: "free" }} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.ink}
-            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, 3)}
+            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, 3)} boostSuper={{ audience: "renter", planId: "plus" }}
             ctaLabel="Join free beta" ctaVariant="primary" popular onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.ink}
-            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, 7)}
+            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, 7)} boostSuper={{ audience: "renter", planId: "elite" }}
             ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />
         </Grid>
         <Text style={[{ fontSize: 14, lineHeight: 20, color: M.ink3, textAlign: 'center', marginTop: 20 }, FONT_BODY]}>

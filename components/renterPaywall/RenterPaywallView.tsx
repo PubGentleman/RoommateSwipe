@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 /**
  * Renter paywall (Plus / Elite). Pure presentational: the host decides how buying works (Apple IAP via RevenueCat on iOS,
  * Google Play via RevenueCat on Android, Stripe Checkout on the web). iOS copy never links to or mentions buying on the web.
@@ -47,6 +48,7 @@ export function RenterPaywallView(p: RenterPaywallViewProps) {
       {reasonText ? <Text style={s.reason} testID="renter-paywall-reason">{reasonText}</Text> : null}
       <Text style={s.free}>{RENTER_FREE_LINE}</Text>
 
+      <BoostSuperExplainers />
       <View style={[s.cards, p.wide && s.cardsWide]}>
         {TIERS.map((tier) => {
           const price = RENTER_PLAN_PRICES[tier];
@@ -57,9 +59,10 @@ export function RenterPaywallView(p: RenterPaywallViewProps) {
               <Text style={s.planName}>{price.label}</Text>
               <Text style={s.price}>{price.display}<Text style={s.per}> / month</Text></Text>
               <Text style={s.renews}>Billed monthly. Renews automatically until you cancel.</Text>
-              {RENTER_PLAN_FEATURES[tier].map((f) => (
+              {RENTER_PLAN_FEATURES[tier].filter((f) => !isBoostOrSuperFeature(f)).map((f) => (
                 <View key={f} style={s.featRow}><Text style={s.check}>{'\u2713'}</Text><Text style={s.feat}>{f}</Text></View>
               ))}
+              <BoostSuperPlanLines audience="renter" planId={tier} style={{ marginTop: 12 }} />
               <Pressable
                 onPress={() => p.onBuy(tier)}
                 disabled={!!p.busy || current}

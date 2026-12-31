@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 /**
  * Pricing screen (approved pricing, Nov 30 2026 ~5:59 PM ET). Every number on this screen is read
@@ -40,6 +41,8 @@ export function PricingScreen({ accountType, currentPlanId, onChoose }: PricingS
       <View style={s.page} testID="pricing-renter-free">
         <Text style={s.h1}>Rhome is free to use for renters</Text>
         <Text style={s.sub}>Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.</Text>
+        <BoostSuperExplainers />
+        <BoostSuperPlanLines audience="renter" planId="free" divider={false} />
       </View>
     );
   }
@@ -55,18 +58,20 @@ export function PricingScreen({ accountType, currentPlanId, onChoose }: PricingS
           </Pressable>
         ))}
       </View>
+      <BoostSuperExplainers listing />
       <View style={s.grid}>
         {plans.map((d) => (
           <View key={d.id} style={[s.card, currentPlanId === d.id && s.cardOn]} testID={`plan-${d.id}`}>
             <Text style={s.name}>{d.label}</Text>
             <Text style={s.price} testID={`plan-${d.id}-price`}>{d.contractOnly ? priceLabel(d) : priceLabel(d, cycle === 'annual' && d.monthlyCents ? 'annual' : 'monthly')}</Text>
-            {planFacts(d).map(([k, label, v]) => (
+            {planFacts(d).filter(([k]) => k !== 'boosts').map(([k, label, v]) => (
               <View key={k} style={s.row}>
                 <Text style={s.k}>{label}</Text>
                 <Text style={s.v} testID={`plan-${d.id}-${k}`}>{v}</Text>
               </View>
             ))}
-            {d.features.map((f) => <Text key={f} style={s.feat}>• {f}</Text>)}
+            {d.features.filter((f) => !isBoostOrSuperFeature(f)).map((f) => <Text key={f} style={s.feat}>• {f}</Text>)}
+            <BoostSuperPlanLines audience={d.accountType} planId={d.id} style={{ marginTop: 12 }} />
             <Pressable style={s.cta} onPress={() => onChoose?.(d.id, cycle)} testID={`plan-${d.id}-choose`}>
               <Text style={s.ctaText}>{d.contractOnly ? 'Contact us' : currentPlanId === d.id ? 'Current plan' : d.monthlyCents === 0 ? 'Start free' : 'Choose'}</Text>
             </Pressable>

@@ -1,3 +1,4 @@
+import { audienceForHostType, BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature, SubscriptionBoostSuperSections } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -436,7 +437,7 @@ export const HostSubscriptionScreen = () => {
                 <Text style={styles.metricLabel}>Agents</Text>
               </View>
               <View style={styles.metricPill}>
-                <Feather name="zap" size={16} color={display.badgeColor} />
+                <Feather name="trending-up" size={16} color="#111111" />
                 <Text style={[styles.metricValue, isEnt ? styles.metricValueSmall : null]}>{m.freeBoosts}</Text>
                 <Text style={styles.metricLabel}>Free Boosts</Text>
               </View>
@@ -454,7 +455,7 @@ export const HostSubscriptionScreen = () => {
           return (
             <View style={styles.metricsRow}>
               <View style={styles.metricPill}>
-                <Feather name="zap" size={16} color={display.badgeColor} />
+                <Feather name="trending-up" size={16} color="#111111" />
                 <Text style={styles.metricValue}>{m.freeBoosts}</Text>
                 <Text style={styles.metricLabel}>Free Boosts</Text>
               </View>
@@ -498,7 +499,7 @@ export const HostSubscriptionScreen = () => {
         <Text style={styles.featuresLabel}>{display.featuresLabel}</Text>
 
         <View style={styles.featureList}>
-          {planFeatures.included.map((f, i) => (
+          {planFeatures.included.filter((f) => !isBoostOrSuperFeature(f)).map((f, i) => (
             <View key={i} style={styles.featureRow}>
               <Feather
                 name="check"
@@ -508,12 +509,13 @@ export const HostSubscriptionScreen = () => {
               <Text style={[styles.featureText, isFreePlan(planKey as HostPlanType) ? { color: theme.textFaint } : null]}>{f}</Text>
             </View>
           ))}
-          {planFeatures.locked.map((f, i) => (
+          {planFeatures.locked.filter((f) => !isBoostOrSuperFeature(f)).map((f, i) => (
             <View key={`locked-${i}`} style={styles.featureRow}>
               <Feather name="x" size={14} color={theme.textSecondary} />
               <Text style={styles.lockedFeatureText}>{f}</Text>
             </View>
           ))}
+          <BoostSuperPlanLines audience={audienceForHostType(hostType)} planId={planKey} style={{ marginTop: 8 }} />
         </View>
 
         {isFreePlan(planKey as HostPlanType) && currentPlanIsFree ? (
@@ -575,6 +577,8 @@ export const HostSubscriptionScreen = () => {
           </Pressable>
         </View>
 
+        <SubscriptionBoostSuperSections plan={hostSub.plan || 'free'} style={{ marginBottom: 16 }} />
+        <BoostSuperExplainers listing />
         {PLAN_DISPLAY.map(renderPlanCard)}
 
         {((hostSub.plan || '').replace(/^(agent_|company_)/, '') === 'business') && !hostSub.agentVerificationPaid ? (
