@@ -67,8 +67,8 @@ describe('invite link builders', () => {
     expect(parts).toHaveLength(2);
     const body = decodeURIComponent(parts[1].slice('body='.length));
     expect(body).toBe(
-      "Hi,\r\n\r\nJoin me on Rhome to find roommates in NYC. Sign up with my invite link:\r\nhttps://rhomeapp.io/invite/RHOME-TESTA7\r\n\r\nWhen you finish signing up, we both get a 24-hour profile boost. If the link doesn't work, use my invite code: RHOME-TESTA7\r\n\r\nRhome is for New York City and for people 18 or older.\r\n\r\nSent by a friend using Rhome. Always Rhome Inc., " +
-      POSTAL_ADDRESS + '. To stop getting Rhome invites, visit https://rhomeapp.io/invite-optout'
+      "Hi,\r\n\r\nJoin me on Rhome to find roommates in NYC. Sign up with my invite link:\r\nhttps://rhomeapp.io/invite/RHOME-TESTA7\r\n\r\nWhen you finish signing up, we both get a 24-hour profile boost. If the link doesn't work, use my invite code: RHOME-TESTA7\r\n\r\nRhome is for New York City and for people 18 or older.\r\n\r\nThis is an invitation to join Rhome, sent by a friend. Always Rhome Inc., " +
+      POSTAL_ADDRESS + '. To stop marketing email from Rhome, visit https://rhomeapp.io/invite-optout'
     );
     expect(body.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
     expect(parts[1]).not.toMatch(/(?<!%0D)%0A/);
