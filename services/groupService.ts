@@ -1312,7 +1312,7 @@ export async function likeListingForGroup(userId: string, groupId: string, listi
     group_id: groupId,
     listing_id: listingId,
     user_id: userId,
-  }, { onConflict: 'group_id,listing_id,user_id' });
+  }, { onConflict: 'group_id,listing_id,user_id', ignoreDuplicates: true });
   if (error) throw error;
 }
 

@@ -1,3 +1,4 @@
+import { requirePersistedOnboardingStep } from '../utils/onboardingStep';
 import { supabase } from '../lib/supabase';
 
 /** Apply a new social account's chosen host role. Run once; never retries or assumes success. */
@@ -20,7 +21,7 @@ export async function applySocialHostSignup(userId: string, userData: Record<str
   if (!userData.onboarding_step || userData.onboarding_step === 'profile') {
     try {
       const { data, error } = await supabase.from('users')
-        .update({ onboarding_step: 'plan' })
+        .update({ onboarding_step: requirePersistedOnboardingStep('plan') })
         .eq('id', userId)
         .select('id');
       if (error) throw new Error(error.message || 'Onboarding step update failed.');

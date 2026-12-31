@@ -17,7 +17,10 @@ export const LOCKED_USER_COLUMNS = [
 
 export const LOCKED_PROFILE_COLUMNS = ['host_tier'] as const;
 
-const LOCKED = new Set<string>(LOCKED_USER_COLUMNS);
+// Referenced by older client code, but absent from public.users in production.
+export const UNSUPPORTED_USER_COLUMNS = ['brokerage_license', 'licensing_state', 'units_managed'] as const;
+
+const LOCKED = new Set<string>([...LOCKED_USER_COLUMNS, ...UNSUPPORTED_USER_COLUMNS]);
 
 /** Drops locked columns from a payload bound for public.users so one stray key cannot fail the whole update. */
 export function stripLockedUserColumns<T extends Record<string, any>>(payload: T): Partial<T> {

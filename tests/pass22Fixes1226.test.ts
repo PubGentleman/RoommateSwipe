@@ -142,10 +142,10 @@ describe('P3s', () => {
     expect(s).toContain('profile?.bio || profile?.about_me');
     expect(s).toContain("(me as any)?.role === 'host' ? null : (");
   });
-  it('promo lookup uses maybeSingle', () => {
+  it('legacy promo redemption is retired in favor of offer links', () => {
     const s = read('services/promoCodeService.ts');
     const i = s.indexOf('export async function redeemPromoCode');
-    expect(s.slice(i, i + 400)).toContain('.maybeSingle()');
+    expect(s.slice(i, i + 400)).toContain('Promo codes have been replaced by offer links.');
   });
   it('multi-room total rent shows per-room price on listing detail', () => {
     const s = read('screens/web/WebListingDetailScreen.tsx');

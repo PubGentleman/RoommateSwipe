@@ -56,23 +56,7 @@ export async function createPromotion(data: {
   duration_months: number;
   expires_at?: string | null;
   created_by: string;
-}): Promise<Promotion> {
-  const { data: promo, error } = await withTimeout(
-    supabase
-      .from('promotions')
-      .insert({
-        name: data.name,
-        duration_months: data.duration_months,
-        expires_at: data.expires_at || null,
-        created_by: data.created_by,
-      })
-      .select('*')
-      .single(),
-    10000
-  );
-  if (error) throw new Error(error.message);
-  return promo;
-}
+}): Promise<Promotion> { throw new Error('Promo codes have been replaced by offer links.'); }
 
 export async function getPromotions(): Promise<Promotion[]> {
   const { data, error } = await withTimeout(
@@ -151,26 +135,7 @@ export async function createSinglePromoCode(data: {
   duration_months: number;
   max_uses: number;
   expires_at?: string | null;
-}): Promise<PromoCode> {
-  const { data: code, error } = await withTimeout(
-    supabase
-      .from('promo_codes')
-      .insert({
-        code: data.code.toUpperCase().trim(),
-        promotion_id: data.promotion_id,
-        discount_type: 'subscription',
-        discount_value: 0,
-        duration_months: data.duration_months,
-        max_uses: data.max_uses,
-        expires_at: data.expires_at || null,
-      })
-      .select('*')
-      .single(),
-    10000
-  );
-  if (error) throw new Error(error.message);
-  return code;
-}
+}): Promise<PromoCode> { throw new Error('Promo codes have been replaced by offer links.'); }
 
 export async function generateBulkCodes(data: {
   promotion_id: string;
@@ -178,154 +143,13 @@ export async function generateBulkCodes(data: {
   prefix: string;
   duration_months: number;
   expires_at?: string | null;
-}): Promise<PromoCode[]> {
-  const codes: { code: string; promotion_id: string; discount_type: string; discount_value: number; duration_months: number; max_uses: number; expires_at: string | null }[] = [];
-  const usedCodes = new Set<string>();
+}): Promise<PromoCode[]> { throw new Error('Promo codes have been replaced by offer links.'); }
 
-  for (let i = 0; i < data.count; i++) {
-    let code = generateCodeWithPrefix(data.prefix);
-    let attempts = 0;
-    while (usedCodes.has(code) && attempts < 100) {
-      code = generateCodeWithPrefix(data.prefix);
-      attempts++;
-    }
-    usedCodes.add(code);
-    codes.push({
-      code,
-      promotion_id: data.promotion_id,
-      discount_type: 'subscription',
-      discount_value: 0,
-      duration_months: data.duration_months,
-      max_uses: 1,
-      expires_at: data.expires_at || null,
-    });
-  }
+export async function updateCodeAssignment(codeId: string, assignedTo: string): Promise<void> { throw new Error('Promo codes have been replaced by offer links.'); }
 
-  const batchSize = 50;
-  const results: PromoCode[] = [];
-  for (let i = 0; i < codes.length; i += batchSize) {
-    const batch = codes.slice(i, i + batchSize);
-    const { data: inserted, error } = await withTimeout(
-      supabase
-        .from('promo_codes')
-        .insert(batch)
-        .select('*'),
-      15000
-    );
-    if (error) throw new Error(error.message);
-    results.push(...(inserted || []));
-  }
-  return results;
-}
+export async function togglePromotionActive(promotionId: string, isActive: boolean): Promise<void> { throw new Error('Promo codes have been replaced by offer links.'); }
 
-export async function updateCodeAssignment(codeId: string, assignedTo: string): Promise<void> {
-  const { error } = await withTimeout(
-    supabase
-      .from('promo_codes')
-      .update({ assigned_to: assignedTo })
-      .eq('id', codeId),
-    10000
-  );
-  if (error) throw new Error(error.message);
-}
-
-export async function togglePromotionActive(promotionId: string, isActive: boolean): Promise<void> {
-  const { error: promoError } = await withTimeout(
-    supabase
-      .from('promotions')
-      .update({ is_active: isActive })
-      .eq('id', promotionId),
-    10000
-  );
-  if (promoError) throw new Error(promoError.message);
-
-  const { error: codesError } = await withTimeout(
-    supabase
-      .from('promo_codes')
-      .update({ is_active: isActive })
-      .eq('promotion_id', promotionId),
-    10000
-  );
-  if (codesError) throw new Error(codesError.message);
-}
-
-export async function redeemPromoCode(code: string, userId: string, userEmail?: string): Promise<{ success: boolean; message: string; durationMonths?: number }> {
-  const { data: promoCode, error: fetchError } = await withTimeout(
-    supabase
-      .from('promo_codes')
-      .select('*')
-      .eq('code', code.toUpperCase().trim())
-      .maybeSingle(),
-    10000
-  );
-
-  if (fetchError || !promoCode) {
-    return { success: false, message: 'Invalid promo code.' };
-  }
-
-  if (!promoCode.is_active) {
-    return { success: false, message: 'This code is no longer active.' };
-  }
-
-  if (promoCode.expires_at && new Date(promoCode.expires_at) < new Date()) {
-    return { success: false, message: 'This code has expired.' };
-  }
-
-  if (promoCode.current_uses >= promoCode.max_uses) {
-    return { success: false, message: 'This code has already been used the maximum number of times.' };
-  }
-
-  const { data: existing } = await withTimeout(
-    supabase
-      .from('promo_code_redemptions')
-      .select('id')
-      .eq('promo_code_id', promoCode.id)
-      .eq('user_id', userId)
-      .limit(1),
-    10000
-  );
-
-  if (existing && existing.length > 0) {
-    return { success: false, message: 'You have already used this code.' };
-  }
-
-  const { data: updated, error: updateError } = await withTimeout(
-    supabase
-      .from('promo_codes')
-      .update({ current_uses: promoCode.current_uses + 1 })
-      .eq('id', promoCode.id)
-      .lt('current_uses', promoCode.max_uses)
-      .select('id')
-      .single(),
-    10000
-  );
-  if (updateError || !updated) {
-    return { success: false, message: 'This code has already been fully redeemed.' };
-  }
-
-  const { error: redemptionError } = await withTimeout(
-    supabase
-      .from('promo_code_redemptions')
-      .insert({
-        promo_code_id: promoCode.id,
-        user_id: userId,
-        user_email: userEmail || null,
-      }),
-    10000
-  );
-  if (redemptionError) {
-    if (redemptionError.message?.includes('unique_promo_code_user')) {
-      return { success: false, message: 'You have already used this code.' };
-    }
-    return { success: false, message: 'Failed to redeem code. Please try again.' };
-  }
-
-  return {
-    success: true,
-    message: `Code redeemed! You've been granted ${promoCode.duration_months} month${promoCode.duration_months > 1 ? 's' : ''} of premium access.`,
-    durationMonths: promoCode.duration_months,
-  };
-}
+export async function redeemPromoCode(code: string, userId: string, userEmail?: string): Promise<{ success: boolean; message: string; durationMonths?: number }> { return { success: false, message: 'Promo codes have been replaced by offer links.' }; }
 
 export function generateCSVContent(codes: (PromoCode & { redeemed_by_email?: string; redeemed_at?: string })[]): string {
   const header = 'Code,Assigned To,Status,Redeemed By,Redeemed Date';

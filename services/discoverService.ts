@@ -884,39 +884,7 @@ export async function saveRefinementAnswer(userId: string, questionId: string, v
   if (!userId) return { success: false };
   if (RETIRED_REFINEMENT_QUESTIONS.has(questionId)) return { success: false };
 
-  const { data: profile, error: fetchError } = await supabase
-    .from('profiles')
-    .select('personality_answers')
-    .eq('user_id', userId)
-    .single();
-
-  const columnMissing = (err: { message?: string; code?: string } | null | undefined) =>
-    !!err && (err.code === '42703' || /personality_answers.*does not exist/i.test(err.message || ''));
-
-  if (fetchError && !columnMissing(fetchError)) {
-    console.error('[saveRefinementAnswer] Failed to fetch profile:', fetchError.message);
-    return { success: false };
-  }
-
-  if (!columnMissing(fetchError)) {
-    const updated = {
-      ...(profile?.personality_answers || {}),
-      [questionId]: value,
-      [`${questionId}_source`]: 'ai_refinement',
-      [`${questionId}_collectedAt`]: new Date().toISOString(),
-    };
-
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({ personality_answers: updated })
-      .eq('user_id', userId);
-
-    if (updateError && !columnMissing(updateError)) {
-      console.error('[saveRefinementAnswer] Failed to update profile:', updateError.message);
-      return { success: false };
-    }
-  }
-
+  // Production profiles has no personality_answers column; store refinement answers in user_ai_memory.
   // user_ai_memory has one row per user (UNIQUE user_id) and stores notes in memory_notes text[];
   // prod has no memory_text / memory_type columns. Append like ai-assistant / ai-match-assistant (keep last 10).
   const note = `Refinement answer: ${questionId} = ${value}`;

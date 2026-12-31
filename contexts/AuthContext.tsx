@@ -1,3 +1,4 @@
+import { requirePersistedOnboardingStep, toPersistedOnboardingStep } from '../utils/onboardingStep';
 import { consentFieldsFromRow } from '../utils/legalConsent';
 import { scheduleOutsideAuthLock, isDeletedAuthUserInsertError } from '../utils/authBootstrap';
 import { isInvalidAuthError } from '../utils/authErrors';
@@ -657,7 +658,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           first_name: firstName || emailGuess,
           last_name: lastName || '',
           full_name: fullName,
-          onboarding_step: 'profile',
+          onboarding_step: requirePersistedOnboardingStep('profile'),
           avatar_url: meta.avatar_url || meta.picture || null,
           last_active_at: new Date().toISOString(),
         };
@@ -763,7 +764,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const subscriptionData = subscriptionResult.data;
 
       if (userData.onboarding_step === 'abandoned') {
-        await supabase.from('users').update({ onboarding_step: 'profile' }).eq('id', session.user.id);
+        await supabase.from('users').update({ onboarding_step: requirePersistedOnboardingStep('profile') }).eq('id', session.user.id);
         userData.onboarding_step = 'profile';
       }
 
@@ -776,7 +777,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (authMeta.first_name) patch.first_name = authMeta.first_name;
           if (authMeta.last_name) patch.last_name = authMeta.last_name;
           if (userData.onboarding_step === 'hostType') {
-            patch.onboarding_step = 'plan';
+            patch.onboarding_step = requirePersistedOnboardingStep('plan');
             userData.onboarding_step = 'plan';
           }
           const { setMyHostSetup } = await import('../services/accountSetupService');
@@ -1431,7 +1432,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           last_name: lastName ?? null,
         };
         if (hostType) {
-          userUpdate.onboarding_step = 'profile';
+          userUpdate.onboarding_step = requirePersistedOnboardingStep('profile');
         }
         if (companyName) {
           userUpdate.company_name = companyName;
@@ -1460,8 +1461,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { needsEmailConfirmation: false, email: sanitizedEmail };
   };
 
-  const completeOnboardingStep = async (step: 'profile' | 'hostType' | 'plan' | 'complete') => {
+  const completeOnboardingStep = async (requestedStep: 'profile' | 'hostType' | 'plan' | 'complete') => {
     if (!user) return;
+    const step = toPersistedOnboardingStep(requestedStep);
+    if (step === null) {
+      console.warn('[Auth] Ignored invalid onboarding step.');
+      return;
+    }
     const latest = await StorageService.getCurrentUser() || user;
     // The stored copy can predate Terms acceptance (saved at sign-up). Never let it wipe the consent
     // recorded in this session, or the Consent gate comes back after each onboarding step.
@@ -1638,7 +1644,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { error: profileErr } = await supabase.from('profiles').delete().eq('user_id', userId);
         if (profileErr) console.log('[abandonSignup] Profile cleanup failed:', profileErr.message);
 
-        const { error: userErr } = await supabase.from('users').update({ onboarding_step: 'abandoned' }).eq('id', userId);
+        const { error: userErr } = await supabase.from('users').update({ onboarding_step: requirePersistedOnboardingStep('profile') }).eq('id', userId);
         if (userErr) console.log('[abandonSignup] User update failed:', userErr.message);
       }
     } catch (err) {
@@ -2035,9 +2041,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.licenseDocumentUrl !== undefined) supabaseFields.license_document_url = updates.licenseDocumentUrl;
         if (updates.agencyName !== undefined) supabaseFields.agency_name = updates.agencyName;
         if (updates.companyName !== undefined) supabaseFields.company_name = updates.companyName;
-        if (updates.brokerageLicense !== undefined) supabaseFields.brokerage_license = updates.brokerageLicense;
-        if (updates.licensingState !== undefined) supabaseFields.licensing_state = updates.licensingState;
-        if (updates.unitsManaged !== undefined) supabaseFields.units_managed = updates.unitsManaged;
+        // brokerage_license, licensing_state and units_managed do not exist in production; keep these only in local user data.
 
         // Role, host type, its 24h lock and the license 'pending' status are server-controlled: they go through
         // set_my_host_setup. Verification flags (license_verified, identity_verified, verification, ...) are
