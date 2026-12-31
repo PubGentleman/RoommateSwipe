@@ -1215,9 +1215,9 @@ export default function WebMessagesScreen() {
       visible={menuOpen && !!activeConv}
       onClose={() => setMenuOpen(false)}
       items={([
-        { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined, conversationName: otherName }); } catch { /* no-op */ } } },
+        { id: 'media', label: 'Shared media', icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined, conversationName: otherName }); } catch { /* no-op */ } } },
         { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => { if (activeConv?.isGroup) setGroupSafetyOpen(true); else setSafetyOpen(true); } },
-        ...(!activeConv?.isGroup && otherUserId ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setBlockConfirm(true) }] : []),
+        ...(!activeConv?.isGroup && otherUserId ? [{ id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setBlockConfirm(true) }] : []),
         ...(activeConv?.isInquiryThread && activeConv.groupId && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', onPress: () => setLeaveKind('inquiry') }] : []),
         ...(activeConv?.isGroup && !activeConv?.isInquiryThread && activeConv.groupId ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', onPress: () => setLeaveKind('group') }] : []),
         ...(!activeConv?.isGroup && activeConv?.matchId && leaveCaps.leaveConversation ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', onPress: () => setLeaveKind('conversation') }] : []),

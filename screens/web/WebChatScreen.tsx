@@ -511,9 +511,9 @@ export default function WebChatScreen() {
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
           items={([
-            { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => { try { navigation.navigate('WebSharedMedia' as any, { matchId, groupId: chatGroupId || undefined, conversationName: name }); } catch { /* no-op */ } } },
+            { id: 'media', label: 'Shared media', icon: 'image', onPress: () => { try { navigation.navigate('WebSharedMedia' as any, { matchId, groupId: chatGroupId || undefined, conversationName: name }); } catch { /* no-op */ } } },
             { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setSafetyOpen(true) },
-            ...(conv?.participant?.id ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setSafetyOpen(true) }] : []),
+            ...(conv?.participant?.id ? [{ id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setSafetyOpen(true) }] : []),
             ...(chatGroupId && route?.params?.inquiryGroup && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
             ...(chatGroupId && !route?.params?.inquiryGroup ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('group') }] : []),
             ...(!chatGroupId && matchId && leaveCaps.leaveConversation ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('conversation') }] : []),
