@@ -4,6 +4,7 @@ import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../../components/RoommateGenderOptIn';
 import { gateGenderPreferenceChange } from '../../../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../../../utils/genderPreferenceConfirmStore';
+import { D3OnboardingProgress } from '../../../components/d3/batch2Tokens';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
@@ -605,6 +606,9 @@ export default function RoommateOnboardingScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(250)} key={step}>
+          <View style={{ marginBottom: 14 }}>
+            <D3OnboardingProgress currentStep={3} totalSteps={6} stepName="Lifestyle" skippable onSkip={() => handleComplete()} testID="batch2-native-step3-progress" />
+          </View>
           <View style={styles.stepHeader}>
             <View style={styles.stepIconWrap}>
               <Feather name={STEP_ICONS[step - 1]} size={24} color={theme.primary} />

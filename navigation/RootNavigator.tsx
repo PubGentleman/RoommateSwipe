@@ -120,7 +120,6 @@ import WebRenterGroupDetailScreen from '../screens/web/WebRenterGroupDetailScree
 import WebJoinTeamScreen from '../screens/web/WebJoinTeamScreen';
 import WebInviteRoommatesScreen from '../screens/web/WebInviteRoommatesScreen';
 import WebPromoteAdminScreen from '../screens/web/WebPromoteAdminScreen';
-import WebOnboardingScreen from '../screens/web/WebOnboardingScreen';
 import WebSharedMediaScreen from '../screens/web/WebSharedMediaScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
@@ -692,7 +691,6 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebJoinTeam" component={signedOutScreen('WebJoinTeam', WebJoinTeamScreen)} />
             <Stack.Screen name="WebInviteRoommates" component={signedOutScreen('WebInviteRoommates', WebInviteRoommatesScreen)} />
             <Stack.Screen name="WebPromoteAdmin" component={signedOutScreen('WebPromoteAdmin', WebPromoteAdminScreen)} />
-            <Stack.Screen name="WebOnboarding" component={signedOutScreen('WebOnboarding', WebOnboardingScreen)} />
             {/* qa17 Bug C: /OnboardingProfile is the host profile questionnaire URL. Signed out it fell through to the
                 NotFound '*' page ("Page not found"); show the signed-out gate instead. */}
             <Stack.Screen name="OnboardingProfile" component={WebSignedOutGateScreen} />
@@ -1041,7 +1039,6 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebJoinTeam" component={WebJoinTeamScreen} />
             <Stack.Screen name="WebInviteRoommates" component={roleScreen('WebInviteRoommates', WebInviteRoommatesScreen)} />
             <Stack.Screen name="WebPromoteAdmin" component={WebPromoteAdminScreen} />
-            <Stack.Screen name="WebOnboarding" component={WebOnboardingScreen} />
             <Stack.Screen name="WebSharedMedia" component={WebSharedMediaScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={roleScreen('WebCreateListing', WebCreateListingScreen)} />

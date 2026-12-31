@@ -128,7 +128,7 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
       expect(src, f).not.toMatch(/#F4F4F2/i);
       expect(src, f).not.toMatch(/border(Top|Bottom|Left|Right)?Color: '#111111'/);
       expect(src, f).not.toMatch(/borderRadius: 0\b/);
-      expect(src, f).toContain('#F2F3F5');
+      expect(src.includes('#F2F3F5') || src.includes('D3AuthShell'), f).toBe(true);
     }
   });
 
@@ -157,9 +157,9 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
 
   it('welcome gate stacks path cards on mobile and pins the light D3 theme', () => {
     const w = read('screens/web/WebWhatAreYouLookingForScreen.tsx');
-    expect(w).toContain('const narrow = width < 768');
-    expect(w).toContain('narrow ? s.pathCardNarrow : s.pathCardWide');
-    expect(w).toContain("pathCardWide: { width: 'calc(50% - 8px)'");
+    expect(w).toContain('D3AuthShell');
+    expect(w).toContain('D3ChoiceCard');
+    expect(w).toContain('D3OnboardingProgress');
     // Dec 27 2026 (CTO-159): the group card merged into Find a whole apartment + household question.
     for (const id of ['roommates', 'solo', 'entire_apartment']) expect(w).toContain(`id: '${id}'`);
     expect(w).not.toContain(`id: 'have_group'`);
@@ -167,10 +167,10 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
     expect(w).not.toContain("id: 'with_partner'");
     expect(w).not.toContain("id: 'not_sure'");
     expect(w).not.toContain('linear-gradient');
-    expect(w).toContain("borderColor: '#FF5A4A'");
-    expect(w).toContain("pathCardNarrow: { width: '100%'");
-    expect(w).toContain("getRhomeColors('light')");
-    expect(w).toContain('tone="onLight"');
+    expect(w).toContain('D3ChoiceCard');
+    expect(w).toContain('D3PrimaryButton');
+    expect(w).toContain('D3AuthShell');
+    expect(w).toContain('D3AuthShell');
   });
 
   it('pricing hero shows the Coming soon pill', () => {

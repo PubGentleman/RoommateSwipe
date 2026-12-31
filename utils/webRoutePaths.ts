@@ -77,7 +77,6 @@ const LINKED: Record<string, string> = {
   WebRenterGroupDetail: 'host/groups/:id',
   WebInviteRoommates: 'invite-roommates',
   WebPromoteAdmin: 'groups/:id/promote-admin',
-  WebOnboarding: 'onboarding',
   WebSharedMedia: 'chat/:id/media',
   WebMoveInCheckIn: 'move-in/check-in',
   WebMoveInSuccess: 'move-in/success',

@@ -20,14 +20,15 @@ describe('CTO-60 onboarding gates (Wave 1, Dec 14 2026)', () => {
 
   it('row mapping keeps "absent" distinct from "never accepted"', () => {
     expect(consentFieldsFromRow({ id: 'x' })).toEqual({});
-    expect(consentFieldsFromRow({ terms_accepted_at: null })).toMatchObject({ termsAcceptedAt: null, termsVersion: null, piChatLearningOptIn: false, piLearningEnabled: true, piAiSummaryAllowed: null });
+    expect(consentFieldsFromRow({ terms_accepted_at: null })).toEqual({ termsAcceptedAt: null, termsVersion: null, piChatLearningOptIn: false });
   });
 
-  it('Dec 29 2026: Pi disclosure uses verbatim Legal copy and removes Pi does not read chats today', () => {
-    expect(CONSENT_COPY.termsLabel).toContain('Privacy Policy');
-    expect(CONSENT_COPY.piPromptBody1).toContain('Pi');
-    expect(CONSENT_COPY.piPromptBody2).toContain('Settings');
-    expect(JSON.stringify(CONSENT_COPY)).not.toMatch(/does not read chats today/i);
+  it('Pi chat learning is optional, off by default, and the copy says Pi does not read chats today', () => {
+    expect(CONSENT_COPY.piLabel).toMatch(/Optional/);
+    expect(CONSENT_COPY.piLabel).toMatch(/does not read chats today/);
+    const s = read('screens/auth/ConsentGateScreen.tsx');
+    expect(s).toContain('useState(false);\n  const [saving');
+    expect(s).toContain("acceptTerms(TERMS_VERSION, xaiChoice === 'allow')");
   });
 
   it('RootNavigator shows the consent gate right after the birthday gate', () => {

@@ -1,6 +1,7 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
 import { withLoadTimeout } from '../../utils/authBootstrap';
+import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -527,8 +528,37 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
+          <View style={{ marginTop: 20, borderTopWidth: 1, borderTopColor: D3B2.line }} testID="batch2-profile-summary-rows">
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: D3B2.line }}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>Occupation</Text>
+                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>{(occupation || 'Not set') + ' · Hidden from hosts'}</Text>
+              </View>
+              <Pressable onPress={() => { try { navigation.navigate('WebOccupationPicker' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Change</Text>
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: D3B2.line }}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>NYC areas &amp; budget</Text>
+                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>Update your neighborhoods and monthly budget</Text>
+              </View>
+              <Pressable onPress={() => { try { navigation.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Edit</Text>
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 }}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>Lifestyle &amp; habits</Text>
+                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>Sleep schedule, tidiness, guests &amp; smoking</Text>
+              </View>
+              <Pressable onPress={() => { try { navigation.navigate('WebRoommateOnboarding' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Edit</Text>
+              </Pressable>
+            </View>
+          </View>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 24 }}>
-            <Button label={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save changes'} onPress={onSave} disabled={saving} />
+            <Button label={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save profile'} onPress={onSave} disabled={saving} />
             {isOnboarding ? null : <Button label="Cancel" variant="outline" onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} />}
           </View>
         </ScrollView>

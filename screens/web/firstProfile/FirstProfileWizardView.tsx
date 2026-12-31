@@ -1,5 +1,6 @@
 import { useGenderNonbinaryFlag } from '../../../hooks/useGenderNonbinaryFlag';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
+import { D3B2, D3OnboardingProgress } from '../../../components/d3/batch2Tokens';
 import React from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, ActivityIndicator, StyleSheet, Image as RNImage } from 'react-native';
 import { C, R } from '../_shell';
@@ -66,6 +67,9 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
     <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ flexGrow: 1 }} testID="first-profile-wizard">
       <View style={[s.page, wide && { paddingTop: 48 }]}>
         <View style={{ marginBottom: 16 }} testID="wizard-brand"><WebBrandLogo height={32} /></View>
+        <View style={{ marginBottom: 14 }}>
+          <D3OnboardingProgress currentStep={2} totalSteps={6} stepName="Photos & basics" skippable={false} testID="batch2-step2-progress" />
+        </View>
         <Progress done={prog.done} total={prog.total} pct={prog.pct} reduce={p.reduceMotion} onPayoff={onPayoff} />
         {!wide ? <View style={{ marginBottom: 16 }}>{preview}</View> : null}
         <View style={[s.row, !wide && { flexDirection: 'column' }]}>
@@ -84,8 +88,8 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
                     const pos = Math.max(0, visible.findIndex((st) => st.id === step!.id));
                     return step!.required ? `Question ${pos + 1} of ${visible.length}` : `Question ${pos + 1} of ${visible.length} · optional`;
                   })()}</Text>
-                  <Text style={s.title} accessibilityRole="header">{step!.id === 'gender' ? GENDER_FIELD.label : step!.title}</Text>
-                  <Text style={s.subtitle}>{step!.id === 'gender' ? GENDER_FIELD.help : step!.subtitle}</Text>
+                  <Text style={s.title} accessibilityRole="header">{step!.id === 'gender' ? GENDER_FIELD.label : step!.id === 'photo' ? 'Add your photos' : step!.title}</Text>
+                  <Text style={s.subtitle}>{step!.id === 'gender' ? GENDER_FIELD.help : step!.id === 'photo' ? 'Add at least 2 clear photos of yourself. Your progress saves automatically.' : step!.subtitle}</Text>
                   <View style={{ marginTop: 20 }}>
                     {step!.id === 'photo' ? <PhotoStep {...p} /> : null}
                     {step!.id === 'name' ? <NameStep {...p} /> : null}
@@ -176,7 +180,7 @@ function PhotoStep(p: FirstProfileWizardViewProps) {
         {photos.map((url, i) => (
           <View key={url} style={s.tile}>
             <Img source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-            {i === 0 ? <View style={s.mainBadge}><Text style={s.mainBadgeText}>MAIN</Text></View> : null}
+            {i === 0 ? <View style={s.mainBadge}><Text style={s.mainBadgeText}>Main</Text></View> : null}
             <Pressable onPress={() => p.photo.onRemove(url)} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} style={s.removeBtn}>
               <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>✕</Text>
             </Pressable>

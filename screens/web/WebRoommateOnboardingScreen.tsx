@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import React, { useCallback, useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -54,6 +56,11 @@ export default function WebRoommateOnboardingScreen() {
   const { user, refreshSession } = useAuth();
   const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (isWholeRenterProfile(user?.profileData)) {
+      try { nav.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ }
+    }
+  }, [user?.profileData, nav]);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -212,7 +219,15 @@ export default function WebRoommateOnboardingScreen() {
       <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <View>
           <Sub>Step {visibleIndex + 1} of {VISIBLE_STEPS.length}</Sub>
-          <H1 style={{ marginTop: 4 }}>{step === GENDER_STEP ? 'Optional: roommate gender preference' : STEPS[step]}</H1>
+          <D3OnboardingProgress
+          currentStep={3}
+          totalSteps={6}
+          stepName="Lifestyle"
+          skippable
+          onSkip={() => { try { nav.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ } }}
+          testID="batch2-step3-progress"
+        />
+        <H1 style={{ marginTop: 4 }}>{step === GENDER_STEP ? 'Optional: roommate gender preference' : STEPS[step]}</H1>
           {step === GENDER_STEP ? <Sub style={{ marginTop: 4 }}>Optional and off unless you turn it on. It only affects roommate matching. Leave it off to skip; change it later in Settings.</Sub> : null}
         </View>
 

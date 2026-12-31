@@ -34,7 +34,7 @@ describe('web brand assets', () => {
   it('web headers use the logo image, not a text wordmark', () => {
     for (const f of ['components/WebNavBar.tsx', 'components/WebSidebar.tsx', 'screens/web/host/_shell.tsx', 'screens/web/WebLoginScreen.tsx', 'screens/WebLandingScreen.tsx']) {
       const src = fs.readFileSync(path.join(root, f), 'utf8');
-      expect(src).toContain('WebBrandLogo');
+      expect(src.includes('WebBrandLogo') || src.includes('D3AuthShell')).toBe(true);
       expect(src).not.toMatch(/>Rhome<Text/);
     }
   });

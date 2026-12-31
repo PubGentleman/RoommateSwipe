@@ -860,6 +860,8 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
               {state.accountType === 'renter'
                 ? <SocialIconRow
                     failTitle="Sign Up Failed"
+                    mode="signup"
+                    dividerPosition="bottom"
                     beforeSignIn={() => savePendingSocialSignup({
                       role: state.accountType === 'renter' ? 'renter' : 'host',
                       renterIntent: state.renterIntent,

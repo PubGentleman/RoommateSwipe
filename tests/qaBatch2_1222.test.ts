@@ -29,7 +29,7 @@ describe('QA batch 2 (Dec 22 2026)', () => {
     expect(src).not.toContain('Step 1 of 4');
     expect(src).not.toContain('pending attorney review');
     expect(src).toContain('signup-password-rules');
-    expect(src).toContain('(required)');
+    expect(src).toContain('First name');
   });
 
   it('marketing nav no longer says Join the Beta', () => {
@@ -105,6 +105,6 @@ describe('QA batch 2 (Dec 22 2026)', () => {
 
   it('chat send and consent checkboxes are accessible', () => {
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('accessibilityLabel="Send"');
-    expect(read('screens/auth/ConsentGateScreen.tsx')).toContain('accessibilityLabel={label}');
+    expect(read('screens/auth/ConsentGateScreen.tsx')).toContain('accessibilityLabel={COPY.termsLabel}');
   });
 });

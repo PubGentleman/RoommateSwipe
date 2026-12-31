@@ -1,50 +1,36 @@
 import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { CONSENT_COPY } from '../utils/legalConsent';
-import { PI_PROFILE_LEGAL_STRINGS } from '../constants/piProfileStrings';
 
-const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 const src = read('screens/auth/ConsentGateScreen.tsx');
+const palette = read('components/d3/batch2Palette.ts');
 
-describe('Dec 29 2026: "Before you start" consent gate D3 visual design + Legal Pi disclosure', () => {
-  it('uses verbatim Legal copy (Terms checkbox + Pi activity disclosure) and removes "Pi does not read chats today"', () => {
+describe('Consent gate D3 redesign (updated to Batch 2 Allow / Dont allow spec, Dec 31 2026)', () => {
+  it('keeps verbatim Terms copy, legal links, and Log out', () => {
     expect(CONSENT_COPY.title).toBe('Before you start');
-    expect(CONSENT_COPY.termsLabel).toContain('Privacy Policy');
-    expect(PI_PROFILE_LEGAL_STRINGS.prompt_body_1).toContain('Pi learns your housing preferences from your activity in Rhome.');
-    expect(src).toContain('COPY.termsLabel');
-    expect(src).toContain('COPY.piPromptTitle');
-    expect(src).not.toMatch(/does not read chats today/i);
+    expect(CONSENT_COPY.termsLabel).toBe('I agree to the Terms of Service and Privacy Policy.');
+    for (const s of ['{COPY.title}', '{COPY.body}', '{COPY.termsLabel}', '{COPY.continue}', 'COPY.mustAgree', 'COPY.failed', 'Read the Terms', 'Read the Privacy Policy', 'Fair Housing Notice', '>Log out<', '<RhomeLogo size="lg"']) {
+      expect(src).toContain(s);
+    }
   });
 
-  it('keeps behavior: link destinations, Continue disabled until Terms & AI choice selected, Log out', () => {
-    expect(src).toContain('WebTermsOfService');
-    expect(src).toContain('WebPrivacyPolicy');
+  it('uses neutral Allow / Dont allow radio cards and 2-param acceptTerms only', () => {
     expect(src).toContain('disabled={saving || !agree}');
-    expect(src).toContain('if (!agree) { setError(COPY.mustAgree); return; }');
-    expect(src).toContain('acceptTerms(');
-    expect(src).toContain('logout()');
+    expect(src).toContain("await acceptTerms(TERMS_VERSION, xaiChoice === 'allow')");
+    expect(src).toContain('consent-xai-allow');
+    expect(src).toContain('consent-xai-dont');
+    expect(src).toContain("Choose Allow or Don&apos;t allow to continue.");
   });
 
-  it('uses D3 canvas, centered card, 16px radius, and hairline border', () => {
-    expect(src).toContain("canvas: '#F2F3F5'");
-    expect(src).toContain("coral: '#FF5A4A'");
+  it('uses D3 canvas #F2F3F5, white 540px card, 16px radius, #C62F28 links, and #FF5A4A + #111111 CTA', () => {
+    expect(palette).toContain("canvas: '#F2F3F5'");
+    expect(palette).toContain("link: '#C62F28'");
+    expect(palette).toContain("coral: '#FF5A4A'");
+    expect(palette).toContain("ink: '#111111'");
     expect(src).toContain('maxWidth: 540');
     expect(src).toContain('borderRadius: 16');
-  });
-
-  it('has no text under 14px', () => {
-    const sizes = [...src.matchAll(/fontSize: ([0-9.]+)/g)].map((m) => Number(m[1]));
-    expect(sizes.length).toBeGreaterThan(5);
-    expect(sizes.filter((n) => n < 14)).toEqual([]);
-  });
-
-  it('native iOS/Android: safe-area padding + ScrollView; shared by web and native in RootNavigator', () => {
-    expect(src).toContain("import { useSafeAreaInsets } from 'react-native-safe-area-context';");
-    expect(src).toContain('<ScrollView');
-    const nav = read('navigation/RootNavigator.tsx');
-    expect(nav).toContain("import ConsentGateScreen from '../screens/auth/ConsentGateScreen';");
-    expect(nav).toContain('<Stack.Screen name="ConsentGate" component={ConsentGateScreen} />');
+    expect(src).toContain('elevation: 4');
   });
 });

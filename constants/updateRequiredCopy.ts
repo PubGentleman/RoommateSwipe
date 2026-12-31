@@ -1,4 +1,8 @@
 export const UPDATE_REQUIRED_COPY = {
-  title: 'Please update Rhome',
-  body: 'This version of the app is out of date. Update to the latest version from the App Store or Google Play (or TestFlight if you are a tester) to keep using Rhome. Your account and messages are safe.',
-};
+  title: 'Update required',
+  body: 'This version of Rhome is out of date. Update to the latest version to keep browsing NYC rooms, apartments, and roommates.',
+  ctaIos: 'Update on the App Store',
+  ctaAndroid: 'Update on Google Play',
+  ctaWeb: 'Reload web app',
+  footer: 'NYC only · 18+',
+} as const;

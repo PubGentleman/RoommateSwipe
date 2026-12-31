@@ -264,7 +264,6 @@ function ThemedNavigation() {
             WebJoinTeam: 'team/join/:inviteId',
             WebInviteRoommates: 'invite-roommates',
             WebPromoteAdmin: 'groups/:id/promote-admin',
-            WebOnboarding: 'onboarding',
             WebSharedMedia: 'chat/:id/media',
             WebMoveInCheckIn: 'move-in/check-in',
             WebMoveInSuccess: 'move-in/success',

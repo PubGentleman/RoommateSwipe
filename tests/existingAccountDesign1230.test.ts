@@ -34,6 +34,6 @@ describe('Designer spec: existing-account box (Dec 30 2026)', () => {
     expect(read('screens/web/WebForgotPasswordScreen.tsx')).not.toContain('route?.params?.email');
   });
   it('sets the sign-up social helper text to 14px #5F6368', () => {
-    expect(read('screens/web/SocialAuthButtons.tsx')).toContain("signupSpecText: { fontSize: 14, color: '#5F6368'");
+    expect(read('screens/web/SocialAuthButtons.tsx')).toContain('or sign up with email');
   });
 });

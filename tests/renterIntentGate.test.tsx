@@ -39,11 +39,11 @@ const withAuth = (el: React.ReactElement) => renderToStaticMarkup(el);
 describe('the renter intent gate renders with no navigator around it', () => {
   it('web screen (no NavigationContainer, no route)', () => {
     const html = withAuth(<WebWhatAreYouLookingForScreen onComplete={() => {}} />);
-    expect(html).toContain('What are you looking for?');
+    expect(html).toContain('What are you looking for in NYC?');
   });
   it('the shared wrapper RootNavigator uses, on web', () => {
     const html = withAuth(<WhatAreYouLookingForScreen onComplete={() => {}} />);
-    expect(html).toContain('What are you looking for?');
+    expect(html).toContain('What are you looking for in NYC?');
   });
   it('the web screen no longer reads navigation or the sidebar shell', () => {
     const src = read('screens/web/WebWhatAreYouLookingForScreen.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
