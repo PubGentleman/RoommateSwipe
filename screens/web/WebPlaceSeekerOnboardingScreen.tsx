@@ -17,7 +17,6 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartmentPrefsForm';
 import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
@@ -55,7 +54,21 @@ type PlaceDraft = {
 
 const NICE_TO_HAVES = ['Gym', 'Doorman', 'Virtual Doorman', 'Roof deck', 'Outdoor space', 'Parking', 'Utilities included', 'High ceilings', 'Natural light'];
 
-function WebRoomPlaceSeekerOnboardingScreen() {
+import { MUST_HAVES as WHOLE_MUST_HAVES } from '../../utils/wholeApartment';
+
+const WHOLE_LABEL_TO_KEY: Record<string, string> = {
+  'In-unit laundry': 'laundry',
+  Dishwasher: 'dishwasher',
+  Elevator: 'elevator',
+  Doorman: 'doorman',
+  'Virtual Doorman': 'virtual_doorman',
+  'Outdoor space': 'outdoor',
+};
+const WHOLE_KEY_TO_LABEL: Record<string, string> = Object.fromEntries(
+  WHOLE_MUST_HAVES.map((m) => [m.key, m.key === 'laundry' ? 'In-unit laundry' : m.label]),
+);
+
+function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean }) {
   const nav = useNavigation<any>();
   const returnToEdit = !!(useRoute<any>()?.params?.returnToEditProfile);
   const { user } = useAuth();
@@ -63,8 +76,9 @@ function WebRoomPlaceSeekerOnboardingScreen() {
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
 
-  const [budgetMin, setBudgetMin] = useState('1500');
-  const [budgetMax, setBudgetMax] = useState('3500');
+  const [budgetMin, setBudgetMin] = useState(whole ? '' : '1500');
+  const [budgetMax, setBudgetMax] = useState(whole ? '' : '3500');
+  const wholeProfile = React.useRef<Record<string, any>>({});
   const [room, setRoom] = useState<string>('Either');
   const [bedrooms, setBedrooms] = useState<number>(1);
   const [timeline, setTimeline] = useState<string>('1_2mo');
@@ -87,7 +101,10 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       const u = data?.user || {};
       if (Array.isArray(p.preferred_neighborhoods)) setNeighborhoods(p.preferred_neighborhoods);
       // onboard-fix-1215: these live in profiles.amenity_must_haves and users.nice_to_have_amenities (must_have_amenities / amenities do not exist).
-      if (Array.isArray(p.amenity_must_haves)) setMustHaves(p.amenity_must_haves);
+      wholeProfile.current = p;
+      if (Array.isArray(p.amenity_must_haves)) {
+        setMustHaves(whole ? Array.from(new Set(p.amenity_must_haves.map((m: string) => WHOLE_KEY_TO_LABEL[m] || m))) : p.amenity_must_haves);
+      }
       if (Array.isArray(u.nice_to_have_amenities)) setNiceToHaves(u.nice_to_have_amenities);
       if (!p.move_in_timeline && u.move_in_timeline) setTimeline(u.move_in_timeline);
       if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
@@ -99,8 +116,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
       if (savedRoom) setRoom(savedRoom);
       if (typeof p.move_in_date === 'string' && p.move_in_date) { setMoveInDate(p.move_in_date.slice(0, 10)); setSavedMoveIn(p.move_in_date.slice(0, 10)); }
-      if (u.city) setCity(u.city);
       setMissingCity(!u.city);
+      if (u.city) setCity(u.city);
       else if (typeof p.city === 'string' && p.city) setCity(p.city);
     } catch {}
     setLoading(false);
@@ -110,7 +127,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
 
   const draftData: PlaceDraft = { budgetMin, budgetMax, room, bedrooms, timeline, moveInDate, city, neighborhoods, mustHaves, niceToHaves };
   const draft = useWizardDraft<PlaceDraft>({
-    name: 'place-prefs', userId: user?.id, version: DRAFT_VERSION, maxStep: STEPS.length - 1, ready: !loading && !!user?.id,
+    name: whole ? 'whole-place-prefs' : 'place-prefs', userId: user?.id, version: DRAFT_VERSION, maxStep: STEPS.length - 1, ready: !loading && !!user?.id,
     step, data: draftData,
     onRestore: (d) => {
       const v = d.data;
@@ -171,12 +188,17 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       // exist there, so Finish always failed with a 400 and nothing on this wizard was saved.
       await updateProfile(user.id, {
         preferred_neighborhoods: neighborhoods,
-        amenity_must_haves: mustHaves,
+        amenity_must_haves: whole ? mustHaves.map((m) => WHOLE_LABEL_TO_KEY[m] || m) : mustHaves,
         budget_min: min || undefined,
         budget_max: max || undefined,
-        desired_bedroom_count: bedrooms,
+        ...(whole ? {
+          listing_type_preference: 'entire_apartment',
+          apartment_prefs_complete: !!(max > 0 && moveInDate && wholeProfile.current.desired_bedrooms != null && wholeProfile.current.household_size != null),
+        } : {
+          desired_bedroom_count: bedrooms,
+          ...(roomLabelToProfileRoomType(room) ? { room_type: roomLabelToProfileRoomType(room) } : {}),
+        }),
         ...(moveInDate ? { move_in_date: moveInDate } : {}),
-        ...(roomLabelToProfileRoomType(room) ? { room_type: roomLabelToProfileRoomType(room) } : {}),
       } as any);
       if (missingCity) { await updateUser(user.id, { city: 'New York' } as any); setMissingCity(false); }
       resetMyApartmentFitCache();
@@ -207,7 +229,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
 
   const back = () => {
     if (nav.canGoBack()) nav.goBack();
-    else if (user?.onboardingStep === 'profile') nav.navigate('WebRoommateOnboarding');
+    else if (user?.onboardingStep === 'profile') nav.navigate(whole ? 'OnboardingProfile' : 'WebRoommateOnboarding');
     else nav.navigate('WebProfileQuestionnaire');
   };
 
@@ -217,6 +239,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       <D3OnboardingProgress currentStep={4} totalSteps={6} stepName="NYC & budget" skippable={false} testID="batch2-step4-progress" />
       <Batch2Heading title="Where and when are you moving?" lead="Pick up to 5 NYC neighborhoods and your monthly budget." />
       <ApartmentPrefsForm
+        sections={['budget', 'areas', 'movein']}
         value={{ budgetMin, budgetMax, moveInDate, neighborhoods, mustHaves }}
         onChange={(next) => {
           setBudgetMin(next.budgetMin);
@@ -238,32 +261,9 @@ function WebRoomPlaceSeekerOnboardingScreen() {
 
 const fieldStyle = { padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 16, color: C.ink, fontWeight: '700' as const };
 
-/** Wave 1 (CTO-55): the whole-apartment onboarding step on web is the stepped whole-apartment form. */
+/** Batch 2 step 4 uses the same shared apartment preferences form for every renter. */
 export default function WebPlaceSeekerOnboardingScreen() {
-  const nav = useNavigation<any>();
-  const returnToEdit = !!(useRoute<any>()?.params?.returnToEditProfile);
   const { user } = useAuth();
-  if (user?.id && isWholeRenterProfile(user?.profileData)) {
-    const done = () => {
-      if (returnToEdit && nav.canGoBack()) nav.goBack();
-      else nav.navigate((returnToEdit ? 'WebProfileQuestionnaire' : user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
-    };
-    return (
-      <WebPage bg={WAVE2_D3.canvas}>
-        <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          <D3OnboardingProgress
-          currentStep={4}
-          totalSteps={6}
-          stepName="NYC & budget"
-          skippable={false}
-          testID="batch2-step4-progress"
-        />
-        <H1>Your apartment search</H1>
-          <Sub style={{ marginTop: 6, marginBottom: 16 }}>A few quick answers so we can show the apartments that fit</Sub>
-          <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} stepped onSaved={done} onSkip={done} />
-        </ScrollView>
-      </WebPage>
-    );
-  }
-  return <WebRoomPlaceSeekerOnboardingScreen />;
+  const whole = !!user?.id && isWholeRenterProfile(user?.profileData);
+  return <WebRoomPlaceSeekerOnboardingScreen key={whole ? 'whole' : 'room'} whole={whole} />;
 }

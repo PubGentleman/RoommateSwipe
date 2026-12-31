@@ -21,9 +21,12 @@ describe('WholeApartmentPrefsForm wiring (CTO-55)', () => {
   });
   it('web: onboarding step, profile edit section and apartment preferences page', () => {
     const o = read('screens/web/WebPlaceSeekerOnboardingScreen.tsx');
-    expect(o).toContain('stepped onSaved={done} onSkip={done}');
+    expect(o).not.toContain('<WholeApartmentPrefsForm');
+    expect(o).toContain("<WebRoomPlaceSeekerOnboardingScreen key={whole ? 'whole' : 'room'} whole={whole} />");
+    expect(o).toContain('<ApartmentPrefsForm');
+    expect(o).toContain("sections={['budget', 'areas', 'movein']}");
     const e = read('screens/web/WebProfileQuestionnaireScreen.tsx');
-    expect(e).toContain("sec !== 'Apartment' || (isWhole && !isOnboarding)");
+    expect(e).toContain("sec !== 'Apartment' || isWhole");
     expect(e).toContain("section === 'Apartment' && user?.id");
     expect(read('screens/web/WebApartmentPreferencesScreen.tsx')).toContain('return <WebRoomApartmentPreferencesScreen />');
   });
