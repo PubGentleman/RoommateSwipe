@@ -13,10 +13,12 @@ export const M3 = {
   canvas: '#F2F3F5',
   card: '#FFFFFF',
   ink: '#111111',
-  secondary: '#5F6368',
+  secondary: '#4A4F55',
+  tint: '#FFF1EF',
+  outgoingBorder: 'rgba(255,90,74,0.22)',
   coral: '#FF5A4A',
   link: '#C62F28',
-  destructive: '#B42318',
+  destructive: '#C62F28',
   verified: '#1D4ED8',
   avatarBg: '#E6E8EC',
   hairline: 'rgba(17,17,17,0.06)',
@@ -292,6 +294,147 @@ export function FilterChips({ value, onChange, superCount }: { value: string; on
   );
 }
 
+
+export function InboxSkeletonRows({ count = 4 }: { count?: number }) {
+  return (
+    <View style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }} testID="messages-loading-skeleton">
+      {Array.from({ length: count }).map((_, i) => (
+        <View
+          key={i}
+          style={{
+            height: 76,
+            borderRadius: 16,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: M3.hairlineStrong,
+            padding: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#E8E9EC' }} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <View style={{ width: '52%', height: 14, borderRadius: 7, backgroundColor: '#E8E9EC' }} />
+            <View style={{ width: '78%', height: 12, borderRadius: 6, backgroundColor: '#F0F1F3' }} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function InboxEmptyCard({
+  title = 'No messages yet',
+  sub = 'Start a conversation with a roommate match or NYC host.',
+  ctaLabel,
+  onCta,
+}: {
+  title?: string;
+  sub?: string;
+  ctaLabel: string;
+  onCta: () => void;
+}) {
+  return (
+    <View
+      testID="messages-empty"
+      style={{
+        marginHorizontal: 16,
+        marginTop: 8,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: M3.hairlineStrong,
+        paddingHorizontal: 20,
+        paddingVertical: 32,
+        alignItems: 'center',
+        gap: 10,
+      }}
+    >
+      <Text style={{ fontSize: 19, fontWeight: '800', color: M3.ink, textAlign: 'center', fontFamily: HEADING }}>
+        {title}
+      </Text>
+      <Text style={{ fontSize: 14, color: M3.secondary, textAlign: 'center', lineHeight: 20, fontFamily: BODY }}>
+        {sub}
+      </Text>
+      <Pressable
+        onPress={onCta}
+        accessibilityRole="button"
+        accessibilityLabel={ctaLabel}
+        testID="messages-browse-roommates"
+        style={({ focused }: any) => [
+          {
+            minHeight: 48,
+            borderRadius: 12,
+            backgroundColor: M3.coral,
+            paddingHorizontal: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginTop: 6,
+            ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+          },
+          focused ? d.focus : null,
+        ]}
+      >
+        <Text style={{ fontSize: 15, fontWeight: '700', color: M3.ink, fontFamily: BODY }}>{ctaLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function InboxErrorCard({
+  message,
+  onRetry,
+}: {
+  message?: string | null;
+  onRetry: () => void;
+}) {
+  return (
+    <View
+      testID="messages-error"
+      accessibilityRole="alert"
+      style={{
+        marginHorizontal: 16,
+        marginTop: 8,
+        backgroundColor: M3.tint,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: 'rgba(198,47,40,0.3)',
+        padding: 16,
+        gap: 10,
+      }}
+    >
+      <Text style={{ fontSize: 16, fontWeight: '700', color: M3.link, fontFamily: HEADING }}>
+        Could not load messages
+      </Text>
+      <Text style={{ fontSize: 14, color: M3.secondary, lineHeight: 20, fontFamily: BODY }}>
+        {message || 'Check your connection and try again.'}
+      </Text>
+      <Pressable
+        onPress={onRetry}
+        accessibilityRole="button"
+        accessibilityLabel="Try again"
+        testID="messages-retry"
+        style={({ focused }: any) => [
+          {
+            alignSelf: 'flex-start',
+            minHeight: 44,
+            borderRadius: 12,
+            backgroundColor: M3.coral,
+            paddingHorizontal: 18,
+            alignItems: 'center',
+            justifyContent: 'center',
+            ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+          },
+          focused ? d.focus : null,
+        ]}
+      >
+        <Text style={{ fontSize: 15, fontWeight: '700', color: M3.ink, fontFamily: BODY }}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export { MSG_ADD_LISTING };
 
 const d = StyleSheet.create({
@@ -336,8 +479,8 @@ const d = StyleSheet.create({
   typingBubble: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 12 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: M3.secondary },
   typingLabel: { color: M3.secondary, fontSize: 14, fontFamily: BODY },
-  ubadge: { minWidth: 22, height: 22, borderRadius: 999, backgroundColor: M3.ink, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  ubadgeText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', fontFamily: BODY },
+  ubadge: { minWidth: 24, height: 24, borderRadius: 999, backgroundColor: M3.coral, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  ubadgeText: { color: M3.ink, fontSize: 14, fontWeight: '800', fontFamily: BODY },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   chip: { minHeight: 44, borderRadius: 999, paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.chipBorder, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipOn: { backgroundColor: M3.ink, borderColor: M3.ink },

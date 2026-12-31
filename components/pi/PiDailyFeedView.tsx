@@ -14,6 +14,13 @@ import {
 } from 'react-native';
 import { Feather } from '../VectorIcons';
 import { PiLearningSettingsToggle } from '../PiLearningSettingsToggle';
+import {
+  PiSummaryConsentModal,
+  loadPiSummaryModalEligibility,
+  dismissPiSummaryModalNotNow,
+  savePiSummaryChoiceLocal,
+  type PiSummaryChoice,
+} from './PiSummaryConsentModal';
 import { useNativeRenterShell } from '../NativeRenterChrome';
 import { G1Avatar, G1Check, G1PiPill } from '../groups/G1GroupCard';
 import { fromOpenListing, spotsLeft, spotsLabel } from '../../utils/groupG1';
@@ -104,6 +111,38 @@ export default function PiDailyFeedView() {
 
   const [draft, setDraft] = useState('');
   const [asking, setAsking] = useState(false);
+  const [summaryModalOpen, setSummaryModalOpen] = useState(false);
+  const [summaryChoice, setSummaryChoice] = useState<PiSummaryChoice | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const forceModal =
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('piModal') === '1';
+    if (forceModal) {
+      setSummaryModalOpen(true);
+      return () => { alive = false; };
+    }
+    if (!user?.id) return () => { alive = false; };
+    loadPiSummaryModalEligibility().then(({ shouldShow, savedChoice }) => {
+      if (!alive) return;
+      setSummaryChoice(savedChoice);
+      if (shouldShow) setSummaryModalOpen(true);
+    });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  const handleDismissSummaryModal = useCallback(() => {
+    setSummaryModalOpen(false);
+    void dismissPiSummaryModalNotNow();
+  }, []);
+
+  const handleSaveSummaryChoice = useCallback((choice: PiSummaryChoice) => {
+    setSummaryChoice(choice);
+    setSummaryModalOpen(false);
+    void savePiSummaryChoiceLocal(choice);
+  }, []);
   const [turns, setTurns] = useState<QaTurn[]>([]);
   const scrollRef = useRef<ScrollView>(null);
   const composerRef = useRef<TextInput>(null);
@@ -413,7 +452,7 @@ export default function PiDailyFeedView() {
     <View style={s.pillWrap} testID="pi-starter-pills">
       {composerChips.map((chip) => (
         <Pressable key={chip.key} onPress={chip.onPress} disabled={asking} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.key}`}>
-          <Feather name="zap" size={14} color="#8A4B00" />
+          <Feather name="zap" size={14} color="#111111" />
           <Text style={s.chipText} numberOfLines={1}>{chip.label}</Text>
         </Pressable>
       ))}
@@ -427,7 +466,7 @@ export default function PiDailyFeedView() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} testID="pi-starter-pills">
           {composerChips.map((chip) => (
             <Pressable key={chip.key} onPress={chip.onPress} disabled={asking} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.key}`}>
-              <Feather name="zap" size={14} color="#8A4B00" />
+              <Feather name="zap" size={14} color="#111111" />
               <Text style={s.chipText}>{chip.label}</Text>
             </Pressable>
           ))}
@@ -439,7 +478,7 @@ export default function PiDailyFeedView() {
           ref={composerRef}
           value={draft}
           onChangeText={(v) => { setDraft(v); if (!v) setPrefilled(false); }}
-          placeholder={soloWhole ? 'Ask Pi about a listing' : width < 420 ? 'Ask Pi anything' : 'Ask Pi about a listing, roommate or group'}
+          placeholder={soloWhole ? 'Ask Pi about NYC listings…' : 'Ask Pi about NYC listings or roommates…'}
           placeholderTextColor={PI.muted}
           style={s.input}
           onSubmitEditing={() => ask(draft)}
@@ -455,7 +494,7 @@ export default function PiDailyFeedView() {
           accessibilityLabel="Send to Pi"
           testID="pi-qa-send"
         >
-          <ArrowUpIcon size={22} color="#C62F28" strokeWidth={2} />
+          <SendIcon size={18} color="#111111" strokeWidth={2} />
         </Pressable>
       </View>
       {prefilled || (routePrefill && draft === routePrefill) ? <Text style={[s.meta, { marginTop: 6 }]} testID="pi-prefill-hint">Prefilled by Pi · review and edit before you send</Text> : null}
@@ -463,10 +502,28 @@ export default function PiDailyFeedView() {
     </View>
   );
 
-  const feedStatus = loading ? <View style={s.center}><ActivityIndicator color={PI.text} /><Text style={s.secondary}>Loading today&apos;s picks…</Text></View> : error ? (
-    <View style={s.card}>
-      <Text style={[s.secondary, { color: PI.error, padding: 12 }]}>{error}</Text>
-      <Pressable onPress={load} style={[s.secondaryBtn, { margin: 12 }]} accessibilityRole="button"><Text style={s.btnText}>Retry</Text></Pressable>
+  const feedStatus = loading ? (
+    <View style={{ gap: 12 }} testID="pi-feed-skeleton">
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[s.card, { padding: 16, gap: 10 }]}>
+          <View style={{ width: '48%', height: 16, borderRadius: 8, backgroundColor: '#E8E9EC' }} />
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <View style={{ width: 76, height: 76, borderRadius: 12, backgroundColor: '#E8E9EC' }} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <View style={{ width: '75%', height: 14, borderRadius: 7, backgroundColor: '#E8E9EC' }} />
+              <View style={{ width: '55%', height: 12, borderRadius: 6, backgroundColor: '#F0F1F3' }} />
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  ) : error ? (
+    <View style={[s.card, { backgroundColor: '#FFF1EF', borderColor: 'rgba(198,47,40,0.3)', padding: 16, gap: 10 }]} testID="pi-feed-error" accessibilityRole="alert">
+      <Text style={{ fontSize: 16, fontWeight: '700', color: '#C62F28' }}>Could not load Pi feed</Text>
+      <Text style={s.secondary}>{error}</Text>
+      <Pressable onPress={load} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" testID="pi-feed-retry">
+        <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>Try again</Text>
+      </Pressable>
     </View>
   ) : null;
 
@@ -483,10 +540,12 @@ export default function PiDailyFeedView() {
         <View style={[s.column, isDesktop ? s.columnDesktop : null]}>
           <View style={[s.top, nativeSafe ? (shellTab ? { paddingTop: 8 } : { paddingTop: insets.top + 8 }) : null]}>
             <View style={s.header}>
-              <PiBadge size={isDesktop ? 48 : 36} />
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }} testID="pi-header-mark" accessible={false}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: '#111111' }}>✦</Text>
+              </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[s.h1, isDesktop ? { fontSize: 28, lineHeight: 32 } : null]} accessibilityRole="header">Pi</Text>
-                <Text style={s.meta} numberOfLines={1}>{loading ? 'Your housing concierge' : `TODAY · ${picks.length} PICK${picks.length === 1 ? '' : 'S'}`}</Text>
+                <Text style={[s.h1, isDesktop ? { fontSize: 28, lineHeight: 32 } : null]} accessibilityRole="header">Pi daily feed</Text>
+                <Text style={[s.meta, { textTransform: 'none' }]} numberOfLines={1}>{loading ? 'NYC picks & quick answers' : picks.length > 0 ? `NYC picks & quick answers · ${picks.length} pick${picks.length === 1 ? '' : 's'}` : 'NYC picks & quick answers'}</Text>
               </View>
               <Pressable onPress={openPreferences} style={[s.iconBtn, { backgroundColor: '#FFFFFF' }]} accessibilityRole="button" accessibilityLabel="Pi settings" testID="pi-settings">
                 <SettingsIcon size={20} color="#111111" />
@@ -690,7 +749,7 @@ export default function PiDailyFeedView() {
             </View>
             {composerChips.map((chip) => (
               <Pressable key={chip.key} onPress={chip.onPress} disabled={asking} style={s.railPrompt} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-rail-chip-${chip.key}`}>
-                <Feather name="zap" size={14} color="#8A4B00" />
+                <Feather name="zap" size={14} color="#111111" />
                 <Text style={s.railPromptText}>{chip.label}</Text>
               </Pressable>
             ))}
@@ -718,6 +777,12 @@ export default function PiDailyFeedView() {
           </Pressable>
         </Pressable>
       </Modal>
+          <PiSummaryConsentModal
+        visible={summaryModalOpen}
+        initialChoice={summaryChoice}
+        onDismissNotNow={handleDismissSummaryModal}
+        onSaveChoice={handleSaveSummaryChoice}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -1093,7 +1158,7 @@ const s = StyleSheet.create({
   chipText: { ...BODY, fontSize: 14, lineHeight: 18, fontWeight: '600', color: PI.text },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minWidth: 0 },
   input: { ...BODY, flex: 1, minWidth: 0, height: 48, paddingHorizontal: 12, borderRadius: 16, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
-  send: { width: 48, height: 48, borderRadius: 999, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
+  send: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   attrib: { ...MONO, fontSize: 14, lineHeight: 18, color: PI.muted, textAlign: 'right', marginTop: 6 },
   rail: { width: 320, alignSelf: 'flex-start', padding: 16, gap: 10, backgroundColor: PI.surface, borderRadius: 16, margin: 12, ...CARD_SHADOW },
   railPrompt: { minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FF5A4A' },

@@ -88,7 +88,7 @@ describe('CTO-221 coral Pi controls', () => {
     expect(rhomeTokens.piBadge.glyphColor).toBe('#C62F28');
     for (const mode of ['light', 'dark'] as const) {
       const p = getPiColors(mode);
-      expect([p.amber, p.badgeBorder, p.onAmber]).toEqual(['#FFE9E6', '#FF5A4A', '#C62F28']);
+      expect([p.amber, p.badgeBorder, p.onAmber]).toEqual(['#FF5A4A', '#FF5A4A', '#111111']);
     }
   });
   it.each(pillFiles)('%s uses the coral Pi pill', (f) => {

@@ -94,8 +94,8 @@ describe('P0-5/6 Web Messages and Chat', () => {
     expect(msgs).toContain('testID="messages-listing-link"');
   });
   it('own message bubbles use the spec ink fill with white text', () => {
-    expect(msgs).toContain("backgroundColor: side === 'me' ? M3.ink : '#FFFFFF'");
-    expect(msgs).toContain("color: side === 'me' ? '#FFFFFF' : M3.ink");
+    expect(msgs).toContain("backgroundColor: side === 'me' ? M3.tint : '#FFFFFF'");
+    expect(msgs).toContain("color: M3.ink");
   });
 });
 
@@ -150,7 +150,7 @@ describe('Native counterparts of the Wave 1 screens', () => {
   it('Messages active filter tab and unread badges use ink on coral', () => {
     const src = read('screens/shared/MessagesScreen.tsx');
     expect(src).toContain("chatFilterTextActive: {\n    color: '#111111'");
-    expect(src).toContain("unreadBadgeText: {\n    fontSize: 14,\n    fontWeight: '800',\n    color: '#FFFFFF'");
+    expect(src).toContain("unreadBadgeText: {\n    fontSize: 14,\n    fontWeight: '800',\n    color: '#111111'");
   });
   it('Profile appearance segment uses ink on coral', () => {
     expect(read('screens/shared/ProfileScreen.tsx')).toContain("themeSegmentTextActive: {\n    color: '#111111'");

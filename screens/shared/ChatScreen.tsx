@@ -62,6 +62,8 @@ import MeetupSuggestionCard from '../../components/MeetupSuggestionCard';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { ChatActionCard } from '../../components/ChatActionCard';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
+import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
+import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
 import { closeSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
 import { VisitRequestModal } from '../../components/VisitRequestModal';
 import { BookingOfferModal } from '../../components/BookingOfferModal';
@@ -2103,6 +2105,34 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
       );
     }
 
+    const sharedProf = extractSharedProfileCard({ message_type: msgType, metadata: (msg as any).metadata });
+    if (sharedProf) {
+      return (
+        <View style={{ alignItems: msg.senderId === user?.id ? 'flex-end' : 'flex-start', paddingHorizontal: 16, marginBottom: 12 }}>
+          <SharedProfileChatCard
+            data={sharedProf}
+            onPress={(d) => {
+              if (d.kind === 'group') (navigation as any).navigate('RoommateGroupDetail', { groupId: d.id });
+              else (navigation as any).navigate('RenterProfileDetail', { userId: d.id });
+            }}
+          />
+        </View>
+      );
+    }
+    if (msgType === 'visit_request') {
+      return (
+        <View style={{ alignItems: msg.senderId === user?.id ? 'flex-end' : 'flex-start', paddingHorizontal: 16, marginBottom: 12, gap: 6 }}>
+          <ChatTourRequestCard
+            message={{ id: msg.id, senderId: msg.senderId, metadata: (msg as any).metadata }}
+            currentUserId={user?.id || ''}
+            busy={cardActionLoading === msg.id}
+            onConfirm={messagingLocked ? undefined : handleConfirmVisit}
+            onReschedule={messagingLocked ? undefined : handleProposeNewTime}
+          />
+          <ChatVisitCalendarActions message={msg} role={isHost ? 'host' : 'renter'} />
+        </View>
+      );
+    }
     if (msgType === 'visit_request' || msgType === 'booking_offer') {
       if (messagingLocked) {
         return (
@@ -2304,15 +2334,9 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
               styles.messageBubble,
               bubbleRadius,
               {
-                backgroundColor: isOwnMessage
-                  ? theme.primary
-                  : isHostMessage
-                    ? chatHostInfo?.hostType === 'agent'
-                      ? 'rgba(59,130,246,0.12)'
-                      : chatHostInfo?.hostType === 'company'
-                        ? 'rgba(255,176,0,0.12)'
-                        : 'rgba(255,107,91,0.15)'
-                    : theme.backgroundSecondary,
+                backgroundColor: isOwnMessage ? '#FFF1EF' : '#FFFFFF',
+                borderWidth: 1,
+                borderColor: isOwnMessage ? 'rgba(255,90,74,0.22)' : 'rgba(17,17,17,0.08)',
               },
               isHostMessage && !isOwnMessage ? {
                 borderLeftWidth: 3,
@@ -2323,12 +2347,12 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             ]}
           >
             {hasListingLink(messageText) ? (
-              <ListingLinkText segments={splitListingLinks(messageText)} color={isOwnMessage ? onPrimaryFill : theme.text} onOpen={(lid) => openListing(navigation, lid)} />
+              <ListingLinkText segments={splitListingLinks(messageText)} color={'#111111'} onOpen={(lid) => openListing(navigation, lid)} />
             ) : (
             <SafeMessageText
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
-              style={[Typography.body, { color: isOwnMessage ? onPrimaryFill : theme.text }]}
+              style={[Typography.body, { color: '#111111' }]}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
             )}
@@ -2384,7 +2408,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2, paddingHorizontal: 4 }}>
             {showReadReceipt ? (
               <Text style={{ color: '#5F6368', fontSize: 14 }}>
-                {(isRead ? 'Seen · ' : 'Sent · ') + formatTime(new Date(msg.timestamp))}
+                {(isRead ? 'Seen · ' : 'Sent · ') + formatTime(new Date(isRead && msg.readAt ? msg.readAt : msg.timestamp))}
               </Text>
             ) : (
               <Text style={{ color: '#5F6368', fontSize: 14 }}>
@@ -2756,7 +2780,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             <>
               
               <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel="More options" accessibilityRole="button">
-                <Feather name="more-vertical" size={24} color={theme.text} />
+                <Feather name="more-horizontal" size={24} color="#111111" />
               </Pressable>
             </>
           )}

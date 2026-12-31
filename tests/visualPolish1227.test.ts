@@ -116,7 +116,7 @@ describe('contrast and duplicate name', () => {
     // Wave 1 D3 P0: own bubbles / group banner sit on theme.primary, which is coralDeep #BD2B24 in light
     // (white 5.9:1) and coral #FF5A4A in dark (white 3.1:1) -> ink in dark mode.
     expect(c).toContain("const onPrimaryFill = isDark ? '#111111' : '#FFFFFF'");
-    expect(c).toContain("color: isOwnMessage ? onPrimaryFill : theme.text");
+    expect(c).toContain("backgroundColor: isOwnMessage ? '#FFF1EF' : '#FFFFFF'");
     expect(c).toContain("<ThemedText style={[Typography.body, { color: onPrimaryFill, marginLeft: Spacing.md }]}>");
   });
   it('wraps the ConsentGateScreen legal links inside the card', () => {

@@ -240,3 +240,122 @@ export async function getConversationMedia(matchId: string, groupId?: string | n
     url: full[i], thumbnailUrl: thumbs[i] || undefined, messageId: r.messageId, createdAt: r.createdAt,
   }));
 }
+
+
+export interface SharedFileItem {
+  url: string;
+  name: string;
+  sizeBytes?: number;
+  mimeType?: string;
+  messageId: string;
+  createdAt: string;
+}
+
+export interface SharedLinkItem {
+  url: string;
+  domain: string;
+  snippet: string;
+  messageId: string;
+  createdAt: string;
+}
+
+export interface ConversationSharedMedia {
+  photos: { url: string; thumbnailUrl?: string; messageId: string; createdAt: string }[];
+  files: SharedFileItem[];
+  links: SharedLinkItem[];
+}
+
+const URL_RE = /https?:\/\/[^\s<>"'()]+/gi;
+
+export async function getConversationSharedMedia(
+  matchId: string,
+  groupId?: string | null,
+): Promise<ConversationSharedMedia> {
+  const gid = groupId || (matchId.startsWith('group-') ? matchId.slice('group-'.length) : null);
+  const { data, error } = gid
+    ? await supabase
+        .from('group_messages')
+        .select('id, content, metadata, message_type, created_at')
+        .eq('group_id', gid)
+        .order('created_at', { ascending: false })
+        .limit(200)
+    : await supabase
+        .from('messages')
+        .select('id, content, metadata, message_type, created_at')
+        .eq('match_id', matchId)
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+  if (error) throw error;
+
+  const rawPhotos: { img: any; messageId: string; createdAt: string }[] = [];
+  const rawFiles: { file: any; messageId: string; createdAt: string }[] = [];
+  const links: SharedLinkItem[] = [];
+  const seenUrls = new Set<string>();
+
+  (data || []).forEach((msg: any) => {
+    const type = String(msg.message_type || '').toLowerCase();
+    const meta = msg.metadata || {};
+
+    if (type === 'image' || type === 'images') {
+      if (Array.isArray(meta.images)) {
+        meta.images.forEach((img: any) => rawPhotos.push({ img, messageId: msg.id, createdAt: msg.created_at }));
+      } else if (meta.path || meta.url) {
+        rawPhotos.push({ img: meta, messageId: msg.id, createdAt: msg.created_at });
+      }
+    } else if (type === 'file' || type === 'document' || meta.fileUrl || meta.fileName || meta.file_url) {
+      rawFiles.push({ file: meta, messageId: msg.id, createdAt: msg.created_at });
+    }
+
+    const text = typeof msg.content === 'string' ? msg.content : '';
+    const matches = text.match(URL_RE);
+    if (matches) {
+      for (const rawUrl of matches) {
+        const cleaned = rawUrl.replace(/[.,!?;:]+$/, '');
+        if (seenUrls.has(cleaned)) continue;
+        seenUrls.add(cleaned);
+        let domain = cleaned;
+        try {
+          domain = new URL(cleaned).hostname.replace(/^www\./, '');
+        } catch {
+          /* keep raw */
+        }
+        links.push({
+          url: cleaned,
+          domain,
+          snippet: text.length > 96 ? text.slice(0, 96) + '…' : text,
+          messageId: msg.id,
+          createdAt: msg.created_at,
+        });
+      }
+    }
+  });
+
+  const [fullPhotos, thumbPhotos, fileUrls] = await Promise.all([
+    resolveMediaUrls(BUCKET, rawPhotos.map((r) => ({ path: r.img.path, url: r.img.url }))),
+    resolveMediaUrls(BUCKET, rawPhotos.map((r) => ({ path: r.img.thumbnailPath, url: r.img.thumbnailUrl }))),
+    resolveMediaUrls(BUCKET, rawFiles.map((r) => ({ path: r.file.path, url: r.file.url || r.file.fileUrl || r.file.file_url }))),
+  ]);
+
+  const photos = rawPhotos
+    .map((r, i) => ({
+      url: fullPhotos[i],
+      thumbnailUrl: thumbPhotos[i] || undefined,
+      messageId: r.messageId,
+      createdAt: r.createdAt,
+    }))
+    .filter((p) => !!p.url);
+
+  const files: SharedFileItem[] = rawFiles
+    .map((r, i) => ({
+      url: fileUrls[i] || r.file.url || r.file.fileUrl || r.file.file_url || '',
+      name: String(r.file.name || r.file.fileName || r.file.filename || 'Shared file'),
+      sizeBytes: typeof r.file.size === 'number' ? r.file.size : (typeof r.file.fileSize === 'number' ? r.file.fileSize : undefined),
+      mimeType: r.file.mimeType || r.file.mime_type || undefined,
+      messageId: r.messageId,
+      createdAt: r.createdAt,
+    }))
+    .filter((f) => !!f.url || !!f.name);
+
+  return { photos, files, links };
+}
