@@ -1,4 +1,4 @@
-import { MessagesAvatar, UnreadBadge, VerifiedIcon } from '../../components/messages/MessagesD3';
+import { MessagesAvatar, UnreadBadge, VerifiedIcon, FilterChips, InboxSkeletonRows, InboxEmptyCard, InboxErrorCard, M3 } from '../../components/messages/MessagesD3';
 import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useState, useEffect, useRef } from 'react';
@@ -98,6 +98,7 @@ export const MessagesScreen = () => {
   const role: 'host' | 'renter' | 'agent' | 'company' = route.params?.role || 'renter';
   const isHostMode = role === 'host' || role === 'agent' || role === 'company';
   const [hostMsgFilter, setHostMsgFilter] = useState<HostMessageFilter>('all');
+  const [inboxChip, setInboxChip] = useState<'all' | 'roommate' | 'host' | 'group' | 'super'>('all');
   const isAgentMode = role === 'agent';
   const insets = useSafeAreaInsets();
   const { user, isPlaceSeeker } = useAuth();
@@ -1035,20 +1036,23 @@ export const MessagesScreen = () => {
   const DIVIDER_ITEM = { id: '__cold_divider__', __isDivider: true } as any;
 
   const filteredConversations = (() => {
-    let convs = isHostMode
-      ? filterHostMessages(
-          conversations.map((c: any) => ({
-            ...c,
-            isGroup: typeof c.id === 'string' && c.id.startsWith('group-'),
-            isInquiryThread: c.isInquiryThread || c.matchType === 'inquiry' || c.matchType === 'cold' || Boolean(c.listingId),
-          })),
-          hostMsgFilter
-        )
-      : conversations;
+    let convs = conversations.filter((c: any) => {
+      if (inboxChip === 'all') return true;
+      const isGrp = typeof c.id === 'string' && c.id.startsWith('group-');
+      const isSup = c.matchType === 'super_interest' || Boolean(c.isSuperInterest);
+      const isHst = Boolean(c.isInquiryThread || c.listingId || c.matchType === 'inquiry' || c.matchType === 'cold' || c.participant?.role === 'host');
+      if (inboxChip === 'group') return isGrp;
+      if (inboxChip === 'super') return isSup;
+      if (inboxChip === 'host') return isHst && !isGrp;
+      if (inboxChip === 'roommate') return !isGrp && !isHst && !isSup;
+      return true;
+    });
     if (searchQuery.trim()) {
-      convs = convs.filter(c =>
-        c.participant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (c.lastMessage && c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()))
+      const q = searchQuery.trim().toLowerCase();
+      convs = convs.filter((c: any) =>
+        (c.participant?.name && c.participant.name.toLowerCase().includes(q)) ||
+        (c.listingTitle && String(c.listingTitle).toLowerCase().includes(q)) ||
+        (c.lastMessage && c.lastMessage.toLowerCase().includes(q))
       );
     }
 
@@ -1080,93 +1084,38 @@ export const MessagesScreen = () => {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
-        title={isHostMode ? 'Renter Chats' : 'Messages'}
+        title="Messages"
         role={isHostMode ? 'host' : 'renter'}
         hideSeparator
         rightActions={
-          <>
-            <View ref={messagesTour.setRef('search')} collapsable={false}>
-              <HeaderIconButton
-                icon={isSearchVisible ? 'x' : 'search'}
-                onPress={handleSearchToggle}
-              />
-            </View>
-            {!isHostMode && isWholeRenterProfile((user as any)?.profileData) ? (
-              <HeaderIconButton
-                icon="home"
-                onPress={() => (navigation as any).navigate('MyApartments')}
-              />
-            ) : null}
-            {!isHostMode ? (
-              <HeaderIconButton
-                icon="edit-2"
-                onPress={handleCompose}
-              />
-            ) : null}
-          </>
+          !isHostMode && isWholeRenterProfile((user as any)?.profileData) ? (
+            <HeaderIconButton
+              icon="home"
+              onPress={() => (navigation as any).navigate('MyApartments')}
+            />
+          ) : undefined
         }
       />
 
-      {isHostMode ? (
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: HOST_D3.canvas }} testID="host-messages-header-d3">
-          <Text style={{ fontSize: 28, fontWeight: '800', color: HOST_D3.ink, marginBottom: 10 }} accessibilityRole="header">Messages</Text>
-          <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="tablist" accessibilityLabel="Message filters" testID="host-messages-filters">
-            {([
-              { key: 'all', label: 'All' },
-              { key: 'inquiries', label: 'Inquiries' },
-              { key: 'matches', label: 'Matches' },
-              { key: 'groups', label: 'Groups' },
-            ] as const).map((item) => {
-              const on = hostMsgFilter === item.key;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => setHostMsgFilter(item.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  testID={'host-messages-filter-' + item.key}
-                  style={{
-                    flex: 1,
-                    minHeight: 40,
-                    borderRadius: 999,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: 6,
-                    backgroundColor: on ? HOST_D3.coral : HOST_D3.card,
-                    borderWidth: 1,
-                    borderColor: on ? HOST_D3.coral : HOST_D3.border,
-                  }}
-                >
-                  <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? HOST_D3.inkOnCoral : HOST_D3.secondary }} numberOfLines={1}>
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, backgroundColor: M3.canvas }} testID="unified-messages-controls">
+        <View style={{ height: 48, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8, marginBottom: 10 }}>
+          <Feather name="search" size={18} color={M3.secondary} />
+          <TextInput
+            style={{ flex: 1, fontSize: 16, color: M3.ink, height: 46 }}
+            placeholder="Search names, listings, or messages"
+            placeholderTextColor={M3.secondary}
+            accessibilityLabel="Search names, listings, or messages"
+            value={searchQuery}
+            onChangeText={handleSearchChange}
+          />
+          {searchQuery.length > 0 ? (
+            <Pressable onPress={() => handleSearchChange('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
+              <Feather name="x-circle" size={18} color={M3.secondary} />
+            </Pressable>
+          ) : null}
         </View>
-      ) : null}
-
-      {isSearchVisible ? (
-        <Animated.View style={msgCollapsibleStyle}>
-          <View style={styles.searchBarContainer}>
-            <Feather name="search" size={14} color={theme.textFaint} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search conversations..."
-              placeholderTextColor={theme.textFaint}
-              value={searchQuery}
-              onChangeText={handleSearchChange}
-              autoFocus
-            />
-            {searchQuery.length > 0 ? (
-              <Pressable onPress={() => handleSearchChange('')} hitSlop={8}>
-                <Feather name="x-circle" size={14} color={theme.textFaint} />
-              </Pressable>
-            ) : null}
-          </View>
-        </Animated.View>
-      ) : null}
+        <FilterChips value={inboxChip} onChange={setInboxChip} superCount={superRequests.length} />
+      </View>
 
       {/* CTO-63: one inbox. The All/People/Direct/Groups tabs are gone (Groups never matched anything); rows carry a tag and search stays. */}
 

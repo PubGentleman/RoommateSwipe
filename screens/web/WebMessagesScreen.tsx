@@ -22,6 +22,7 @@ import {
   subscribeToMessageReads,
   markMessagesAsRead,
   getGroupConversations,
+  updateMessageMetadata,
 } from '../../services/messageService';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroupMessagesAsRead } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
@@ -58,8 +59,13 @@ import { GroupChatListingPicker } from '../../components/groupShare/GroupChatLis
 import { Feather } from '@expo/vector-icons';
 import {
   M3, MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, NoticeBar, SystemRow,
-  TypingRow, ReceiptLabel, receiptTime, FilterChips, UnreadBadge, DayDivider, type ThreadMenuItem,
+  TypingRow, ReceiptLabel, receiptTime, FilterChips, UnreadBadge, DayDivider,
+  InboxSkeletonRows, InboxEmptyCard, InboxErrorCard, type ThreadMenuItem,
 } from '../../components/messages/MessagesD3';
+import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
+import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
+import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
+import ChatFileMessage from '../../components/ChatFileMessage';
 import { ChatPhoto, imagesOfMessage } from '../../components/messages/ChatPhoto';
 import * as MC from '../../constants/messagesCopy';
 import { getLeaveCapabilities, leaveConversation, myHiddenConversationIds } from '../../services/chatLeaveService';
@@ -760,11 +766,11 @@ export default function WebMessagesScreen() {
           <View style={{ height: 48, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
             <Feather name="search" size={18} color={M3.secondary} />
             <TextInput
-              placeholder="Search conversations"
+              placeholder={MC.MSG_SEARCH_PLACEHOLDER}
               placeholderTextColor={M3.secondary}
               value={search}
               onChangeText={setSearch}
-              accessibilityLabel="Search conversations"
+              accessibilityLabel={MC.MSG_SEARCH_PLACEHOLDER}
               style={{ flex: 1, fontSize: 16, color: M3.ink, height: 46, ...(({ outlineStyle: 'none' } as any)) }}
             />
           </View>
@@ -773,17 +779,9 @@ export default function WebMessagesScreen() {
         <RenterInvitesPanel compact />
         <ScrollView style={{ flex: 1 }}>
           {convLoading ? (
-            <View style={{ padding: 32, alignItems: 'center' }}>
-              <ActivityIndicator color={C.primary} />
-            </View>
+            <InboxSkeletonRows count={4} />
           ) : convError ? (
-            <View style={{ padding: 24 }}>
-              <Text style={s.emptyTitle}>Could not load conversations</Text>
-              <Text style={s.emptySub}>{convError}</Text>
-              <Pressable style={s.retryBtn} onPress={loadConversations}>
-                <Text style={s.retryBtnText}>Try again</Text>
-              </Pressable>
-            </View>
+            <InboxErrorCard message={convError} onRetry={loadConversations} />
           ) : visibleConversations.length === 0 && !((chip === 'all' || chip === 'super') && superRequests.length) ? (
             <View style={{ padding: 32, alignItems: 'center', gap: 8 }} testID={search.trim() ? 'messages-no-results' : 'messages-empty'}>
               {search.trim() ? (
@@ -795,13 +793,12 @@ export default function WebMessagesScreen() {
                   </Pressable>
                 </>
               ) : (
-                <>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: M3.ink, textAlign: 'center' }}>{MC.MSG_EMPTY_TITLE}</Text>
-                  <Text style={{ fontSize: 14, color: M3.secondary, textAlign: 'center' }}>{MC.MSG_EMPTY_SUB}</Text>
-                  <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch { /* no-op */ } }} accessibilityRole="button" accessibilityLabel={MC.MSG_BROWSE} style={{ minHeight: 44, borderRadius: 999, backgroundColor: M3.coral, paddingHorizontal: 20, justifyContent: 'center', marginTop: 8 }} testID="messages-browse-roommates">
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: M3.ink }}>{MC.MSG_BROWSE}</Text>
-                  </Pressable>
-                </>
+                <InboxEmptyCard
+                  title={MC.MSG_EMPTY_TITLE}
+                  sub={MC.MSG_EMPTY_SUB}
+                  ctaLabel={isHost ? MC.MSG_BROWSE_LISTINGS : MC.MSG_BROWSE}
+                  onCta={() => { try { nav.navigate((isHost ? 'WebHostListings' : 'WebRoommates') as any); } catch { /* no-op */ } }}
+                />
               )}
             </View>
           ) : (
@@ -1032,6 +1029,65 @@ export default function WebMessagesScreen() {
                   }
                   const isMe = m.sender_id === user.id;
                   const senderLabel = activeGroupId && !isMe ? (m.sender_name || 'Member') : null;
+                  const sharedProfile = extractSharedProfileCard(m);
+                  if (sharedProfile) {
+                    return (
+                      <View key={m.id}>
+                        {dayNode}
+                        <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                          <SharedProfileChatCard
+                            data={sharedProfile}
+                            onPress={(d) => {
+                              try {
+                                if (d.kind === 'group') nav.navigate('WebGroupDetail' as any, { groupId: d.id });
+                                else nav.navigate('WebRoommateDetail' as any, { userId: d.id });
+                              } catch { /* no-op */ }
+                            }}
+                          />
+                        </View>
+                      </View>
+                    );
+                  }
+                  if (m.message_type === 'visit_request') {
+                    const vConfirmed = ['confirmed', 'accepted'].includes(String(m.metadata?.status || '').toLowerCase());
+                    return (
+                      <View key={m.id}>
+                        {dayNode}
+                        <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12, gap: 6 }}>
+                          <ChatTourRequestCard
+                            message={m}
+                            currentUserId={user.id}
+                            onConfirm={async (mid) => {
+                              try {
+                                await updateMessageMetadata(mid, { status: 'confirmed' });
+                                setMessages((curr) => curr.map((x) => (x.id === mid ? { ...x, metadata: { ...x.metadata, status: 'confirmed' } } : x)));
+                              } catch { /* ignore */ }
+                            }}
+                          />
+                          {vConfirmed ? <ChatVisitCalendarActions message={m} role={isHost ? 'host' : 'renter'} /> : null}
+                        </View>
+                      </View>
+                    );
+                  }
+                  if (m.message_type === 'file' || m.message_type === 'document') {
+                    const fm = m.metadata || {};
+                    return (
+                      <View key={m.id}>
+                        {dayNode}
+                        <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                          <ChatFileMessage
+                            url={fm.url || fm.fileUrl || fm.file_url}
+                            path={fm.path}
+                            filename={fm.name || fm.fileName || fm.filename || 'Attachment'}
+                            mimeType={fm.mimeType || fm.mime_type || 'application/octet-stream'}
+                            sizeBytes={Number(fm.size || fm.fileSize || 0)}
+                            isMine={isMe}
+                            timestamp={m.created_at}
+                          />
+                        </View>
+                      </View>
+                    );
+                  }
                   if (activeGroupId && sharedListingIdOf(m)) {
                     return (
                       <View key={m.id}>
@@ -1158,7 +1214,7 @@ export default function WebMessagesScreen() {
       visible={menuOpen && !!activeConv}
       onClose={() => setMenuOpen(false)}
       items={([
-        { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined }); } catch { /* no-op */ } } },
+        { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined, conversationName: otherName }); } catch { /* no-op */ } } },
         { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => { if (activeConv?.isGroup) setGroupSafetyOpen(true); else setSafetyOpen(true); } },
         ...(!activeConv?.isGroup && otherUserId ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setBlockConfirm(true) }] : []),
         ...(activeConv?.isInquiryThread && activeConv.groupId && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', onPress: () => setLeaveKind('inquiry') }] : []),
@@ -1234,15 +1290,15 @@ const Bubble = ({ side, children, avatar, footer, isNarrow, lastInRun }: { side:
     {side === 'them' && avatar ? avatar : null}
     <View style={{ maxWidth: (isNarrow ? '76%' : '62%') as any }}>
       <View style={{
-        backgroundColor: side === 'me' ? M3.ink : '#FFFFFF',
+        backgroundColor: side === 'me' ? M3.tint : '#FFFFFF',
         paddingHorizontal: 14, paddingVertical: 10,
         borderRadius: 18,
-        borderWidth: side === 'me' ? 0 : 1,
-        borderColor: M3.hairlineStrong,
+        borderWidth: 1,
+        borderColor: side === 'me' ? M3.outgoingBorder : M3.hairlineStrong,
         borderBottomRightRadius: side === 'me' && lastInRun ? 6 : 18,
         borderBottomLeftRadius: side === 'them' && lastInRun ? 6 : 18,
       }}>
-        <Text style={{ color: side === 'me' ? '#FFFFFF' : M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
+        <Text style={{ color: M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
       </View>
       {footer ?? null}
     </View>

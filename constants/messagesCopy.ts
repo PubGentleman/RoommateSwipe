@@ -24,8 +24,8 @@ export const MSG_BLOCKED_COMPOSER = 'You blocked this user. Unblock them in Sett
 export const MSG_SHARED_MEDIA = 'Shared Media';
 export const MSG_NO_MEDIA = 'No shared media yet';
 export const MSG_NO_MEDIA_SUB = 'Photos shared in this conversation will appear here';
-export const MSG_EMPTY_TITLE = 'No conversations yet';
-export const MSG_EMPTY_SUB = 'When you match with a roommate or message a host, your chats will show up here.';
+export const MSG_EMPTY_TITLE = 'No messages yet';
+export const MSG_EMPTY_SUB = 'Start a conversation with a roommate match or NYC host.';
 export const MSG_BROWSE = 'Browse roommates';
 export const msgNoResults = (q: string) => `No results for “${q}”`;
 export const MSG_NO_RESULTS_SUB = 'Try a name, a listing or a word from a message.';
@@ -47,3 +47,6 @@ export const msgLeaveConversationBody = (name: string) => {
   const n = (name || '').trim() || 'They';
   return 'This conversation will be hidden for you, and you\'ll stop getting messages here. Nothing is deleted, and ' + n + ' can still see your past messages. To stop ' + n + ' from contacting you, block them instead.';
 };
+
+export const MSG_SEARCH_PLACEHOLDER = 'Search names, listings, or messages';
+export const MSG_BROWSE_LISTINGS = 'Browse listings';

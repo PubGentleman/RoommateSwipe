@@ -1,6 +1,9 @@
 import { ThreadContextLines, dayDividerLabel, sameDay } from '../../components/messages/ThreadContextLines';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
+import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
+import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
+import ChatFileMessage from '../../components/ChatFileMessage';
 import { useVerificationStatus as useThreadVerification } from '../../hooks/useVerificationStatuses';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
@@ -507,7 +510,7 @@ export default function WebChatScreen() {
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
           items={([
-            { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => { try { navigation.navigate('WebSharedMedia' as any, { matchId, groupId: chatGroupId || undefined }); } catch { /* no-op */ } } },
+            { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => { try { navigation.navigate('WebSharedMedia' as any, { matchId, groupId: chatGroupId || undefined, conversationName: name }); } catch { /* no-op */ } } },
             { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setSafetyOpen(true) },
             ...(conv?.participant?.id ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setSafetyOpen(true) }] : []),
             ...(chatGroupId && route?.params?.inquiryGroup && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
@@ -567,6 +570,65 @@ export default function WebChatScreen() {
             const lastOwnId = [...messages].reverse().find((x) => x.sender_id === user.id && !String(x.id).startsWith('temp-'))?.id;
             const receiptShown = showReceipts && m.sender_id === user.id && m.id === lastOwnId;
             const dayNode = showDay ? <DayDivider label={dayDividerLabel(m.created_at)} /> : null;
+            const sharedProfile = extractSharedProfileCard(m);
+            if (sharedProfile) {
+              return (
+                <View key={m.id}>
+                  {dayNode}
+                  <View style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                    <SharedProfileChatCard
+                      data={sharedProfile}
+                      onPress={(d) => {
+                        try {
+                          if (d.kind === 'group') navigation.navigate('WebGroupDetail' as any, { groupId: d.id });
+                          else navigation.navigate('WebRoommateDetail' as any, { userId: d.id });
+                        } catch { /* no-op */ }
+                      }}
+                    />
+                  </View>
+                </View>
+              );
+            }
+            if (m.message_type === 'visit_request') {
+              const vConfirmed = ['confirmed', 'accepted'].includes(String(m.metadata?.status || '').toLowerCase());
+              return (
+                <View key={m.id}>
+                  {dayNode}
+                  <View style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', marginBottom: 12, gap: 6 }}>
+                    <ChatTourRequestCard
+                      message={m}
+                      currentUserId={user.id}
+                      onConfirm={async (mid) => {
+                        try {
+                          await updateMessageMetadata(mid, { status: 'confirmed' });
+                          setMessages((curr) => curr.map((x) => (x.id === mid ? { ...x, metadata: { ...x.metadata, status: 'confirmed' } } : x)));
+                        } catch { /* ignore */ }
+                      }}
+                    />
+                    {vConfirmed ? <ChatVisitCalendarActions message={m} /> : null}
+                  </View>
+                </View>
+              );
+            }
+            if (m.message_type === 'file' || m.message_type === 'document') {
+              const fm = m.metadata || {};
+              return (
+                <View key={m.id}>
+                  {dayNode}
+                  <View style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                    <ChatFileMessage
+                      url={fm.url || fm.fileUrl || fm.file_url}
+                      path={fm.path}
+                      filename={fm.name || fm.fileName || fm.filename || 'Attachment'}
+                      mimeType={fm.mimeType || fm.mime_type || 'application/octet-stream'}
+                      sizeBytes={Number(fm.size || fm.fileSize || 0)}
+                      isMine={m.sender_id === user.id}
+                      timestamp={m.created_at}
+                    />
+                  </View>
+                </View>
+              );
+            }
             if (m.message_type === 'group_invite' && m.metadata?.inviteId && !chatGroupId) {
               return (
                 <View key={m.id}>
@@ -603,16 +665,16 @@ export default function WebChatScreen() {
                 ) : (
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, lastInRun ? (isMe ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }) : null]}>
                   {hasListingLink(m.content) ? (
-                    <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? '#FFFFFF' : M3.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                    <ListingLinkText segments={splitListingLinks(m.content)} color={M3.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                   ) : (
-                  <Text style={{ fontSize: 15, color: isMe ? '#FFFFFF' : M3.ink, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{chatLock.display(m.content, isMe)}</Text>
+                  <Text style={{ fontSize: 15, color: M3.ink, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{chatLock.display(m.content, isMe)}</Text>
                   )}
                 </View>
                 )}
                 {showTourCard ? <ChatTourCard inquiryId={aptMeta.inquiry_id} /> : null}
                 {showVisitCal ? <ChatVisitCalendarActions message={m} /> : null}
                 {receiptShown ? (
-                  <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} />
+                  <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(isMessageRead(m) ? (m.read_at || m.created_at) : m.created_at)} />
                 ) : lastInRun ? (
                   <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
                 ) : null}
@@ -693,7 +755,7 @@ export default function WebChatScreen() {
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: '#FFFFFF' },
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: '100%' as any },
-  bubbleMe: { backgroundColor: M3.ink },
+  bubbleMe: { backgroundColor: M3.tint, borderWidth: 1, borderColor: M3.outgoingBorder },
   bubbleThem: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M3.hairline, backgroundColor: '#FFFFFF' },
   input: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: M3.hairlineStrong, backgroundColor: M3.canvas, fontSize: 16, color: M3.ink, fontFamily: 'Inter, system-ui, sans-serif' as any, ...(({ outlineStyle: 'none' } as any)) },

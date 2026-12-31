@@ -1,10 +1,12 @@
+/**
+ * File attachment card inside a chat thread (Batch 4 Spec — R22 / 03-thread-390.png).
+ */
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, Linking } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Linking, Platform } from 'react-native';
 import { Feather } from './VectorIcons';
 import { createErrorHandler } from '../utils/errorLogger';
 import { pathOfRef, resolveMediaUrls } from '../services/signedMediaService';
 
-import { palette } from '../constants/tokens';
 interface ChatFileMessageProps {
   url?: string;
   /** Storage path in the private chat-attachments bucket; the link is signed when the file is opened (so it never expires on screen). */
@@ -17,42 +19,63 @@ interface ChatFileMessageProps {
 }
 
 function formatFileSize(bytes: number): string {
+  if (!bytes || !Number.isFinite(bytes)) return '0 B';
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function shortTypeLabel(mimeType: string, filename: string): string {
+  const m = (mimeType || '').toLowerCase();
+  if (m.includes('pdf') || filename.toLowerCase().endsWith('.pdf')) return 'PDF';
+  if (m.includes('word') || m.includes('document')) return 'DOC';
+  if (m.includes('image')) return 'IMG';
+  const ext = filename.split('.').pop();
+  return ext && ext.length <= 5 ? ext.toUpperCase() : 'FILE';
+}
+
 function getFileIcon(mimeType: string): string {
-  if (mimeType.includes('pdf')) return 'file-text';
-  if (mimeType.includes('word') || mimeType.includes('document')) return 'file-text';
-  if (mimeType.includes('image')) return 'image';
+  if ((mimeType || '').includes('pdf')) return 'file-text';
+  if ((mimeType || '').includes('word') || (mimeType || '').includes('document')) return 'file-text';
+  if ((mimeType || '').includes('image')) return 'image';
   return 'file';
 }
 
 const ChatFileMessage: React.FC<ChatFileMessageProps> = ({
-  url, path, filename, mimeType, sizeBytes, isMine, timestamp,
+  url, path, filename, mimeType, sizeBytes, isMine,
 }) => {
   const handleOpen = async () => {
-    const [target] = pathOfRef('chat-attachments', { path, url }) ? await resolveMediaUrls('chat-attachments', [{ path, url }]) : [url || ''];
+    const [target] = pathOfRef('chat-attachments', { path, url })
+      ? await resolveMediaUrls('chat-attachments', [{ path, url }])
+      : [url || ''];
     if (!target) return;
-    Linking.openURL(target).catch(createErrorHandler('ChatFileMessage', 'openURL'));
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(target, '_blank', 'noopener,noreferrer');
+    } else {
+      Linking.openURL(target).catch(createErrorHandler('ChatFileMessage', 'openURL'));
+    }
   };
 
   return (
-    <Pressable onPress={handleOpen}>
-      <View style={[styles.container, isMine ? styles.mine : styles.theirs]}>
-        <View style={styles.iconBox}>
-          <Feather name={getFileIcon(mimeType) as any} size={20} color={palette.coral} />
-        </View>
-        <View style={styles.info}>
-          <Text style={styles.filename} numberOfLines={1}>{filename}</Text>
-          <Text style={styles.meta}>
-            {formatFileSize(sizeBytes)} · Tap to open
-          </Text>
-        </View>
-        <Feather name="download" size={16} color="rgba(255,255,255,0.3)" />
+    <View style={[styles.container, isMine ? styles.mine : styles.theirs]} testID="chat-file-card">
+      <View style={styles.iconBox}>
+        <Feather name={getFileIcon(mimeType) as any} size={20} color="#111111" />
       </View>
-    </Pressable>
+      <View style={styles.info}>
+        <Text style={styles.filename} numberOfLines={1}>{filename}</Text>
+        <Text style={styles.meta}>
+          {formatFileSize(sizeBytes)} · {shortTypeLabel(mimeType, filename)}
+        </Text>
+      </View>
+      <Pressable
+        onPress={handleOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${filename}`}
+        style={styles.openBtn}
+      >
+        <Text style={styles.openText}>Open</Text>
+      </Pressable>
+    </View>
   );
 };
 
@@ -60,22 +83,60 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
-    padding: 12,
     gap: 10,
-    maxWidth: 280,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(17,17,17,0.08)',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minWidth: 220,
+    maxWidth: 320,
   },
-  mine: { alignSelf: 'flex-end' },
-  theirs: { alignSelf: 'flex-start' },
+  mine: {
+    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(17,17,17,0.08)',
+  },
+  theirs: {
+    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(17,17,17,0.08)',
+  },
   iconBox: {
-    width: 40, height: 40, borderRadius: 10,
-    backgroundColor: 'rgba(255,107,91,0.1)',
-    alignItems: 'center', justifyContent: 'center',
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#F2F3F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
-  info: { flex: 1, gap: 2 },
-  filename: { fontSize: 13, fontWeight: '600', color: '#fff' },
-  meta: { fontSize: 11, color: 'rgba(255,255,255,0.4)' },
+  info: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  filename: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#111111',
+  },
+  meta: {
+    fontSize: 14,
+    color: '#4A4F55',
+  },
+  openBtn: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+  },
+  openText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#C62F28',
+  },
 });
 
 export default ChatFileMessage;

@@ -14,6 +14,7 @@ import { Alert, AppState, AppStateStatus, Linking, Platform } from 'react-native
 import { parseNativeRecoveryLink, resolveNativeRecoveryLink, exchangePkceCodeWithoutSaving, requestNativePasswordReset, revokeUnusedRecoverySession } from '../utils/nativePasswordRecovery';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
+import { reportUser as moderationReportUser } from '../services/moderationService';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
 import { User, Notification, TeamMember } from '../types/models';
 import { supabase, isSupabaseConfigured, consumeInitialPasswordRecovery } from '../lib/supabase';
@@ -2003,7 +2004,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.licenseDocumentUrl !== undefined) supabaseFields.license_document_url = updates.licenseDocumentUrl;
         if (updates.agencyName !== undefined) supabaseFields.agency_name = updates.agencyName;
         if (updates.companyName !== undefined) supabaseFields.company_name = updates.companyName;
-        // brokerage_license, licensing_state and units_managed do not exist in production; keep these only in local user data.
+        if (updates.brokerageLicense !== undefined) supabaseFields.brokerage_license = updates.brokerageLicense;
+        if (updates.licensingState !== undefined) supabaseFields.licensing_state = updates.licensingState;
+        if (updates.unitsManaged !== undefined) supabaseFields.units_managed = updates.unitsManaged;
 
         // Role, host type, its 24h lock and the license 'pending' status are server-controlled: they go through
         // set_my_host_setup. Verification flags (license_verified, identity_verified, verification, ...) are
@@ -2682,11 +2685,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const reportUserAction = async (reportedUserId: string, reason: string) => {
-    if (!user) return;
-    await StorageService.reportUser(user.id, reportedUserId, reason);
+    if (!user) throw new Error('Sign in to report.');
+    // Reports must reach public.reports so they show in the admin Moderation queue. This used to write only to
+    // on-device storage, so native roommate and chat reports never reached moderators.
+    await moderationReportUser(user.id, reportedUserId, reason);
+    // The server has saved the report. A local cache failure must not turn this into a failed report.
+    await StorageService.reportUser(user.id, reportedUserId, reason).catch(() => {});
     const updatedReportedUsers = [...(user.reportedUsers || []), { userId: reportedUserId, reason, reportedAt: new Date().toISOString() }];
     const updatedUser: User = { ...user, reportedUsers: updatedReportedUsers };
-    await StorageService.setCurrentUser(updatedUser);
+    await StorageService.setCurrentUser(updatedUser).catch(() => {});
     setUser(updatedUser);
   };
 

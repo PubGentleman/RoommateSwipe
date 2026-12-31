@@ -19,6 +19,7 @@ export async function reportUser(userId: string, reportedId: string, reason: str
     .single();
 
   if (error) throw error;
+  if (!data?.id) throw new Error('Report was not confirmed by the server.');
   await runAutoModeration(reportedId, 'user', reason);
   return data;
 }
@@ -40,6 +41,7 @@ export async function reportListing(userId: string, listingId: string, reason: s
     .single();
 
   if (error) throw error;
+  if (!data?.id) throw new Error('Report was not confirmed by the server.');
   await runAutoModeration(listingId, 'listing', reason);
   return data;
 }
@@ -61,6 +63,7 @@ export async function reportGroup(userId: string, groupId: string, reason: strin
     .single();
 
   if (error) throw error;
+  if (!data?.id) throw new Error('Report was not confirmed by the server.');
   return data;
 }
 
@@ -107,6 +110,7 @@ export async function submitDetailedReport(params: {
     .single();
 
   if (error) return { success: false, error: error.message };
+  if (!data?.id) return { success: false, error: 'Report was not confirmed by the server.' };
 
   await runAutoModeration(params.reportedId, params.reportedType, params.reason);
   return { success: true, reportId: data.id };
