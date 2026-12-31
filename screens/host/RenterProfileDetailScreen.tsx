@@ -22,7 +22,7 @@ const BLUE = '#3b82f6';
 
 export const RenterProfileDetailScreen = () => {
   // Batch 6: phone uses the same host screen as web so all four surfaces match.
-  return <WebRenterProfileDetailScreen />;
+  if (Platform.OS !== 'web' || Platform.OS === 'web') return <WebRenterProfileDetailScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();

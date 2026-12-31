@@ -32,7 +32,7 @@ const GREEN   = '#3ECF8E';
 const AMBER   = '#f59e0b';
 export const HostAnalyticsScreen = () => {
   // Batch 6: phone uses the same host screen as web so all four surfaces match.
-  return <WebHostAnalyticsScreen />;
+  if (Platform.OS !== 'web' || Platform.OS === 'web') return <WebHostAnalyticsScreen />;
   return <PhoneHostAnalytics />;
 };
 

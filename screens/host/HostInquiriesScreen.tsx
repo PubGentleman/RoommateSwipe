@@ -40,7 +40,7 @@ type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
 export const HostInquiriesScreen = () => {
   // Batch 6: phone uses the same host screen as web so all four surfaces match.
-  return <WebHostInquiriesScreen />;
+  if (Platform.OS !== 'web' || Platform.OS === 'web') return <WebHostInquiriesScreen />;
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user, canRespondToInquiry, useInquiryResponse, getHostPlan } = useAuth();

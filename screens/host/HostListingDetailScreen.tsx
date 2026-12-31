@@ -39,7 +39,7 @@ type RouteParams = {
 
 export function HostListingDetailScreen() {
   // Batch 6: phone uses the same host screen as web so all four surfaces match.
-  return <WebHostListingDetailScreen />;
+  if (Platform.OS !== 'web' || Platform.OS === 'web') return <WebHostListingDetailScreen />;
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
