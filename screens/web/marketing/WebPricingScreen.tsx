@@ -119,7 +119,7 @@ function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: 
             <PlanCard
               key={d.id}
               title={d.label}
-              sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Free core access' : 'Free during beta · Coming soon'}
+              sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Free core access' : 'Coming soon'}
               price={d.contractOnly ? 'Contact us' : amount}
               period={!d.contractOnly && suffix ? '/' + suffix : undefined}
               accent={M.ink}
