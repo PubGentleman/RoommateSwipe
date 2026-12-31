@@ -1534,6 +1534,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                       <Text style={st.shortlistRowButtonText}>{superStateFor(profileCard) === 'sent' ? 'Super sent' : 'Super message'}</Text>
                     </Pressable>
                   ) : null}
+                  {!isDesktop && height < 667 ? <Text style={deckPanelStyles.text} testID="deck-profile-privacy">Likes stay private until they're mutual.</Text> : null}
                   {deckNotice ? <DeckToastMessage message={deckNotice} testID="host-profile-notice" /> : null}
                 </ScrollView>
               </>
