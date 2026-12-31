@@ -220,7 +220,7 @@ export function DeckProfilePanel({ visible, title, onClose, bookmark, menuItems,
   testID: string;
   reducedMotion?: boolean;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const desktop = Platform.OS === 'web' && width >= 1024;
   return (
@@ -231,7 +231,10 @@ export function DeckProfilePanel({ visible, title, onClose, bookmark, menuItems,
           ? { width: 480, maxWidth: '100%', borderRadius: 0 }
           : { paddingTop: 12 + insets.top, paddingBottom: 12 + insets.bottom }]}>
           <DeckProfileHeader key={title} title={title} bookmark={bookmark} menuItems={menuItems} onClose={onClose} menuTestID={testID + '-more'} />
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>{children}</ScrollView>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>
+            {children}
+            {!desktop && height < 667 ? <Text style={s.text} testID="deck-profile-privacy">Likes stay private until they're mutual.</Text> : null}
+          </ScrollView>
           {footer ? (
             <DeckFitDisabled><DeckToastProfileContext.Provider value={true}>
             <View style={s.footer} testID={testID + '-footer'}>

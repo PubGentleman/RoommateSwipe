@@ -266,7 +266,6 @@ export default function WebGroupSwipeScreen() {
               onCloseExternalDetail={() => setSavedDetail(null)}
               externalActions={savedDetail ? { liked: liked.has(savedDetail.id), onLike: () => void swipe('like', savedDetail) } : null}
             />
-            {current ? <Text style={s.count}>{deck.length} group{deck.length === 1 ? '' : 's'} left</Text> : null}
           </View>
         ) : null}
         </View>

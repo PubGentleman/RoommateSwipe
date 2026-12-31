@@ -152,9 +152,23 @@ export function DeckScrollView({ deckRole = 'renter', fitEnabled = true, content
 }
 
 type Part = 'photo' | 'actions' | 'helper';
+export function deckMinimumPhotoHeight(viewportHeight: number, photoWidth: number): number {
+  if (viewportHeight >= 800) return Math.ceil(photoWidth - 0.01);
+  if (viewportHeight >= 667) return Math.ceil(photoWidth * 3 / 4 - 0.01);
+  return 200;
+}
+
+export function deckMinimumPhotoHeight(viewportHeight: number, photoWidth: number): number {
+  if (viewportHeight >= 800) return Math.ceil(photoWidth - 0.01);
+  if (viewportHeight >= 667) return Math.ceil(photoWidth * 3 / 4 - 0.01);
+  return 200;
+}
+
 type FitContext = {
   photoHeight: number | undefined;
   compact: number;
+  viewportHeight: number;
+  viewportHeight: number;
   register: (part: Part, node: any) => void;
   schedule: () => void;
 };
@@ -199,9 +213,11 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
   const root = useRef<any>(null);
   const parts = useRef<Record<Part, any>>({ photo: null, actions: null, helper: null });
   const [photoHeight, setPhotoHeight] = useState<number | undefined>(undefined);
-  const [compact, setCompact] = useState(0);
-  const state = useRef({ enabled, metrics, scroll, photoHeight, compact });
-  state.current = { enabled, metrics, scroll, photoHeight, compact };
+  const baseCompact = !enabled ? 0 : height >= 800 ? 0 : 2;
+  const [compactState, setCompact] = useState(baseCompact);
+  const compact = !enabled ? 0 : Math.max(baseCompact, compactState);
+  const state = useRef({ enabled, metrics, scroll, photoHeight, compact, height });
+  state.current = { enabled, metrics, scroll, photoHeight, compact, height };
   const timer = useRef<any>(null);
   const alive = useRef(true);
 
@@ -223,15 +239,16 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
     const bottom = Math.max(end.bottom, actions?.bottom ?? end.bottom) + offset;
     const max = photo.width * 5 / 4;
     const available = Math.floor(s.metrics.top - 16 - bottom + photo.height);
-    if (available < Math.min(max, 112) && s.compact < 3) {
-      // Move into a more compact layout before making the photo too small.
+    const minimum = deckMinimumPhotoHeight(s.height, photo.width);
+    if (available < minimum && s.compact < 4) {
+      // Tighten spacing and remove optional text before making the photo smaller than its minimum.
       setCompact(s.compact + 1);
       return;
     }
-    const next = available < max - 0.5 ? Math.max(40, available) : undefined;
+    const next = available < max - 0.5 || s.compact >= 1 ? Math.max(minimum, Math.min(available, Math.floor(max))) : undefined;
     setPhotoHeight((prev) => {
       if (prev === undefined && next === undefined) return prev;
-      if (prev !== undefined && next !== undefined && Math.abs(prev - next) < 1) return prev;
+      if (prev !== undefined && next !== undefined && Math.abs(prev - next) < 1 && prev >= minimum) return prev;
       return next;
     });
   }, []);
@@ -285,22 +302,27 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
     };
   }, [schedule]);
 
+  const lastPhoto = useRef<any>(null);
   const register = useCallback((part: Part, node: any) => {
     if (parts.current[part] !== node) {
       parts.current[part] = node;
+      if (part === 'photo' && node) {
+        if (lastPhoto.current && lastPhoto.current !== node) setCompact(0);
+        lastPhoto.current = node;
+      }
       schedule();
     }
   }, [schedule]);
 
-  const value = useMemo(() => enabled ? { photoHeight, compact, register, schedule } : null,
-    [enabled, photoHeight, compact, register, schedule]);
+  const value = useMemo(() => enabled ? { photoHeight, compact, viewportHeight: height, register, schedule } : null,
+    [enabled, photoHeight, compact, height, register, schedule]);
 
   return (
     <DeckFitContext.Provider value={value}>
       <View {...props} ref={root} collapsable={false} style={style}
         onLayout={(e) => { props.onLayout?.(e); schedule(); }}
         {...(Platform.OS === 'web' ? ({ dataSet: { deckFit: 'true' } } as any) : {})}>
-        <DeckCompactContext.Provider value={!!value && value.compact >= 2}>{children}</DeckCompactContext.Provider>
+        <DeckCompactContext.Provider value={!!value}>{children}</DeckCompactContext.Provider>
       </View>
     </DeckFitContext.Provider>
   );

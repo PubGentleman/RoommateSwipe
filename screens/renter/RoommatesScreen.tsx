@@ -309,7 +309,7 @@ const RoommatesScreenInner = () => {
   const [nativeLikedIds, setNativeLikedIds] = useState<Set<string>>(new Set());
   const [nativeBlockedIds, setNativeBlockedIds] = useState<Set<string>>(new Set());
   const [deckLoopNote, setDeckLoopNote] = useState(false);
-  const { width: pdWidth } = useWindowDimensions();
+  const { width: pdWidth, height: pdHeight } = useWindowDimensions();
   const [matchedProfileData, setMatchedProfileData] = useState<{ profile: RoommateProfile; compatibility: number } | null>(null);
   const [gateModal, setGateModal] = useState<{ visible: boolean; feature: string; requiredTier: ProfileTier } | null>(null);
   // Keep the gate Modal mounted until it has dismissed, so iOS cannot leave a stuck invisible layer over the tab bar.
@@ -3090,6 +3090,7 @@ const RoommatesScreenInner = () => {
                     </View>
                   ) : null}
 
+                  {pdHeight < 667 ? <Text style={nativeProfileStyles.text} testID="deck-profile-privacy">Likes stay private until they're mutual.</Text> : null}
                   {user ? (
                     <View style={nativeProfileStyles.section}>
                       <Pressable accessibilityRole="button" testID="native-roommate-detail-body-message" style={nativeProfileStyles.button} onPress={() => { void detailMessage(); }}>
