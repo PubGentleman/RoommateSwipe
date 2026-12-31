@@ -1,3 +1,4 @@
+import { StandaloneRenterProfileActions } from '../../components/host/StandaloneRenterProfileActions';
 import React, { useCallback, useEffect, useState } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, ActivityIndicator, Pressable, StyleSheet, Modal, Platform, Share, useWindowDimensions } from 'react-native';
@@ -175,7 +176,7 @@ export default function WebRenterProfileDetailScreen() {
             <Feather name="more-horizontal" size={22} color={B6.ink} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        <ScrollView style={Platform.OS === 'web' ? undefined : { flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
           <View style={[rp.photo, { aspectRatio: desktop ? 1 : 4 / 5 }]}>
             <HostProfileMatch listingId={routeListingId ?? null} renterId={userId ?? null} />
             {photo ? (
@@ -211,6 +212,18 @@ export default function WebRenterProfileDetailScreen() {
             ) : null}
           </View>
         </ScrollView>
+        {me?.id && userId && me.id !== userId ? (
+          <StandaloneRenterProfileActions
+            key={me.id + ':' + userId + ':' + (routeListingId || '')}
+            hostId={me.id}
+            renterId={userId}
+            listingId={routeListingId}
+            name={name}
+            firstName={name.split(' ')[0]}
+            avatar={typeof photo === 'string' ? photo : null}
+            budgetMax={profile?.budget_max ? Number(profile.budget_max) : null}
+          />
+        ) : null}
       </View>
     );
     return (
