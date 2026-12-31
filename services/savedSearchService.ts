@@ -119,7 +119,7 @@ export async function checkForNewMatches(
 ): Promise<{ newCount: number; newListingIds: string[] }> {
   let query = filterVisibleListings(supabase
     .from('listings')
-    .select('id, created_at, host_id, amenities, is_active, is_rented, is_paused, auto_hidden, is_archived, hidden_by_account_deletion'));
+    .select('id, created_at, is_active, is_rented, is_paused, auto_hidden, is_archived, hidden_by_account_deletion'));
 
   if (filters.city) query = query.eq('city', filters.city);
   if (filters.minPrice) query = query.gte('rent', filters.minPrice);
@@ -138,30 +138,9 @@ export async function checkForNewMatches(
   const { data: allMatches, error: matchError } = await query;
   if (matchError) throw matchError;
 
-  let visibleMatches: any[] = (allMatches || []).filter(isVisibleListing);
-  // listings has neither no_fee nor is_verified in production.
-  if (filters.noFee) {
-    visibleMatches = visibleMatches.filter((l: any) => Array.isArray(l.amenities)
-      && l.amenities.some((a: any) => ['no fee','no broker fee'].includes(String(a).toLowerCase().replace(/[_-]+/g,' ').trim())));
-  }
-  if (filters.verifiedOnly && visibleMatches.length > 0) {
-    const hostIds = Array.from(new Set(visibleMatches.map((l: any) => l.host_id).filter(Boolean)));
-    const verified = new Set<string>();
-    for (let i = 0; i < hostIds.length; i += 100) {
-      const { data: hosts, error: hostError } = await supabase
-        .from('users')
-        .select('id, license_verified, host_is_verified_agent, identity_verified, selfie_verified')
-        .in('id', hostIds.slice(i, i + 100));
-      if (hostError) {
-        console.warn('Could not verify saved-search hosts:', hostError.message);
-        continue;
-      }
-      for (const h of (hosts || []) as any[]) {
-        if (h.license_verified === true || h.host_is_verified_agent === true || h.identity_verified === true || h.selfie_verified === true) verified.add(h.id);
-      }
-    }
-    visibleMatches = visibleMatches.filter((l: any) => verified.has(l.host_id));
-  }
+  // Legacy noFee (removed Dec 29, 2026) and verifiedOnly are ignored.
+  // Do not read host verification columns from users on the client.
+  const visibleMatches: any[] = (allMatches || []).filter(isVisibleListing);
   const allMatchIds = visibleMatches.map((l: any) => l.id);
 
   const { data: seenData, error: seenError } = await supabase
