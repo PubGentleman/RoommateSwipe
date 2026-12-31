@@ -1,3 +1,5 @@
+import { SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
+import { SuperStarIcon } from '../../components/superMessage/SuperStarIcon';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 'use no memo';
 import { fetchVerificationStatuses } from '../../services/verificationBadgeService';
@@ -57,7 +59,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { mapListingToProperty } from '../../services/listingService';
 import { applyBoostRotation, placeBoostedFairly } from '../../utils/boostRotation';
-import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { fetchLiveProfileBoostUserIds, fetchLiveProfileBoostExpiries, boostMsLeft } from '../../services/profileBoostService';
 import { recordProfileCardView } from '../../services/profileBoostGrantsService';
 import { NEIGHBORHOOD_TRAINS } from '../../constants/transitData';
 import { trackImpression } from '../../services/boostImpressionService';
@@ -681,7 +683,8 @@ const RoommatesScreenInner = () => {
 
       const userMap = profileUsers.size > 0 ? profileUsers : new Map(allUsers.map((u: any) => [u.id, u]));
       // CTO-66: live profile boosts from the server (is_active AND expires_at > now()).
-      const liveProfileBoostIds = usedSupabase ? await fetchLiveProfileBoostUserIds().catch(() => new Set<string>()) : new Set<string>();
+      const liveProfileBoostEnds = usedSupabase ? await fetchLiveProfileBoostExpiries().catch(() => new Map<string, string>()) : new Map<string, string>();
+      const liveProfileBoostIds = new Set<string>(liveProfileBoostEnds.keys());
 
       const byCompatibility = (a: typeof filteredProfiles[0], b: typeof filteredProfiles[0]) =>
         (b.compatibility || 0) - (a.compatibility || 0);
@@ -722,7 +725,7 @@ const RoommatesScreenInner = () => {
       sortedProfiles.forEach(p => validateProfileDataConsistency(p));
       // CTO-66: boost placement runs AFTER the filters and the Pi ordering, capped at ~1 in 3 slots.
       const placedProfiles = placeBoostedFairly(sortedProfiles, isBoostedProfile, user?.id ?? '')
-        .map((p: any) => ({ ...p, profileBoostLive: isBoostedProfile(p) }));
+        .map((p: any) => ({ ...p, profileBoostLive: isBoostedProfile(p), profileBoostEndsAt: liveProfileBoostEnds.get(String(p.id)) ?? p.profileBoostEndsAt ?? null }));
       // CTO-230: when the unseen deck was empty, getSwipeDeck looped back to people passed on earlier.
       // Show that restart in a random order; a refetch during the same restart keeps the stored order.
       const loadedMeta = usedSupabase ? getLastDeckMeta() : null;
@@ -1454,7 +1457,7 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="zap" size={28} color="#FFD700" />
+                      <Feather name="trending-up" size={28} color="#FFD700" />
                     </View>
                     <Text style={styles.boostSheetTitle}>Boost Already Active</Text>
                     <Text style={styles.boostSheetDesc}>{boostTimeLabel}</Text>
@@ -1475,9 +1478,9 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="zap" size={28} color={palette.coral} />
+                      <Feather name="trending-up" size={28} color={palette.coral} />
                     </View>
-                    <Text style={styles.boostSheetTitle}>Boost Your Profile</Text>
+                    <Text style={styles.boostSheetTitle}>Boost your profile</Text>
                     <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks</Text>
                   </View>
                   <View style={{ marginBottom: 16 }}>
@@ -1528,9 +1531,9 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="zap" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
+                      <Feather name="trending-up" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
                     </View>
-                    <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Elite' : 'Free Boost Used'}</Text>
+                    <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost your profile — Free with Elite' : 'Free Boost Used'}</Text>
                     <Text style={styles.boostSheetDesc}>
                       {hasFree
                         ? `Your profile appears near the top of swipe decks for ${duration} hours`
@@ -1598,9 +1601,9 @@ const RoommatesScreenInner = () => {
               <>
                 <View style={styles.boostSheetHeader}>
                   <View style={[styles.boostSheetIconWrap, { backgroundColor: 'rgba(255,215,0,0.15)' }]}>
-                    <Feather name="zap" size={28} color="#FFD700" />
+                    <Feather name="trending-up" size={28} color="#FFD700" />
                   </View>
-                  <Text style={styles.boostSheetTitle}>Boost Your Profile — Unlimited with Elite</Text>
+                  <Text style={styles.boostSheetTitle}>Boost your profile — Unlimited with Elite</Text>
                   <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks for {duration} hours</Text>
                 </View>
                 <Pressable
@@ -1735,16 +1738,16 @@ const RoommatesScreenInner = () => {
           rightActions={
             <>
               <HeaderIconButton
-                icon="zap"
+                icon="trending-up"
                 onPress={() => {
                   if (user?.boostData?.isBoosted && user?.boostData?.boostExpiresAt && !isBoostExpired(String(user.boostData.boostExpiresAt))) {
                     setBoostTimeLabel(getBoostTimeRemaining(user.boostData.boostExpiresAt));
                   }
                   setShowBoostModal(true);
                 }}
-                color={isProfileBoosted ? '#FFD700' : undefined}
+                color={isProfileBoosted ? '#111111' : undefined}
                 active={isProfileBoosted}
-                activeColor="#FFD700"
+                activeColor="#111111"
               />
               <HeaderIconButton
                 icon="bell"
@@ -1975,16 +1978,16 @@ const RoommatesScreenInner = () => {
         rightActions={
           <>
             <HeaderIconButton
-              icon="zap"
+              icon="trending-up"
               onPress={() => {
                 if (user?.boostData?.isBoosted && user?.boostData?.boostExpiresAt && !isBoostExpired(String(user.boostData.boostExpiresAt))) {
                   setBoostTimeLabel(getBoostTimeRemaining(user.boostData.boostExpiresAt));
                 }
                 setShowBoostModal(true);
               }}
-              color={isProfileBoosted ? '#FFD700' : undefined}
+              color={isProfileBoosted ? '#111111' : undefined}
               active={isProfileBoosted}
-              activeColor="#FFD700"
+              activeColor="#111111"
             />
             <HeaderIconButton
               icon="bell"
@@ -2272,7 +2275,7 @@ const RoommatesScreenInner = () => {
 
             {isBoosted ? (
               <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 10 }} pointerEvents="none">
-                <BoostedBadge />
+                <BoostedBadge msLeft={boostMsLeft((currentProfile as any)?.profileBoostEndsAt ?? (isBoostActive ? String(currentProfileUser?.boostData?.boostExpiresAt) : null))} />
               </View>
             ) : null}
 
@@ -2463,7 +2466,7 @@ const RoommatesScreenInner = () => {
                     </Text>
                     {suggestedListingForPair.isBoosted ? (
                       <View style={styles.pairListingPromoted} accessibilityLabel="Boosted listing">
-                        <Feather name="zap" size={8} color="#60a5fa" />
+                        <Feather name="trending-up" size={8} color="#60a5fa" />
                         <Text style={styles.pairListingPromotedText}>Boosted</Text>
                       </View>
                     ) : null}
@@ -2521,7 +2524,7 @@ const RoommatesScreenInner = () => {
         )}
       </View>
 
-      {/* Single 4-button swipe action bar on iOS + Android (Dec 28 2026, Errol): Undo · Pass · Super Like · Connect */}
+      {/* Single 4-button swipe action bar on iOS + Android (Dec 28 2026, Errol): Undo · Pass · Super · Connect */}
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 22, paddingVertical: 10 }} testID="native-roommate-actions" ref={roommatesTour.setRef('matchInsights')} collapsable={false}>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Pressable onPress={handleUndo} disabled={!lastSwipedProfile} accessibilityRole="button" accessibilityLabel="Undo last swipe" accessibilityState={{ disabled: !lastSwipedProfile }} testID="native-roommate-undo" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8', alignItems: 'center', justifyContent: 'center', opacity: lastSwipedProfile ? 1 : 0.45 }}>
@@ -2536,15 +2539,15 @@ const RoommatesScreenInner = () => {
           <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Pass</Text>
         </View>
         <Animated.View style={[{ alignItems: 'center', gap: 6 }, superInterestBtnStyle]} ref={roommatesTour.setRef('superLike')} collapsable={false}>
-          <Pressable onPress={handleSuperInterest} accessibilityRole="button" accessibilityLabel="Super Like" testID="native-roommate-superlike" style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', alignItems: 'center', justifyContent: 'center', opacity: getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? 0.4 : 1 }}>
-            <Feather name="star" size={24} color="#111111" />
+          <Pressable onPress={handleSuperInterest} accessibilityRole="button" accessibilityLabel="Super" testID="native-roommate-superlike" style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', opacity: getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? 0.4 : 1 }}>
+            <SuperStarIcon size={26} />
             {getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? (
               <View style={styles.superInterestLockBadge}>
                 <Feather name="lock" size={10} color="#fff" />
               </View>
             ) : null}
           </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: '#8A5A00' }}>Super Like</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Super</Text>
         </Animated.View>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Pressable onPress={() => handleSwipeAction('like')} accessibilityRole="button" accessibilityLabel="Connect" testID="native-roommate-connect" style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}>
@@ -2553,6 +2556,7 @@ const RoommatesScreenInner = () => {
           <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Connect</Text>
         </View>
       </View>
+      <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', textAlign: 'center', paddingHorizontal: 16, paddingBottom: 6 }}>{SUPER_EXPLAINER}</Text>
 
       <MatchCelebrationModal
         visible={showMatch}

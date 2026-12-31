@@ -1,3 +1,5 @@
+import { BOOST_EXPLAINER_LISTING } from '../../constants/boostVsSuperCopy';
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import React, { useState, useEffect } from 'react';
 import WebListingBoostScreen from '../web/WebListingBoostScreen';
 import { View, StyleSheet, Pressable, Text, ScrollView, Platform } from 'react-native';
@@ -126,7 +128,7 @@ export const ListingBoostScreen = () => {
   if (!canBuy) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.background }}>
-        <AppHeader title="Boost Listing" mode="back" role="host" />
+        <AppHeader title="Boost this listing" mode="back" role="host" />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
           <Feather name="info" size={40} color={AMBER_PI} />
           <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 16, textAlign: 'center' }}>Boosts are for host accounts</Text>
@@ -264,9 +266,10 @@ export const ListingBoostScreen = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <AppHeader title="Boost Listing" mode="back" role="host" />
+      <AppHeader title="Boost this listing" mode="back" role="host" />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text testID="listing-boost-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginBottom: 12 }}>{BOOST_EXPLAINER_LISTING}</Text>
         <View style={styles.listingInfo}>
           <View style={styles.listingIcon}>
             <Feather name="home" size={20} color={ACCENT} />
@@ -282,7 +285,7 @@ export const ListingBoostScreen = () => {
         {isBoosted && listing.listingBoost ? (
           <View style={styles.activeBoostCard}>
             <LinearGradient colors={[AMBER_PI, palette.amber]} style={styles.activeBoostGradient}>
-              <Feather name="zap" size={24} color={theme.text} />
+              <BoostedBadge msLeft={new Date(listing.listingBoost.expiresAt).getTime() - Date.now()} />
               <Text style={styles.activeBoostTitle}>
                 {listing.listingBoost.includesFeaturedBadge ? 'Featured Boost Active' : 'Boost Active'}
               </Text>
@@ -291,7 +294,6 @@ export const ListingBoostScreen = () => {
               </Text>
               {listing.listingBoost.includesFeaturedBadge ? (
                 <View style={styles.activeBoostBadgeRow}>
-                  <Feather name="star" size={12} color={GOLD} />
                   <Text style={styles.activeBoostBadgeText}>Featured badge is showing on your listing</Text>
                 </View>
               ) : null}
@@ -356,7 +358,7 @@ export const ListingBoostScreen = () => {
             <LinearGradient colors={['rgba(255,176,0,0.12)', 'rgba(255,176,0,0.04)']} style={styles.payPerBoostGradient}>
               <View style={styles.payPerBoostContent}>
                 <View style={styles.payPerBoostIcon}>
-                  <Feather name="zap" size={16} color={AMBER_PI} />
+                  <Feather name="trending-up" size={16} color={AMBER_PI} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.payPerBoostTitle}>Pay-Per-Boost</Text>
@@ -400,7 +402,6 @@ export const ListingBoostScreen = () => {
                 >
                   {option.highlight ? (
                     <View style={styles.bestValueBadge}>
-                      <Feather name="star" size={9} color={AMBER_PI} />
                       <Text style={styles.bestValueText}>Best Value</Text>
                     </View>
                   ) : null}
@@ -436,12 +437,11 @@ export const ListingBoostScreen = () => {
                     </View>
                     {option.includesFeaturedBadge ? (
                       <View style={styles.perkRow}>
-                        <Feather name="star" size={12} color={GOLD} />
                         <Text style={[styles.perkText, { color: GOLD }]}>Featured badge on listing card</Text>
                       </View>
                     ) : (
                       <View style={styles.perkRow}>
-                        <Feather name="zap" size={12} color={BLUE} />
+                        <Feather name="trending-up" size={12} color={BLUE} />
                         <Text style={[styles.perkText, { color: BLUE }]}>Blue BOOSTED badge on listing</Text>
                       </View>
                     )}
@@ -468,7 +468,7 @@ export const ListingBoostScreen = () => {
                         <View style={styles.previewItems}>
                           <View style={styles.previewItem}>
                             <View style={[styles.previewBadge, { backgroundColor: '#3b82f6' }]}>
-                              <Feather name="zap" size={8} color={theme.text} />
+                              <Feather name="trending-up" size={8} color={theme.text} />
                               <Text style={[styles.previewBadgeText, { color: theme.text }]}>BOOSTED</Text>
                             </View>
                             <Text style={styles.previewItemLabel}>Blue badge on card</Text>
@@ -482,13 +482,12 @@ export const ListingBoostScreen = () => {
                         <View style={styles.previewItems}>
                           <View style={styles.previewItem}>
                             <View style={[styles.previewBadge, { backgroundColor: '#f5c518' }]}>
-                              <Feather name="star" size={8} color="#1a1200" />
                               <Text style={[styles.previewBadgeText, { color: '#1a1200' }]}>FEATURED</Text>
                             </View>
                             <Text style={styles.previewItemLabel}>Gold badge on card</Text>
                           </View>
                           <View style={styles.previewItem}>
-                            <Feather name="zap" size={12} color={BLUE} />
+                            <Feather name="trending-up" size={12} color={BLUE} />
                             <Text style={styles.previewItemLabel}>Boosted Listings carousel</Text>
                           </View>
                         </View>
@@ -496,13 +495,12 @@ export const ListingBoostScreen = () => {
                         <View style={styles.previewItems}>
                           <View style={styles.previewItem}>
                             <View style={[styles.previewBadge, { backgroundColor: '#f5c518' }]}>
-                              <Feather name="star" size={8} color="#1a1200" />
                               <Text style={[styles.previewBadgeText, { color: '#1a1200' }]}>FEATURED</Text>
                             </View>
                             <Text style={styles.previewItemLabel}>Gold badge on card</Text>
                           </View>
                           <View style={styles.previewItem}>
-                            <Feather name="zap" size={12} color={BLUE} />
+                            <Feather name="trending-up" size={12} color={BLUE} />
                             <Text style={styles.previewItemLabel}>Boosted Listings carousel</Text>
                           </View>
                           <View style={styles.previewItem}>
@@ -529,7 +527,7 @@ export const ListingBoostScreen = () => {
             {selectedId && !hasReachedBoostLimit ? (
               <Pressable onPress={() => applyBoost(selectedId, false)}>
                 <LinearGradient colors={[AMBER_PI, palette.amber]} style={styles.purchaseBtn}>
-                  <Feather name="zap" size={16} color={theme.text} />
+                  <Feather name="trending-up" size={16} color={theme.text} />
                   <Text style={styles.purchaseBtnText}>
                     {paidBoostsLive
                       ? `Purchase ${BOOST_OPTIONS.find(o => o.id === selectedId)?.label} — $${BOOST_OPTIONS.find(o => o.id === selectedId)?.price}`

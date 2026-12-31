@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Animated, PanResponder, Easing } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { SuperStarIcon } from './superMessage/SuperStarIcon';
+import { SUPER_SENT_BG, SUPER_BORDER_COLOR, SUPER_EXPLAINER } from '../constants/boostVsSuperCopy';
 import {
   decideSwipeRelease,
   dragSignalLine,
@@ -283,7 +285,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
         </Animated.View>
       </View>
 
-      {/* Single 4-button swipe action bar (Dec 28 2026, Errol): Undo · Pass · Super Like · Connect.
+      {/* Single 4-button swipe action bar (Dec 28 2026, Errol): Undo · Pass · Super · Connect.
           Desktop: compact icon + label pills. Mobile web: round icon buttons with labels underneath (fits 390px). */}
       <View style={[st.actions, desktop ? null : st.actionsMobile]} testID="roommate-swipe-actions">
         {onUndo ? (
@@ -340,17 +342,17 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
             accessibilityLabel={superSent ? 'Super sent to ' + active.name : 'Super message ' + active.name}
             accessibilityState={{ disabled: Boolean(superSent) }}
             testID="roommate-swipe-superlike"
-            style={({ hovered }: any) => (desktop ? [st.btn, st.btnSuper, superSent ? { opacity: 0.55 } : null, hovered && !superSent ? { borderColor: '#FF5A4A' } : null] : [st.actionCol, superSent ? { opacity: 0.55 } : null])}
+            style={({ hovered }: any) => (desktop ? [st.btn, st.btnSuper, superSent ? { backgroundColor: SUPER_SENT_BG, borderColor: SUPER_BORDER_COLOR } : null, hovered && !superSent ? { borderColor: '#FF5A4A' } : null] : [st.actionCol, superSent ? { opacity: 0.55 } : null])}
           >
             {desktop ? (
               <>
-                <Feather name={superSent ? 'check' : 'star'} size={20} color={superSent ? '#5F6368' : '#FF5A4A'} />
+                <SuperStarIcon size={20} filled={Boolean(superSent)} />
                 <Text style={st.btnText}>{superSent ? 'Super sent' : 'Super'}</Text>
               </>
             ) : (
               <>
-                <View style={[st.circle, st.circleSuper]}>
-                  <Feather name={superSent ? 'check' : 'star'} size={22} color={superSent ? '#5F6368' : '#FF5A4A'} />
+                <View style={[st.circle, st.circleSuper, superSent ? { backgroundColor: SUPER_SENT_BG } : null]}>
+                  <SuperStarIcon size={22} filled={Boolean(superSent)} />
                 </View>
                 <Text style={[st.actionLabel, st.actionLabelSuper]}>{superSent ? 'Super sent' : 'Super'}</Text>
               </>
@@ -379,6 +381,9 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
           )}
         </Pressable>
       </View>
+      {onSuperLike && !hideSuper ? (
+        <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', textAlign: 'center', marginTop: 10, paddingHorizontal: 8, maxWidth: 520 }}>{SUPER_EXPLAINER}</Text>
+      ) : null}
     </View>
   );
 }

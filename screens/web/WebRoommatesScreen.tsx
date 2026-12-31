@@ -56,7 +56,7 @@ import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 import { recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
 import { placeBoostedFairly } from '../../utils/boostRotation';
-import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { fetchLiveProfileBoostUserIds, fetchLiveProfileBoostExpiries, boostMsLeft } from '../../services/profileBoostService';
 import { recordProfileCardView } from '../../services/profileBoostGrantsService';
 
 type RoommateCard = {
@@ -241,10 +241,11 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [cards, setCards] = useState<RoommateCard[]>([]);
   // CTO-66: live profile boosts from the server, for placement and the Boosted badge.
   const [liveBoosts, setLiveBoosts] = useState<Set<string>>(new Set());
+  const [liveBoostEnds, setLiveBoostEnds] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     if (!user?.id) return;
     let alive = true;
-    fetchLiveProfileBoostUserIds().then((ids) => { if (alive) setLiveBoosts(ids); }).catch(() => {});
+    fetchLiveProfileBoostExpiries().then((m) => { if (alive) { setLiveBoostEnds(m); setLiveBoosts(new Set(m.keys())); } }).catch(() => {});
     return () => { alive = false; };
   }, [user?.id, cards]);
   const [loading, setLoading] = useState(true);
@@ -627,7 +628,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                     {/* CTO-66: Boosted badge, second row top-left (spec 4), rendered once on the photo. */}
                     {(c.boosted || liveBoosts.has(String(c.id))) ? (
                       <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 4 }} pointerEvents="none">
-                        <BoostedBadge />
+                        <BoostedBadge msLeft={boostMsLeft(liveBoostEnds.get(String(c.id)))} />
                       </View>
                     ) : null}
                     <View style={s.cardPhotoTopRight} pointerEvents="box-none">

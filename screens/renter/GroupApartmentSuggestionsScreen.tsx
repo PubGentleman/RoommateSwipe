@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, Pressable, FlatList, ActivityIndicator, Text } from 'react-native';
@@ -387,10 +388,7 @@ export default function GroupApartmentSuggestionsScreen() {
           {renterLimits.label === 'Elite' &&
            listing.listingBoost?.isActive &&
            new Date(listing.listingBoost.expiresAt) > new Date() ? (
-            <View style={styles.promotedBadge}>
-              <Feather name="zap" size={10} color="#C62F28" />
-              <ThemedText style={styles.promotedText}>Promoted</ThemedText>
-            </View>
+            <BoostedBadge msLeft={new Date(listing.listingBoost!.expiresAt).getTime() - Date.now()} />
           ) : null}
           {listing.photos?.[0] ? (
             <Image
@@ -507,10 +505,7 @@ export default function GroupApartmentSuggestionsScreen() {
           {renterLimits.label === 'Elite' &&
            item.listing.listingBoost?.isActive &&
            new Date(item.listing.listingBoost.expiresAt) > new Date() ? (
-            <View style={styles.promotedBadge}>
-              <Feather name="zap" size={10} color="#C62F28" />
-              <ThemedText style={styles.promotedText}>Promoted</ThemedText>
-            </View>
+            <BoostedBadge msLeft={new Date(item.listing.listingBoost!.expiresAt).getTime() - Date.now()} />
           ) : null}
           {item.listing.listingBoost?.isActive &&
            new Date(item.listing.listingBoost.expiresAt) > new Date() &&

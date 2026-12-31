@@ -161,7 +161,7 @@ export default function WebBoostManagementScreen() {
         <View style={s.pageHead}>
           <View style={{ flex: 1, minWidth: 240 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Feather name="zap" size={24} color={C.primary} />
+              <Feather name="trending-up" size={24} color={C.primary} />
               <Text style={s.pageTitle}>Boosts</Text>
             </View>
             <Text style={s.pageSub}>Get your listings in front of more renters</Text>
@@ -218,7 +218,7 @@ export default function WebBoostManagementScreen() {
             {totalCredits > 0 ? (
               <View style={s.quickCta}>
                 <View style={s.quickCtaIcon}>
-                  <Feather name="zap" size={22} color="#fff" />
+                  <Feather name="trending-up" size={22} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.quickCtaTitle}>
@@ -270,7 +270,7 @@ export default function WebBoostManagementScreen() {
 
             {active.length === 0 ? (
               <View style={s.emptyState}>
-                <Feather name="zap-off" size={32} color="#D1D5DB" />
+                <Feather name="trending-up" size={32} color="#D1D5DB" />
                 <Text style={s.emptyTitle}>No live boosts right now</Text>
                 <Text style={s.emptySub}>
                   Boost a listing from My Listings to push it to the top of search results.
@@ -387,7 +387,7 @@ export default function WebBoostManagementScreen() {
                   return (
                     <View key={h.id} style={[s.historyRow, i === history.length - 1 && { borderBottomWidth: 0 }]}>
                       <View style={[s.histIcon, { backgroundColor: meta.iconBg }]}>
-                        <Feather name="zap" size={16} color={meta.iconColor} />
+                        <Feather name="trending-up" size={16} color={meta.iconColor} />
                       </View>
                       <View style={{ flex: 1, minWidth: 140 }}>
                         <Text style={s.histTitle} numberOfLines={1}>{h.listingTitle}</Text>
