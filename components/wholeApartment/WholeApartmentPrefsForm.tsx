@@ -78,8 +78,8 @@ export function validateWholePrefs(d: WholePrefsDraft, requireCore: boolean): st
   return null;
 }
 
-export default function WholeApartmentPrefsForm({ userId, p, stepped = false, onSaved, onSkip }: {
-  userId: string; p: Palette; stepped?: boolean; onSaved: () => void; onSkip?: () => void;
+export default function WholeApartmentPrefsForm({ userId, p, stepped = false, secondarySave = false, onSaved, onSkip }: {
+  userId: string; p: Palette; stepped?: boolean; secondarySave?: boolean; onSaved: () => void; onSkip?: () => void;
 }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -238,7 +238,7 @@ export default function WholeApartmentPrefsForm({ userId, p, stepped = false, on
           ) : <Btn p={p} label={saving ? 'Saving…' : 'Finish'} onPress={save} busy={saving} testID="wp-finish" />}
         </View>
       ) : (
-        <Btn p={p} label={saving ? 'Saving…' : 'Save preferences'} onPress={save} busy={saving} testID="wp-save" />
+        <Btn p={p} kind={secondarySave ? 'outline' : undefined} label={saving ? 'Saving…' : 'Save preferences'} onPress={save} busy={saving} testID="wp-save" />
       )}
     </View>
   );

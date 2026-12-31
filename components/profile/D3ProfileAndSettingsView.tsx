@@ -160,7 +160,7 @@ export function D3ProfileAndSettingsView({
   const renterMainCards = !isHost ? (
     <>
       {/* Profile completion */}
-      <D3Card testID="profile-completion-card">
+      {completionPct < 100 ? <D3Card testID="profile-completion-card">
         <View style={s.cardBetween}>
           <Text style={s.cardTitle}>Profile completion</Text>
           <Text style={s.pctText} testID="profile-completion-pct">{completionPct}%</Text>
@@ -168,15 +168,7 @@ export function D3ProfileAndSettingsView({
         <View style={s.progressTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completionPct }}>
           <View style={[s.progressFill, { width: `${completionPct}%` }]} />
         </View>
-        {completionPct <= 25 ? (
-          <View style={{ marginTop: 12 }}>
-            <D3Button
-              label="Finish your profile"
-              onPress={() => onNavigate('WebProfileQuestionnaire', 'ProfileQuestionnaire')}
-              testID="profile-finish-cta"
-            />
-          </View>
-        ) : missingList.length > 0 ? (
+        {missingList.length > 0 ? (
           <Pressable
             onPress={() => onNavigate('WebProfileQuestionnaire', 'ProfileQuestionnaire')}
             accessibilityRole="link"
@@ -185,8 +177,14 @@ export function D3ProfileAndSettingsView({
             <Text style={s.missingLink}>Still to add: {missingList.slice(0, 3).join(', ')} →</Text>
           </Pressable>
         ) : null}
-      </D3Card>
-
+        <View style={{ marginTop: 12 }}>
+          <D3Button
+            label="Finish your profile"
+              onPress={() => onNavigate('WebProfileQuestionnaire', 'ProfileQuestionnaire')}
+              testID="profile-finish-cta"
+            />
+          </View>
+      </D3Card> : null}
       {/* Search mode */}
       <D3Card testID="profile-search-mode-card">
         <Text style={[s.cardTitle, { marginBottom: 10 }]}>Search mode</Text>
@@ -245,6 +243,7 @@ export function D3ProfileAndSettingsView({
       </D3Card>
 
       <Batch1ProfileBoostCard
+        profileComplete={completionPct >= 100}
         onOpenBoost={() => onNavigate('WebProfileBoost', 'WebProfileBoost')}
         onInvite={() => onNavigate('WebInviteFriends', 'InviteFriends')}
         onFinishProfile={() => onNavigate('WebProfileQuestionnaire', 'ProfileQuestionnaire')}
