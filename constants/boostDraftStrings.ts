@@ -215,6 +215,8 @@ export const INVITE_COPY = {
   a11yLink: 'Invite link',
   a11yMessage: 'Invite message',
   a11yQr: 'QR code for your invite link',
+  a11yOpenMenu: 'Open menu',
+  a11yPi: 'Pi',
   // Additional strings for the invite screen.
   friendFallback: 'Friend',
   a11yEmail: 'Invite email',
