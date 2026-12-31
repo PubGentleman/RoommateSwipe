@@ -1092,7 +1092,7 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
                   return (
                     <View key={m.id}>
                     {dayNode}
-                    <Bubble
+                    <Bubble block={!imagesOfMessage(m).length && hasListingLink(m.content)}
                       footer={receiptShown ? <SharedThreadReceiptText text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + receiptTime(isMessageRead(m) ? (m.read_at || m.created_at) : m.created_at)} /> : (lastInRun ? <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4, textAlign: isMe ? 'right' : 'left' }}>{formatBubbleTime(m.created_at)}</Text> : null)}
                       side={isMe ? 'me' : 'them'}
                       isNarrow={isNarrow}
@@ -1314,12 +1314,12 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
   );
 }
 
-const Bubble = ({ side, children, avatar, footer, isNarrow, lastInRun }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode; isNarrow?: boolean; lastInRun?: boolean }) => (
+const Bubble = ({ side, children, avatar, footer, isNarrow, lastInRun, block = false }: { block?: boolean; side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode; isNarrow?: boolean; lastInRun?: boolean }) => (
   <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: lastInRun ? 12 : 4, gap: 8 }}>
     {side === 'them' && avatar ? avatar : null}
     <View style={{ maxWidth: ('82%') as any }}>
       <SharedThreadBubble mine={side === 'me'} lastInRun={lastInRun}>
-        <Text style={{ color: M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
+        {block ? <View style={{ maxWidth: '100%', minWidth: 0 }}>{children}</View> : <Text style={{ color: M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>}
       </SharedThreadBubble>
       {footer ?? null}
     </View>

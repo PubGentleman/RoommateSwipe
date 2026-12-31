@@ -1,3 +1,4 @@
+import { ThreadListingMessage } from '../messages/ThreadListingPreview';
 /**
  * Listing card shown inside a group chat (shared listing message, or a pasted rhomeapp.io listing link).
  * Photo, price, neighborhood, beds, and the nearest subway stop as walk / transit minutes (Pi proximity rule,
@@ -224,15 +225,9 @@ export function GroupListingMessageCard({
   );
 }
 
-/** Message text with rhomeapp.io listing links made tappable. */
+/** Message text with rhomeapp.io listing links rendered as listing preview cards. */
 export function ListingLinkText({ segments, color, onOpen }: { segments: Array<{ type: 'text'; text: string } | { type: 'link'; text: string; listingId: string }>; color: string; onOpen: (id: string) => void }) {
-  return (
-    <Text style={{ fontSize: 14, color, lineHeight: 20 }}>
-      {segments.map((seg, i) => seg.type === 'link' ? (
-        <Text key={i} onPress={() => onOpen(seg.listingId)} accessibilityRole="link" style={{ textDecorationLine: 'underline', fontWeight: '700' }} testID="chat-listing-link-text">{seg.text}</Text>
-      ) : <Text key={i}>{seg.text}</Text>)}
-    </Text>
-  );
+  return <ThreadListingMessage segments={segments} color={color} onOpen={onOpen} />;
 }
 
 const s = StyleSheet.create({

@@ -1,3 +1,6 @@
+import { ThreadListingMessage } from '../../../components/messages/ThreadListingPreview';
+import { openListing as openPreviewListing } from '../../../components/groupShare/GroupListingMessageCard';
+import { hasListingLink as hasListingLink, splitListingLinks } from '../../../utils/groupListingShare';
 import { SharedThread, SharedThreadHeader, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadTyping, SharedThreadReceiptText } from '../../../components/messages/SharedThread';
 import { ChatPhoto, imagesOfMessage } from '../../../components/messages/ChatPhoto';
 import { ThreadContextLines } from '../../../components/messages/ThreadContextLines';
@@ -417,7 +420,7 @@ export default function WebCompanyMessagesScreen() {
                         {imagesOfMessage(m as any).length ? (
                           <ChatPhoto images={imagesOfMessage(m as any)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + displayNameOf(activeConv.participant, 'Member')} />
                         ) : (
-                          <Text style={{ fontSize: 15, lineHeight: 21, color: M3.ink, fontFamily: MSG_BODY }}>{m.content}</Text>
+                          hasListingLink(m.content) ? (<ThreadListingMessage segments={splitListingLinks(m.content)} color="#111111" onOpen={(lid) => openPreviewListing(nav, lid)} />) : (<Text style={{ fontSize: 15, lineHeight: 21, color: M3.ink, fontFamily: MSG_BODY }}>{m.content}</Text>)
                         )}
                       </SharedThreadBubble>
                       {receiptShown ? <SharedThreadReceiptText text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} /> : lastInRun ? <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 4, fontFamily: MSG_BODY }}>{bubbleTime(m.created_at)}</Text> : null}
