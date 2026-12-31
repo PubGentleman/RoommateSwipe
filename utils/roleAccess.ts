@@ -124,7 +124,7 @@ const RENTER_PROFILE_SECTIONS: ProfileSection[] = [
 const HOST_PROFILE_SECTIONS: ProfileSection[] = [
   { title: 'Host tools', links: [
     L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'),
-    L('WebMyListings', 'My Listings', 'home'),
+    L('WebMyListings', 'My listings', 'home'),
     L('WebHostInquiries', 'Inquiries', 'inbox'),
     L('WebVerification', 'Optional ID check', 'check-circle'),
   ] },
