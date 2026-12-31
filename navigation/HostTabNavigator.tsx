@@ -66,6 +66,17 @@ import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 
 // ONE flag (constants/noLicenseFlags.ts HOST_RENTER_BROWSE_ENABLED, default on) turns off host-side renter browsing everywhere.
 const BrowseRentersScreen = gateScreen(BrowseRentersScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+// Individual hosts browse roommates only through the shared card deck.
+// Agent and company accounts keep their separate matchmaker and group-building tools.
+function HostBrowseRentersRoute(props: any) {
+  const { user } = useAuth();
+  const hostType = user?.hostType || (user as any)?.host_type;
+  if (hostType === 'agent' || hostType === 'company') return <BrowseRentersScreenImpl {...props} />;
+  const params = props.route?.params;
+  const listingId = params?.listingId ?? params?.targetListingId;
+  return <HostRoommatesDeckD3 key={listingId ? String(listingId) : 'default'} useWebRoutes={Platform.OS === 'web'} initialListingId={listingId ? String(listingId) : undefined} />;
+}
+const HostBrowseRenters = gateScreen(HostBrowseRentersRoute, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
 const RenterProfileDetailScreen = gateScreen(RenterProfileDetailScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
 const BrowseRenterGroupsScreen = gateScreen(BrowseRenterGroupsScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
 
@@ -191,7 +202,7 @@ function DashboardStackNavigator({ initialRouteName = 'DashboardMain' }: { initi
       <DashboardStack.Screen name="CompanyFillPipeline" component={CompanyFillPipelineScreen} />
       <DashboardStack.Screen name="TeamManagement" component={TeamManagementScreen} />
       <DashboardStack.Screen name="CompanyListingAI" component={CompanyListingAIScreen} />
-      <DashboardStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
+      <DashboardStack.Screen name="BrowseRenters" component={HostBrowseRenters} />
       <DashboardStack.Screen name="RenterProfileDetail" component={RenterProfileDetailScreen} />
       <DashboardStack.Screen name="InviteExistingRoommates" component={InviteExistingRoommatesScreen} />
       <DashboardStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
@@ -226,7 +237,7 @@ function ListingsStackNavigator() {
       <ListingsStack.Screen name="InviteExistingRoommates" component={InviteExistingRoommatesScreen} />
       <ListingsStack.Screen name="ListingPerformance" component={ListingPerformanceScreen} />
       <ListingsStack.Screen name="ComparativeInsights" component={ComparativeInsightsScreen} />
-      <ListingsStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
+      <ListingsStack.Screen name="BrowseRenters" component={HostBrowseRenters} />
       <ListingsStack.Screen name="HostSubscription" component={HostSubscriptionScreen} />
       <ListingsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <ListingsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
