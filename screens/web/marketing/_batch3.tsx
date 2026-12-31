@@ -110,8 +110,15 @@ export function B3Sub({ children, style, color }: { children: React.ReactNode; s
   return <Text style={[{ fontSize: 14, lineHeight: 20, color: color ?? B3.ink2 }, FONT_BODY, style]}>{children}</Text>;
 }
 
-export function B3Pill({ label, tone = 'tint', style, testID }: { label: string; tone?: 'tint' | 'coral' | 'white'; style?: ViewStyle; testID?: string }) {
+export function B3Pill({ label, tone = 'tint', style, testID, wrap = false }: { label: string; tone?: 'tint' | 'coral' | 'white'; style?: ViewStyle; testID?: string; wrap?: boolean }) {
   const bg = tone === 'coral' ? B3.coral : tone === 'white' ? B3.surface : B3.tint;
+  if (wrap) {
+    return (
+      <View testID={testID} style={[{ minHeight: 32, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: bg, alignSelf: 'center', flexShrink: 1, alignItems: 'center', justifyContent: 'center', ...(tone === 'white' ? { borderWidth: 1, borderColor: B3.line } : null) }, style]}>
+        <Text style={[{ fontSize: 14, lineHeight: 18, fontWeight: '700', color: B3.ink, textAlign: 'center', maxWidth: '100%' }, FONT_BODY, Platform.OS === 'web' ? ({ whiteSpace: 'normal', textWrap: 'balance' } as any) : null]}>{label}</Text>
+      </View>
+    );
+  }
   return (
     <View testID={testID} style={[{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: bg, alignSelf: 'flex-start', flexShrink: 0, justifyContent: 'center', ...(tone === 'white' ? { borderWidth: 1, borderColor: B3.line } : null) }, style]}>
       <Text numberOfLines={1} style={[{ fontSize: 14, fontWeight: '700', color: B3.ink }, FONT_BODY, Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as any) : null]}>{label}</Text>

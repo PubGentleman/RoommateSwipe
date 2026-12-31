@@ -77,8 +77,8 @@ describe('Pricing page marks every paid plan as free during beta (Errol, Dec 27 
   it('uses the beta subtitle and Join free beta CTA, with no Billed monthly/annually', () => {
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
     expect(src).not.toMatch(/Billed monthly|Billed annually/);
-    expect(src).toContain("'Coming soon'");
-    expect(src).toContain('sub="Coming soon"');
+    expect(src).toContain("'Free during beta · Coming soon'");
+    expect(src).toContain('sub="Free during beta · Coming soon"');
     expect(src).toContain("'Join free beta'");
     expect(src).toContain('ctaLabel="Join free beta"');
     expect(src).toContain("'Sign up free'");

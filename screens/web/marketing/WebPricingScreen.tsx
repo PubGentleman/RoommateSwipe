@@ -1,4 +1,4 @@
-import { B3 } from './_batch3';
+import { B3, B3Pill } from './_batch3';
 import { useAuth } from '../../../contexts/AuthContext';
 import { isHostSide, resolveAppRole } from '../../../utils/roleAccess';
 import { SUPER_MESSAGE_COPY } from '../../../constants/superMessageCopy';
@@ -28,7 +28,11 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
       ) : null}
       <Card style={[{ flexGrow: 1 }, popular ? { borderColor: M.primary, borderWidth: 2 } : null]}>
         <H3>{title}</H3>
-        <Text numberOfLines={1} style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }, FONT_BODY]}>{sub}</Text>
+        {sub === 'Free during beta · Coming soon' ? (
+          <B3Pill label={sub} tone="tint" wrap style={{ marginTop: 6, marginBottom: 14 }} />
+        ) : (
+          <Text numberOfLines={1} style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }, FONT_BODY]}>{sub}</Text>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: footnote ? 4 : 18, flexWrap: 'wrap' }}>
           <Text style={[{ fontSize: 32, fontWeight: '800', color: accent }, FONT_DISPLAY]}>{price}</Text>
           {period ? <Text style={[{ color: M.ink3, fontSize: 14 }, FONT_BODY]}>{period}</Text> : null}
@@ -119,7 +123,7 @@ function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: 
             <PlanCard
               key={d.id}
               title={d.label}
-              sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Free core access' : 'Coming soon'}
+              sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Free core access' : 'Free during beta · Coming soon'}
               price={d.contractOnly ? 'Contact us' : amount}
               period={!d.contractOnly && suffix ? '/' + suffix : undefined}
               accent={M.ink}
@@ -204,11 +208,11 @@ export default function WebPricingScreen() {
         <Grid cols={3}>
           <PlanCard title="Renter Free" sub="Free core access" price="$0" accent={M.ink}
             features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
-          <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Coming soon"
+          <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.ink}
             features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, 3)}
             ctaLabel="Join free beta" ctaVariant="primary" popular onCta={() => go('WebSignUp')} />
-          <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Coming soon"
+          <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.ink}
             features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, 7)}
             ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />

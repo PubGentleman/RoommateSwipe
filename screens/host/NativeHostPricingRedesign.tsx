@@ -126,7 +126,7 @@ export default function NativeHostPricingRedesign() {
               <B3Card key={r.id} testID={'pricing-' + r.id}>
                 {!!user && !signedInHost && (renterTier || 'free') === r.tier
                   ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" />
-                  : <B3Pill label={r.paid ? 'Coming soon' : 'Active today'} tone={r.paid ? 'tint' : 'coral'} />}
+                  : <B3Pill label={r.paid ? 'Free during beta · Coming soon' : 'Active today'} tone={r.paid ? 'tint' : 'coral'} wrap={r.paid} />}
                 <B3H3>{r.title}</B3H3>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}>
                   <Text style={[{ fontSize: 32, fontWeight: '800', color: B3.ink, letterSpacing: -0.8 }, displayFont]}>{r.price}</Text>
@@ -153,7 +153,7 @@ export default function NativeHostPricingRedesign() {
             <B3Grid cols={4} gap={16}>
               {plansFor(accountType).map((d) => (
                 <View key={d.id} testID={'pricing-' + d.id} style={{ flexGrow: 1, backgroundColor: B3.canvas, borderRadius: 16, borderWidth: 1, borderColor: B3.line, padding: 18, gap: 10 }}>
-                  {current === d.id ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : d.monthlyCents !== 0 ? <B3Pill label="Coming soon" tone="tint" /> : null}
+                  {current === d.id ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : d.monthlyCents !== 0 ? <B3Pill label="Free during beta · Coming soon" tone="tint" wrap /> : null}
                   <B3H3>{d.label}</B3H3>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}>
                     <Text style={[{ fontSize: 32, fontWeight: '800', color: B3.ink, letterSpacing: -0.8 }, displayFont]}>{d.contractOnly ? 'Custom' : usd(d.monthlyCents ?? 0)}</Text>
