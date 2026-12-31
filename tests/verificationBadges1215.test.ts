@@ -49,7 +49,8 @@ describe('verification badges 1215', () => {
     }
   });
   it('renter verified filter is wired on web and app, with an Elite hook', () => {
-    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('isVerifiedStatus(verificationStatuses[c.id])');
+    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('if (verifiedOnly && verifiedFilterAllowed && verificationStatuses[c.id]?.id !== true) return false;');
+    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('idChecked={verificationStatuses[c.id]?.id === true}');
     expect(read('screens/renter/RoommatesScreen.tsx')).toContain('matchFilters.verifiedOnly');
     expect(read('components/RoommateFilterSheet.tsx')).toContain('verifiedFilterAllowedForRenter');
     expect(verifiedFilterAllowedForRenter()).toBe(true);

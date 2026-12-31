@@ -126,7 +126,8 @@ describe('Pass 12 (qa12) fixes (12/23/2026)', () => {
     expect(endSentence('You passed on Sam R..')).toBe('You passed on Sam R.');
     expect(endSentence("It's a match!")).toBe("It's a match!");
     expect(endSentence('')).toBe('');
-    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('endSentence(`You liked ${lastSwipe.card.name}`)');
+    expect(read('screens/web/WebRoommatesScreen.tsx')).not.toContain('testID="undo-bar"');
+    expect(endSentence('You liked Jane P.')).toBe('You liked Jane P.');
     expect(read('screens/web/WebGroupSwipeScreen.tsx')).toContain('<RenterGroupDeckCard');
   });
 

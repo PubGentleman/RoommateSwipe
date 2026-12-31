@@ -114,8 +114,10 @@ describe('multi-photo carousel', () => {
   });
   it('is used on web property, web roommate and native listing cards', () => {
     expect(read('components/listingDetail/A1ApartmentCard.tsx')).toContain('<A1Carousel');
-    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('<CardPhotoCarousel');
-    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('photos: normalizeCardPhotos(photos');
+    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('<SharedRoommateCard');
+    expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('photos={photos}');
+    expect(read('components/deck/UnifiedCards.tsx')).toContain('<DeckPhotoArrow direction="previous" onPress={previous} />');
+    expect(read('components/deck/UnifiedCards.tsx')).toContain('<DeckPhotoArrow direction="next" onPress={next} />');
     for (const f of ['screens/web/WebExploreScreen.tsx', 'components/MarketplaceGridCard.tsx', 'screens/renter/ExploreScreen.tsx']) expect(read(f), f).toContain('<A1ApartmentCard');
     expect(read('screens/renter/RoommatesScreen.tsx')).toContain('<SharedRoommateCard');
     expect(read('components/deck/UnifiedCards.tsx')).toContain('index + 1}/{photos.length');

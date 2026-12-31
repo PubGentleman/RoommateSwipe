@@ -134,10 +134,13 @@ describe('7 + 8. swipes, 14-day return and Undo', () => {
     sb.rpcResult.undo_last_swipe = { data: null, error: null };
     await expect(undoLastAction('u1')).rejects.toThrow('Nothing to undo');
   });
-  it('the web deck shows an Undo bar', () => {
+  it('the web deck shows an Undo button', () => {
     const src = read('screens/web/WebRoommatesScreen.tsx');
-    expect(src).toContain('undo-last-swipe');
-    expect(src).toContain('undoLastAction');
+    expect(src).toContain('const undone = await undoLastAction(user.id);');
+    expect(src).toContain('canUndo={!!lastSwipe && !undoing}');
+    expect(src).toContain('onUndo={() => { void onUndo(); }}');
+    expect(read('components/deck/SharedDeckCard.tsx')).toContain("testIDPrefix + '-undo-btn'");
+    expect(src).not.toContain('testID="undo-bar"');
   });
 });
 

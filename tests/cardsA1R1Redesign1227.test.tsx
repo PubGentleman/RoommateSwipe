@@ -158,23 +158,24 @@ describe('A1 apartment card elements kept and restyled', () => {
 });
 
 describe('R1 roommate card elements kept and restyled', () => {
-  it('web roommate grid keeps every testID used by the swipe deck and list', () => {
+  it('web roommate deck keeps the shared card and action testIDs', () => {
     const src = read('screens/web/WebRoommatesScreen.tsx');
     for (const needle of [
-      'roommate-card-${c.id}', 'more-${c.id}', "'roommate-photos-' + c.id", "'roommate-verified-' + c.id",
-      "'roommate-movein-' + c.id", "'roommate-bio-' + c.id", "'roommate-why-' + c.id", "'roommate-tags-' + c.id",
-      'why-${c.id}', 'pass-${c.id}', 'like-${c.id}', 'Verified', 'Also hosting', '% Match', '<SubwayBullets',
-      '<AttributeChips', 'HOW PI RANKED THIS', '>Pass<', 'Interested ✓',
+      "testID={'roommate-card-' + c.id}", "testID: 'roommate-shortlist-' + c.id",
+      'idChecked={verificationStatuses[c.id]?.id === true}', 'moveIn={c.moveInDate ? formatRoommateMoveIn(c.moveInDate) : null}',
+      'bio={!renterHostViewer ? c.bio : hostSafeText(c.bio)}', 'tags={!renterHostViewer ? renterTags(c)',
+      'Also hosting', '<RoommateSwipeDeck', "testID={`why-panel-${piCard?.id ?? 'none'}`}", '<ReportBlockSheet',
     ]) expect(src, needle).toContain(needle);
-    expect(src).toContain('variant="photoDark"');
-    expect(src).toContain('variant="r1"');
-    expect(src).toMatch(/cardName: \{ fontSize: 22/);
-    expect(src).toContain('reportBtn: { width: 44, height: 44');
+    expect(src).not.toContain('roommate-view-toggle');
+    expect(src).not.toContain('Interested ✓');
+    const shared = read('components/deck/SharedDeckCard.tsx');
+    for (const action of ['pass', 'undo', 'super', 'like']) expect(shared).toContain("testIDPrefix + '-" + action + "-btn'");
   });
 
   it('keeps the existing attribute chip wiring unchanged', () => {
     const src = read('screens/web/WebRoommatesScreen.tsx');
-    expect(src).toContain("c.genderLabel || ''");
+    expect(src).toContain('gender: c.genderLabel || null');
+    expect(src).toContain('<SharedRoommateCard');
   });
 
   it('native roommate swipe card uses the single Undo / Pass / Super Like / Connect bar and lifts card text to the 14px floor', () => {
