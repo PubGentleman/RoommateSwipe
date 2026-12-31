@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { D3B2, D3Chip, D3OnboardingProgress, D3_PHOTOS } from '../../components/d3/batch2Tokens';
 import { Batch2OnboardingLayout, Batch2Actions, Batch2Heading, b2 } from '../../components/onboarding/Batch2Layout';
 import { petsFormFromRow, petsFormToSave } from '../../components/PetsFields';
@@ -34,6 +34,7 @@ function cleanBucket(v: unknown): number | null {
 
 export default function WebRoommateOnboardingScreen() {
   const nav = useNavigation<any>();
+  const returnToEdit = !!(useRoute<any>()?.params?.returnToEditProfile);
   const { user, refreshSession } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -74,7 +75,7 @@ export default function WebRoommateOnboardingScreen() {
 
   useEffect(() => { load(); }, [load]);
 
-  const destination = () => user?.onboardingStep === 'profile' ? nextAfterLifestyle() : 'WebExplore';
+  const destination = () => returnToEdit ? 'WebProfileQuestionnaire' : user?.onboardingStep === 'profile' ? nextAfterLifestyle() : 'WebExplore';
 
   const save = async () => {
     if (!user?.id || saving) return;
@@ -99,7 +100,8 @@ export default function WebRoommateOnboardingScreen() {
         const { data } = await supabase.auth.getSession();
         if (data?.session) await refreshSession(data.session);
       } catch { /* non-blocking */ }
-      nav.navigate(destination() as any);
+      if (returnToEdit && nav.canGoBack()) nav.goBack();
+      else nav.navigate(destination() as any);
     } catch (e: any) {
       setError(e?.message || 'Could not save');
     }
@@ -132,7 +134,7 @@ export default function WebRoommateOnboardingScreen() {
     <Batch2OnboardingLayout heroImage={D3_PHOTOS.dinner} heroHeading="Match on how you actually live."
       heroSubheading="Sleep schedules, tidiness, and guest habits — skip any question you'd rather leave open.">
       <D3OnboardingProgress currentStep={3} totalSteps={6} stepName="Lifestyle" skippable
-        onSkip={() => { if (!saving) nav.navigate('WebPlaceSeekerOnboarding' as any); }} testID="batch2-step3-progress" />
+        onSkip={() => { if (!saving) { if (returnToEdit && nav.canGoBack()) nav.goBack(); else nav.navigate((returnToEdit ? 'WebProfileQuestionnaire' : 'WebPlaceSeekerOnboarding') as any); } }} testID="batch2-step3-progress" />
       <Batch2Heading title="How do you live day to day?" lead="Answer what matters most to you — optional questions can be skipped." />
       <View style={b2.group}>
         <Text style={b2.groupTitle}>Sleep schedule</Text>

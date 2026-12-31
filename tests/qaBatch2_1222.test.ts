@@ -36,10 +36,11 @@ describe('QA batch 2 (Dec 22 2026)', () => {
     expect(read('screens/web/marketing/_shell.tsx')).not.toContain("label: 'Join the Beta'");
   });
 
-  it('onboarding profile requires a photo and collapses the name from signup', () => {
+  it('onboarding profile requires photos and separate first and last names', () => {
     const src = read('screens/web/WebProfileQuestionnaireScreen.tsx');
     expect(src).toContain("Add at least 2 clear photos of yourself.");
-    expect(src).toContain('onboarding-name-summary');
+    expect(src).toContain("'First name'");
+    expect(src).toContain("'Last name'");
   });
 
   it('first-profile wizard saves photos and bio and skips the removed name step', () => {

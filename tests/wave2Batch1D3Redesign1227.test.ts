@@ -186,7 +186,7 @@ describe('P0: broken palette literals', () => {
 describe('P0: no white-on-coral regressions', () => {
   // Remaining white foregrounds sit only on dark photo scrims, lightboxes or dark destructive/success fills.
   const ALLOWED: Record<string, number> = {
-    'screens/web/WebProfileQuestionnaireScreen.tsx': 1,
+    'screens/web/WebProfileQuestionnaireScreen.tsx': 0,
     'screens/web/firstProfile/FirstProfileWizardView.tsx': 1,
     'screens/host/MyListingsScreen.tsx': 1,
     'screens/host/ApplicationsScreen.tsx': 2,
@@ -264,7 +264,8 @@ describe('P1/P2 polish', () => {
   });
   it('frames desktop content', () => {
     expect(read('screens/web/host/_shell.tsx')).toContain("maxWidth: 1200, width: '100%', alignSelf: 'center'");
-    expect(read('screens/web/WebProfileQuestionnaireScreen.tsx')).toContain("maxWidth: 720, width: '100%', alignSelf: 'center'");
+    expect(read('screens/web/WebProfileQuestionnaireScreen.tsx')).toContain('<Batch2OnboardingLayout');
+    expect(read('components/d3/batch2Tokens.tsx')).toContain("narrowWrap: { width: '100%', maxWidth: 520");
   });
   it.each(['screens/renter/SavedSearchesScreen.tsx', 'screens/renter/ProfileViewsScreen.tsx', 'screens/host/ApplicationsScreen.tsx', 'screens/shared/NotificationPreferencesScreen.tsx'])('%s handles safe areas', (f) => {
     expect(read(f)).toContain('useSafeAreaInsets()');
