@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
 import { withLoadTimeout } from '../../utils/authBootstrap';
@@ -188,7 +189,24 @@ export default function WebProfileQuestionnaireScreen() {
   useEffect(() => { load(); }, [load]);
 
   const onPickFile = () => {
-    if (Platform.OS !== 'web') { notify('Photo upload available on web only'); return; }
+    if (Platform.OS !== 'web') {
+      void (async () => {
+        if (!user?.id) return;
+        const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permissionResult.granted) { notify('Photo library access is required to add photos.'); return; }
+        const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.7 });
+        if (result.canceled || !result.assets[0]) return;
+        setUploading(true);
+        try {
+          const asset = result.assets[0];
+          const url = await uploadProfilePhoto(user.id, asset.uri, asset.fileName || `photo_${Date.now()}.jpg`);
+          setPhotos((cur) => [...cur, url]);
+        } catch (err: any) {
+          notify(err?.message || 'Upload failed');
+        } finally { setUploading(false); }
+      })();
+      return;
+    }
     if (photos.length >= MAX_PHOTOS) { notify(`Up to ${MAX_PHOTOS} photos`); return; }
     fileInputRef.current?.click();
   };
@@ -329,7 +347,7 @@ export default function WebProfileQuestionnaireScreen() {
         <input ref={fileInputRef} type="file" accept="image/*" onChange={onFileChange} style={{ display: 'none' }} />
       ) : null}
       <View style={{ flex: 1, flexDirection: narrow ? 'column' : 'row', backgroundColor: WAVE2_D3.canvas }}>
-        <View style={[s.nav, narrow && s.navNarrow]}>
+        <View style={[s.nav, narrow && s.navNarrow, { display: 'none' }]}>
           <H3>Edit profile</H3>
           <Sub testID="profile-completeness">{completeness.pct}% complete</Sub>
           <ScrollView
@@ -347,10 +365,10 @@ export default function WebProfileQuestionnaireScreen() {
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: narrow ? 16 : 32, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-          <H2>{section}</H2>
-          <Sub>Update what people see on your profile</Sub>
+          <H2>Edit renter profile</H2>
+          
 
-          {section === 'Photos' ? (
+          {true ? (
             <View style={{ marginTop: 16, gap: 12 }}>
               <Sub>Add 1–{MAX_PHOTOS} photos. The first one is your main photo.</Sub>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -382,7 +400,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'Basics' ? (
+          {true ? (
             <View style={{ marginTop: 16, gap: 14 }}>
               {isOnboarding && nameFromSignup && !editName ? (
                 <View testID="onboarding-name-summary" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -425,7 +443,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'Your move' && showMove ? (
+          {false && section === 'Your move' && showMove ? (
             <View style={{ marginTop: 16 }}>
               <Sub>Hosts and matching use this to show you places that fit your timing and budget.</Sub>
               <View style={{ marginTop: 12 }}>
@@ -436,7 +454,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'About me' ? (
+          {true ? (
             <View style={{ marginTop: 16 }}>
               <Text style={s.label}>Bio</Text>
               <TextInput
@@ -452,13 +470,13 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'Apartment' && user?.id ? (
+          {false && section === 'Apartment' && user?.id ? (
             <View style={{ marginTop: 16 }}>
               <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} onSaved={() => notify('Apartment preferences saved')} />
             </View>
           ) : null}
 
-          {section === 'Lifestyle' ? (
+          {false && section === 'Lifestyle' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <RatingRow label="Cleanliness (1–5)" value={cleanliness} onChange={setCleanliness} />
               <RatingRow label="Noise tolerance (1–5)" value={noise} onChange={setNoise} />
@@ -475,7 +493,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'House rules' ? (
+          {false && section === 'House rules' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <ChoiceCard label="Guest policy" value={guests} onChange={setGuests} options={GUEST_OPTIONS} />
               <ChoiceCard label="Smoking" value={smoking} onChange={setSmoking} options={SMOKING_OPTIONS} />
@@ -487,14 +505,14 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'Matching extras' ? (
+          {false && section === 'Matching extras' ? (
             <View style={{ marginTop: 16 }} testID="prefs-matching-extras">
               <Sub style={{ marginBottom: 12 }}>Optional. Both are off unless you turn them on, and you can change them any time.</Sub>
               <MatchingExtrasOptIn value={matchingExtras} onChange={setMatchingExtras} />
             </View>
           ) : null}
 
-          {section === 'Work' ? (
+          {false && section === 'Work' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <ChoiceCard label="Work location" value={workLocation} onChange={setWorkLocation} options={WORK_LOCATIONS} />
               <ChoiceCard label="When do you usually work?" value={workHours} onChange={setWorkHours} options={WORK_HOURS} />
@@ -504,7 +522,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'Interests' ? (
+          {false && section === 'Interests' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
               {INTEREST_TAGS.map((t) => (
                 <Pressable key={t} onPress={() => toggleInterest(t)}>
@@ -514,7 +532,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {section === 'Final words' ? (
+          {false && section === 'Final words' ? (
             <View style={{ marginTop: 16, gap: 12 }}>
               <Text style={s.label}>Describe your ideal roommate</Text>
               <TextInput

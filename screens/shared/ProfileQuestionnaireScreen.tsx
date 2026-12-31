@@ -17,7 +17,7 @@ import { splitFullName } from '../../utils/signupValidation';
 import { palette } from '../../constants/tokens';
 function WebProfileEntry() {
   const { user } = useAuthForWebEntry();
-  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <WebProfileQuestionnaireScreen />;
+  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : user?.role === 'renter' ? <WebProfileQuestionnaireScreen /> : <ProfileQuestionnaireScreenNative />;
 }
 import {
   View,
@@ -405,7 +405,7 @@ function MilestoneToast({ text }: { text: string }) {
 
 function NativeProfileEntry() {
   const { user } = useAuthForWebEntry();
-  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <ProfileQuestionnaireScreenNative />;
+  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <WebProfileQuestionnaireScreen />;
 }
 
 const ProfileQuestionnaireScreenNative = () => {
