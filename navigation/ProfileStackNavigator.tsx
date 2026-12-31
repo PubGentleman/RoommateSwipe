@@ -55,6 +55,9 @@ import { ActivityFeedScreen } from '../screens/shared/ActivityFeedScreen';
 import TestimonialsScreen from '../screens/shared/TestimonialsScreen';
 import WriteTestimonialScreen from '../screens/shared/WriteTestimonialScreen';
 import InviteFriendsScreen from '../screens/shared/InviteFriendsScreen';
+import WebProfileBoostScreen from '../screens/web/WebProfileBoostScreen';
+import BoostInviteCodeScreen from '../screens/shared/BoostInviteCodeScreen';
+import { roleScreen } from '../components/RoleGate';
 import { ChatScreen } from '../screens/shared/ChatScreen';
 import MyRenterReviewsScreen from '../screens/shared/MyRenterReviewsScreen';
 
@@ -109,11 +112,15 @@ export type ProfileStackParamList = {
   Testimonials: undefined;
   WriteTestimonial: { recipientId: string; recipientName: string; recipientPhoto?: string; relationship?: string };
   InviteFriends: undefined;
+  WebProfileBoost: undefined;
+  BoostInviteCode: undefined;
   SupportChat: { conversationId: string; matchId: string; isSupportChat?: boolean; otherUser?: any };
   MyReviews: undefined;
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
+const GuardedWebProfileBoostScreen = roleScreen('WebProfileBoost', WebProfileBoostScreen);
+const GuardedBoostInviteCodeScreen = roleScreen('BoostInviteCode', BoostInviteCodeScreen);
 
 function useThemedHeaderOptions() {
   const { theme } = useTheme();
@@ -156,6 +163,12 @@ export const ProfileStackNavigator = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ProfileMain" component={D3NativeProfileScreen} />
+      {Platform.OS !== 'web' && (
+        <>
+          <Stack.Screen name="WebProfileBoost" component={GuardedWebProfileBoostScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="BoostInviteCode" component={GuardedBoostInviteCodeScreen} options={{ headerShown: false }} />
+        </>
+      )}
       {Platform.OS === 'web' && (
         <Stack.Screen name="Settings" component={WebSettingsScreen} />
       )}
