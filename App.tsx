@@ -1,4 +1,5 @@
 import { AnnouncementsProvider } from "./components/announcements/AnnouncementBanner";
+import { isInviteOptoutPath } from "./utils/inviteOptoutPath";
 import React, { useEffect, useRef } from "react";
 import { getAuthUser } from './lib/authUser';
 import { AppState, StyleSheet } from "react-native";
@@ -641,7 +642,17 @@ try {
   RootComponent = App;
 }
 
-export default RootComponent;
+// Fully public web page: independent of sign-in, consent and onboarding gates.
+const WebInviteOptoutScreen = Platform.OS === 'web' ? require('./screens/web/WebInviteOptoutScreen').default : null;
+function PublicWebEntry(props: any) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && isInviteOptoutPath(window.location.pathname) && WebInviteOptoutScreen) {
+    return <WebInviteOptoutScreen />;
+  }
+  return <RootComponent {...props} />;
+}
+
+export default PublicWebEntry;
+
 
 const styles = StyleSheet.create({
   root: {
