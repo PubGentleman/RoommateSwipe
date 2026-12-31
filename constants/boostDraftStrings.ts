@@ -121,6 +121,7 @@ export const BOOST_COPY = {
 
 /** BLOCKER BEFORE DEPLOY: Legal requires the real postal address. */
 export const POSTAL_ADDRESS = 'ADDRESS_PENDING';
+export const INVITE_POSTAL_ADDRESS = POSTAL_ADDRESS;
 
 export const INVITE_COPY = {
   screenTitle: 'Invite friends',
@@ -159,13 +160,16 @@ export const INVITE_COPY = {
     'Join me on Rhome to find roommates in NYC: https://rhomeapp.io/invite/' + encodeURIComponent(code)
     + ' Finish signing up and we both get a 24-hour profile boost. 18+.',
   emailSubject: 'Join me on Rhome to find roommates in NYC',
+  // Legal final wording; postal address still pending.
+  emailFooter: (postalAddress: string = INVITE_POSTAL_ADDRESS) =>
+    'This is an invitation to join Rhome, sent by a friend. Always Rhome Inc., ' + postalAddress
+    + '. To stop marketing email from Rhome, visit https://rhomeapp.io/invite-optout',
   emailBody: (code: string) =>
     'Hi,\n\nJoin me on Rhome to find roommates in NYC. Sign up with my invite link:\n'
     + 'https://rhomeapp.io/invite/' + encodeURIComponent(code)
     + "\n\nWhen you finish signing up, we both get a 24-hour profile boost. If the link doesn't work, use my invite code: "
-    + code + '\n\nRhome is for New York City and for people 18 or older.'
-    + '\n\nSent by a friend using Rhome. Always Rhome Inc., ' + POSTAL_ADDRESS
-    + '. To stop getting Rhome invites, visit https://rhomeapp.io/invite-optout',
+    + code + '\n\nRhome is for New York City and for people 18 or older.\n\n'
+    + INVITE_COPY.emailFooter(),
   shareSheetText: 'Join me on Rhome to find roommates in NYC. Finish signing up and we both get a profile boost. 18+.',
   qrTitle: 'Invite a friend in person',
   qrBody: 'Your friend can scan this code with their phone camera to open your invite link.',
@@ -273,15 +277,20 @@ export const CELEBRATE_COPY = {
 export const TERMS_REFERRAL_BOOSTS =
   'Referral boosts are for real friends. We may remove boosts earned through fake, duplicate or self-referred accounts.';
 
-/** Functional copy for the public invite opt-out page. Pending Designer styling. */
+// Draft, pending Editor/Legal: every string in this object.
 export const INVITE_OPTOUT_COPY = {
-  title: 'Stop getting Rhome invites',
-  body: 'Enter your email address to opt out of invites from Rhome.',
-  label: 'Email address',
-  submit: 'Opt out',
-  submitting: 'Submitting…',
-  success: 'Your request has been received. If this address receives Rhome invites, it has been opted out.',
-  invalid: 'Enter a valid email address.',
-  limited: 'Too many requests. Please wait a few minutes and try again.',
-  error: "We couldn't save your request. Please try again.",
+  pageTitle: "Email opt-out | Rhome",
+  heading: "Stop marketing email from Rhome",
+  body: "Enter your email address and we'll stop sending marketing email to it. Invites a friend sends from their own email account come from them, not Rhome, so we can't block those.",
+  emailLabel: "Email address",
+  placeholder: "name@example.com",
+  submit: "Opt out",
+  invalid: "Enter a valid email address, like name@example.com.",
+  submitting: "Submitting…",
+  confirmHeading: "You're opted out",
+  confirmBody: "We won't send marketing email to this address. Your request takes effect within 10 business days.",
+  confirmDetail: "If you have a Rhome account, we'll still send account and security email, like receipts and sign-in codes. You can close this page.",
+  errorHeading: "We couldn't save your request",
+  errorBody: "Check your connection and try again.",
+  retry: "Try again",
 } as const;

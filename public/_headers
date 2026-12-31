@@ -60,3 +60,14 @@
 /assets/*/*.ttf
   Content-Type: font/ttf
   Access-Control-Allow-Origin: *
+
+# Public marketing-email opt-out page
+/invite-optout
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+
+/invite-optout/
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
