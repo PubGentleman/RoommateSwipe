@@ -1,0 +1,115 @@
+/**
+ * CTO-245: admin offer links. Server-authoritative replacement for the client-side redemption in
+ * promoCodeService.redeemPromoCode. The client only sends the code; the database checks the link,
+ * locks it, and creates the gift grant.
+ */
+import { supabase } from '../lib/supabase';
+import { withTimeout } from '../utils/asyncHelpers';
+import { normalizeOfferCode } from '../utils/offerLink';
+
+export type OfferPlan = 'plus' | 'elite' | 'starter' | 'pro' | 'business';
+export type OfferDurationUnit = 'day' | 'week' | 'month';
+export type OfferPreviewState = 'valid' | 'expired' | 'used_up' | 'off' | 'not_found';
+
+export interface OfferLinkPreview {
+  state: OfferPreviewState;
+  plan?: OfferPlan;
+  audience?: 'renter' | 'host';
+  duration_value?: number;
+  duration_unit?: OfferDurationUnit;
+  new_accounts_only?: boolean;
+  expires_at?: string | null;
+}
+
+export type OfferRedeemStatus =
+  | 'granted' | 'already_redeemed' | 'unauthenticated' | 'not_found' | 'expired' | 'used_up' | 'off'
+  | 'new_accounts_only' | 'wrong_audience' | 'unverified' | 'account_ineligible' | 'rate_limited' | 'invalid_code' | 'error';
+
+export interface OfferRedeemResult {
+  status: OfferRedeemStatus;
+  plan?: OfferPlan;
+  audience?: 'renter' | 'host';
+  duration_value?: number;
+  duration_unit?: OfferDurationUnit;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  pending_start?: boolean;
+  start_mode?: 'billing_launch' | 'immediate';
+}
+
+export interface CreateOfferLinkInput {
+  plan: OfferPlan;
+  durationValue: number;
+  durationUnit: OfferDurationUnit;
+  /** 1 = one-time, N = limited, null = unlimited. */
+  maxUses: number | null;
+  expiresAt?: string | null;
+  newAccountsOnly?: boolean;
+  alias?: string | null;
+  label?: string | null;
+}
+
+async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await withTimeout(supabase.rpc(fn, args ?? {}), 10000);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+export async function getOfferLinkPreview(code: string): Promise<OfferLinkPreview> {
+  const clean = normalizeOfferCode(code);
+  if (!clean) return { state: 'not_found' };
+  return rpc<OfferLinkPreview>('get_offer_link_preview', { p_code: clean });
+}
+
+export async function redeemOfferLink(code: string): Promise<OfferRedeemResult> {
+  const clean = normalizeOfferCode(code);
+  if (!clean) return { status: 'invalid_code' };
+  try {
+    return await rpc<OfferRedeemResult>('redeem_offer_link', { p_code: clean });
+  } catch {
+    return { status: 'error' };
+  }
+}
+
+export async function trackOfferLinkEvent(
+  code: string,
+  event: 'click' | 'preview',
+  visitorId?: string | null,
+  platform?: 'web' | 'ios' | 'android' | null,
+): Promise<void> {
+  const clean = normalizeOfferCode(code);
+  if (!clean) return;
+  try {
+    await rpc('track_offer_link_event', { p_code: clean, p_event: event, p_visitor_id: visitorId ?? null, p_platform: platform ?? null });
+  } catch { /* analytics must never block the page */ }
+}
+
+export async function getMyEffectivePlan(): Promise<any> {
+  return rpc('get_my_effective_plan');
+}
+
+// ---- Admin (super-admin only; the database enforces it) ----
+export async function adminCreateOfferLink(input: CreateOfferLinkInput): Promise<any> {
+  return rpc('admin_create_offer_link', {
+    p_plan: input.plan,
+    p_duration_value: input.durationValue,
+    p_duration_unit: input.durationUnit,
+    p_max_uses: input.maxUses,
+    p_expires_at: input.expiresAt ?? null,
+    p_new_accounts_only: !!input.newAccountsOnly,
+    p_alias: input.alias ?? null,
+    p_label: input.label ?? null,
+  });
+}
+
+export async function adminSetOfferLinkActive(linkId: string, active: boolean): Promise<any> {
+  return rpc('admin_set_offer_link_active', { p_link_id: linkId, p_active: active });
+}
+
+export async function adminListOfferLinks(limit = 100, offset = 0): Promise<any> {
+  return rpc('admin_list_offer_links', { p_limit: limit, p_offset: offset });
+}
+
+export async function adminOfferLinkRedemptions(linkId: string): Promise<any> {
+  return rpc('admin_offer_link_redemptions', { p_link_id: linkId });
+}

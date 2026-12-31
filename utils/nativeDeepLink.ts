@@ -8,7 +8,8 @@
 export type NativeDeepLinkTarget =
   | { kind: 'listing'; listingId: string }
   | { kind: 'group_invite'; code: string }
-  | { kind: 'groups_list' };
+  | { kind: 'groups_list' }
+  | { kind: 'offer_link'; code: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,6 +49,8 @@ function splitUrlToPathAndQuery(raw: string): { pathname: string; query: string 
   return { pathname, query };
 }
 
+import { offerCodeFromUrl } from './offerLink';
+
 function safeDecode(val: string): string {
   try {
     return decodeURIComponent(val);
@@ -65,6 +68,10 @@ export function parseNativeDeepLink(raw: string | null | undefined): NativeDeepL
 
   const pathname = parts.pathname.replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(parts.query);
+
+  // CTO-245: offer link rhome://offer/:code or https://rhomeapp.io/offer/:code
+  const offerCode = offerCodeFromUrl(pathname);
+  if (offerCode) return { kind: 'offer_link', code: offerCode };
 
   // Listing detail: rhome://l/:id or https://rhomeapp.io/l/:id
   const listingMatch = pathname.match(/^\/l\/([^/]+)$/i);
@@ -111,10 +118,16 @@ export function normalizeNativeDeepLinkPath(path: string): string | null {
   if (target.kind === 'group_invite') {
     return `/join/${encodeURIComponent(target.code)}`;
   }
+  if (target.kind === 'offer_link') {
+    return `/offer/${encodeURIComponent(target.code)}`;
+  }
   return '/GroupsList';
 }
 
-export function getNativeDeepLinkNavigationArgs(target: NativeDeepLinkTarget): ['Main', Record<string, any>] {
+export function getNativeDeepLinkNavigationArgs(target: NativeDeepLinkTarget): [string, Record<string, any> | undefined] {
+  if (target.kind === 'offer_link') {
+    return ['WebOfferLink', { code: target.code }];
+  }
   if (target.kind === 'listing') {
     return [
       'Main',

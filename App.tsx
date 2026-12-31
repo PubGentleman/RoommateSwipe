@@ -27,6 +27,7 @@ import { RootNavigator } from "./navigation/RootNavigator";
 import { UNLINKED_WEB_SCREEN_PATHS } from "./navigation/unlinkedWebScreenPaths";
 import { getLegalLinkingScreens, getLegalPathAliases } from "./utils/legalRoutes";
 import { parseNativeDeepLink, savePendingNativeDeepLink } from "./utils/nativeDeepLink";
+import { savePendingOfferCode } from "./utils/offerLink";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
 import { SaveDestinationHost } from "./components/groupShare/SaveDestinationSheet";
@@ -158,6 +159,9 @@ function ThemedNavigation() {
               normalized = `/Explore/ExploreMain?viewListingId=${encodeURIComponent(nativeTarget.listingId)}`;
             } else if (nativeTarget?.kind === 'group_invite') {
               normalized = `/join/${encodeURIComponent(nativeTarget.code)}`;
+            } else if (nativeTarget?.kind === 'offer_link') {
+              // CTO-245: rhome://offer/:code opens the offer screen
+              normalized = `/offer/${encodeURIComponent(nativeTarget.code)}`;
             } else if (nativeTarget?.kind === 'groups_list' || /^\/groups\/accept\/?$/i.test(rawPathname)) {
               normalized = '/GroupsList';
             }
@@ -293,6 +297,8 @@ function ThemedNavigation() {
             WebSignUp: 'signup',
             // bugfix-batch-1222: referral links (https://rhomeapp.io/invite/RHOME-...) used to hit the NotFound '*' page.
             WebReferralInvite: 'invite/:code',
+            // CTO-245: admin offer links /offer/:code
+            WebOfferLink: 'offer/:code',
             WebAgentDashboard: 'agent',
             WebAgentGroups: 'agent/groups',
             WebAgentBuildGroup: 'agent/build-group',
@@ -428,6 +434,8 @@ function App() {
           const nativeTarget = parseNativeDeepLink(initialUrl);
           if (nativeTarget) {
             savePendingNativeDeepLink(nativeTarget);
+            // CTO-245: keep an offer link opened while signed out until the user signs in.
+            if (nativeTarget.kind === 'offer_link') savePendingOfferCode(nativeTarget.code);
             if (nativeTarget.kind === 'group_invite') {
               const { data: { user } } = await getAuthUser();
               if (!user) {
@@ -461,6 +469,8 @@ function App() {
           const nativeTarget = parseNativeDeepLink(event.url);
           if (nativeTarget) {
             savePendingNativeDeepLink(nativeTarget);
+            // CTO-245: keep an offer link opened while signed out until the user signs in.
+            if (nativeTarget.kind === 'offer_link') savePendingOfferCode(nativeTarget.code);
             if (nativeTarget.kind === 'group_invite') {
               const { data: { user } } = await getAuthUser();
               if (!user) {
