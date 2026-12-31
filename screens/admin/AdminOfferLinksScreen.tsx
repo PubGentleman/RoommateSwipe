@@ -285,6 +285,8 @@ function ListView(p: any) {
 
       {visible.length > 0 && desktop ? (
         <View style={[s.card, { padding: 0, overflow: 'hidden' }]} testID="offer-table">
+        <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ flex: 1, width: '100%', minWidth: 1060 }}>
           <View style={[s.tr, s.thead]}>
             {[T.colNameGift, T.colLink, T.colStatus, T.colUses, T.colExpiry, T.clicks, T.signups, T.redeemed, '', ''].map((h, i) => (
               <Text key={i} style={[s.th, colStyle(i)]}>{h}</Text>
@@ -299,12 +301,12 @@ function ListView(p: any) {
                   <Text style={s.sub}>{givesText(l.duration_value, l.duration_unit, l.plan)}</Text>
                 </View>
                 <Text style={[s.mono, colStyle(1)]} numberOfLines={1}>{l.alias || shortCode(l.token)}</Text>
-                <View style={colStyle(2)}><Pill status={st} /></View>
+                <View style={[colStyle(2), { alignItems: 'flex-start' }]}><Pill status={st} /></View>
                 <View style={[colStyle(3), { gap: 6, paddingRight: 12 }]}>
                   <Text style={s.cell}>{usesText(l.current_uses, l.max_uses)}</Text>
                   <Bar used={l.current_uses} max={l.max_uses} />
                 </View>
-                <Text style={[s.cell, colStyle(4)]}>{expiryText(l)}</Text>
+                <Text style={[s.cell, colStyle(4)]}>{l.expires_at && new Date(l.expires_at).getTime() > Date.now() ? formatDate(l.expires_at) : expiryText(l)}</Text>
                 <Text style={[s.cell, colStyle(5)]}>{l.clicks}</Text>
                 <Text style={[s.cell, colStyle(6)]}>{l.signups}</Text>
                 <Text style={[s.cell, colStyle(7)]}>{l.redemptions}</Text>
@@ -315,6 +317,8 @@ function ListView(p: any) {
               </Pressable>
             );
           })}
+          </View>
+        </ScrollView>
         </View>
       ) : null}
 
@@ -343,8 +347,9 @@ function ListView(p: any) {
 }
 
 function colStyle(i: number) {
-  const flex = [1.8, 1.35, 1.35, 1.5, 1.85, 0.8, 1, 1.1, 0.55, 0.5][i];
-  return { flex, minWidth: 0, justifyContent: i >= 8 ? 'center' : undefined } as any;
+  if (i >= 8) return { width: 44, flexGrow: 0, flexShrink: 0, flexBasis: 44 } as any;
+  const flex = [1.5, 1.1, 1.05, 1.2, 1.25, 0.55, 0.7, 0.8][i];
+  return { flex, flexBasis: 0, minWidth: 0 } as any;
 }
 
 function SettingsCard({ settings, onChanged }: any) {
@@ -882,13 +887,13 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
           const initials = String(nm).split(/\s+/).map((x: string) => x[0]).join('').slice(0, 2).toUpperCase();
           const meta = [r.is_new_user ? T.newAccount : T.existingAccount, r.platform === 'ios' ? 'iOS' : r.platform === 'android' ? 'Android' : r.platform === 'web' ? 'Web' : null].filter(Boolean).join(' · ');
           return (
-            <View key={r.redemption_id || i} style={[s.rowBetween, { gap: 10 }]}>
+            <View key={r.redemption_id || i} style={[s.rowBetween, { gap: 10 }, narrow && { flexWrap: 'wrap', rowGap: 0 }]}>
               <View style={s.avatar}><Text style={{ fontWeight: '700', color: C.ink }}>{initials}</Text></View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.name}>{nm}</Text>
                 <Text style={s.sub}>{meta}</Text>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
+              <View style={narrow ? { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, paddingLeft: 50 } : { alignItems: 'flex-end', flexShrink: 1 }}>
                 <Text style={s.cell}>{formatDate(r.redeemed_at)}</Text>
                 <Text style={s.sub}>{r.grant_revoked_at ? T.giftRevoked : r.pending_start ? T.startsAtLaunch : r.ends_at ? `${formatDate(r.starts_at)} – ${formatDate(r.ends_at)}` : ''}</Text>
                 {r.grant_id && !r.grant_revoked_at ? <Pressable accessibilityRole="button" onPress={() => revoke(r.grant_id)} style={s.linkBtn}><Text style={[s.linkText, { color: C.err }]}>{T.revokeGift}</Text></Pressable> : null}
@@ -945,7 +950,7 @@ const s = StyleSheet.create({
   search: { height: 48, borderRadius: 12, borderWidth: 1, borderColor: C.input, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 },
   searchInput: { flex: 1, fontSize: 16, color: C.ink, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}) },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  tr: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 },
+  tr: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8, minWidth: 1060 },
   thead: { minHeight: 44, backgroundColor: '#F7F8FA', borderBottomWidth: 1, borderBottomColor: C.line },
   th: { fontSize: 14, fontWeight: '600', color: C.muted },
   trow: { minHeight: 64, borderBottomWidth: 1, borderBottomColor: 'rgba(17,17,17,.06)' },

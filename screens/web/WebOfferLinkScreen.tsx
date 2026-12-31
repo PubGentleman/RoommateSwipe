@@ -193,7 +193,7 @@ export default function WebOfferLinkScreen() {
       eyebrow = T.successEyebrow; title = H(T.successTitle);
       const live = !!result?.ends_at && result?.pending_start === false;
       body = <>
-        <Text style={st.body}>{T.youHave}<Text style={st.hl}>{plan ? `${durationText(n, unit)} of ${planLabel(plan, 'public')}` : ''}</Text>.</Text>
+        <Text style={st.body}>{T.youHave}<Text style={st.hl}>{plan ? `${freeDurationText(n, unit)} of ${planLabel(plan, 'public')}` : ''}</Text>.</Text>
         {live ? <View style={st.note}><Feather name="calendar" size={18} color="#5F6368" /><Text style={[st.noteTitle, { flex: 1 }]}>{T.runsUntil(planLabel(plan, 'short'), formatDate(result!.ends_at))}</Text></View> : betaNote}
       </>;
       buttons = <><Btn label={T.explore} kind="primary" onPress={explore} /><Btn label={T.seePlan} kind="outline" onPress={() => go('Profile')} /></>;
@@ -245,7 +245,7 @@ export default function WebOfferLinkScreen() {
   const chips = (view === 'signedout' || view === 'signedin' || view === 'claiming') && preview?.new_accounts_only;
 
   const card = (
-    <OfferCardIn ready={view !== 'loading'} style={[st.card, desktop && st.cardDesktop, narrow && { marginHorizontal: 12, padding: 20 }]} testID="offer-link">
+    <OfferCardIn ready={view !== 'loading'} style={[st.card, desktop && st.cardDesktop, narrow && { marginHorizontal: 12, padding: 20, paddingTop: 48 }]} testID="offer-link">
       <OfferBadgeIn ready={view !== 'loading'} style={[st.badge, { backgroundColor: badge.bg }, badge.border && st.badgeBorder]}>
         {view === 'success' ? <OfferDrawnCheck color="#111111" size={30} /> : <Feather name={badge.icon as any} size={30} color={badge.color} />}
       </OfferBadgeIn>
