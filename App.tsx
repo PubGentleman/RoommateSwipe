@@ -620,7 +620,7 @@ function App() {
   );
 }
 
-let RootComponent;
+let RootComponent: any;
 try {
   RootComponent = Sentry.wrap(App);
 } catch {
