@@ -150,7 +150,7 @@ export function PublicBatch3Shell({ children, active }: { children: React.ReactN
             <Text style={[{ fontSize: 14, lineHeight: 20, color: B3.ink2, flexShrink: 1 }, FONT_BODY]}>
               <Text style={[{ fontWeight: '700', color: B3.ink }, FONT_BODY]}>Rhome</Text> · NYC only · 18+ · Tech platform, not a broker · Free to start for hosts and renters.
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, maxWidth: '100%', flexShrink: 1, minWidth: 0, ...(mobile ? { width: '100%' as const } : {}) }}>
               {[
                 { label: 'About', key: 'WebAbout' },
                 { label: 'Boroughs', key: 'WebCityAreas' },
