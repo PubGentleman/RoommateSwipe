@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { inviteLayout } from '../../utils/inviteShareLinks';
+import { GLASS_LABELED, glassScrollPadding } from '../../components/navigation/glassTabBarLayout';
 import { InviteOverlayContext } from '../../components/boost/inviteOverlay';
 import { INVITE_COPY } from '../../constants/boostDraftStrings';
 import { heading, DISPLAY_INVITE, InviteWebStyles } from '../../components/boost/InviteKit';
@@ -44,14 +45,17 @@ export function InviteFriendsFrame({ title, children, testID }: { title: string;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const layout = inviteLayout(width);
-  const bottomDistance = insets.bottom || 12;
+  // The web tab bar uses the CSS safe area, which the safe-area hook does not always report.
+  const bottomPadding: any = layout.wide ? 32 : Platform.OS === 'web'
+    ? `calc(${GLASS_LABELED.height + GLASS_LABELED.contentGap}px + max(${GLASS_LABELED.minBottom}px, ${Math.max(0, insets.bottom)}px, env(safe-area-inset-bottom, 0px)))`
+    : glassScrollPadding(insets.bottom);
   const body = (
     <ScrollView
       style={{ flex: 1, backgroundColor: T.canvas }}
       contentContainerStyle={{
         paddingTop: layout.wide ? 24 : Platform.OS === 'web' && width < 768 ? 20 : 8,
         paddingHorizontal: layout.side,
-        paddingBottom: layout.wide ? 32 : 70 + bottomDistance + 16,
+        paddingBottom: bottomPadding,
         width: '100%',
         maxWidth: layout.maxWidth,
         alignSelf: 'center',
