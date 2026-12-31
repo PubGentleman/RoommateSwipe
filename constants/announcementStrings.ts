@@ -71,6 +71,7 @@ export const ANNOUNCEMENT_STRINGS = {
   estimateTest: 'A test goes only to your own account.',
   channelsTitle: 'Choose how to send it',
   channelEmail: 'Email',
+  emailWaitingAddress: 'Waiting on mailing address',
   channelEmailDesc: 'Sent as marketing email. People who stopped marketing email from Rhome are excluded.',
   channelInApp: 'In-app',
   channelInAppDesc: 'A card at the top of Places and a row in Notifications.',

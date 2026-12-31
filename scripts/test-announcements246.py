@@ -141,6 +141,12 @@ try:
 
     # --- audience counts (skip rules)
     pa = j(sql("select public.admin_preview_audience_count('all', '{email,in_app,push,sms}')", user=admin))
+    check("email ready flag seeded false", db("select value::text from public.app_feature_flags where key='announcement_email_ready'"), "false")
+    check("held email preview is zero", (pa["by_channel"]["email"], pa["email_ready"]), (0, False))
+    # Existing eligibility assertions cover the future state when email is available.
+    db("update public.app_feature_flags set value='true'::jsonb where key='announcement_email_ready'")
+    pa = j(sql("select public.admin_preview_audience_count('all', '{email,in_app,push,sms}')", user=admin))
+    check("ready email preview counts recipients", (pa["by_channel"]["email"], pa["email_ready"]), (8, True))
     # eligible: admin + support + 4 renters + 2 hosts = 8 (deleted, restricted, banned, authbanned, 2 test excluded)
     check("all audience excludes deleted/restricted/banned/test", pa["recipients"], 8)
     check("by role", pa["by_role"], {"renter": 6, "host": 2})
@@ -307,9 +313,15 @@ try:
     check("delivered not claimed", ia["delivered"], None)
     ls = j(sql("select public.admin_list_announcements(100, 0)", user=admin))
     check("list carries in-app seen", [x for x in ls["items"] if x["id"] == eid][0]["in_app_seen"], 2)
+    db("update public.app_feature_flags set value='false'::jsonb where key='announcement_email_ready'")
+    for aud in ('all', 'renters', 'hosts', 'self'):
+        held = j(sql("select public.admin_preview_audience_count('%s')" % aud, user=admin))
+        check("held email preview zero for " + aud, held["by_channel"]["email"], 0)
     p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230265000_announcement_sms_flag.rollback.sql")])
     check("rollback 20261230265000_announcement_sms_flag.rollback.sql", p.returncode, 0)
     if p.returncode: print(p.stderr)
+    check("email flag removed by rollback", db("select count(*) from public.app_feature_flags where key='announcement_email_ready'"), "0")
+    check("rollback restores email preview", j(sql("select public.admin_preview_audience_count('all')", user=admin)).get("email_ready"), None)
     check("SMS flag removed by rollback", db("select count(*) from public.app_feature_flags where key='announcement_sms_enabled'"), "0")
     p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230264000_announcement_stats.rollback.sql")])
     check("rollback 20261230264000_announcement_stats.rollback.sql", p.returncode, 0)

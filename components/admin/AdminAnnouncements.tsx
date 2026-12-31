@@ -9,7 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import {
   listAnnouncements, createAnnouncement, updateAnnouncement, previewAudienceCount, sendAnnouncement,
   processAnnouncementDeliveries, setAnnouncementExtras, getAnnouncementDetail, retryAnnouncementChannel,
-  isRhomeLink,
+  isRhomeLink, getAnnouncementEmailReady,
   type Announcement, type AnnouncementAudience, type AnnouncementChannel, type ChannelStats,
 } from '../../services/announcementService';
 import EmailHtmlFrame from './EmailHtmlFrame';
@@ -169,10 +169,24 @@ function Composer({ draft, onExit, onDetail }: { draft: Announcement | null; onE
   });
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [emailReady, setEmailReady] = useState(false);
+  const [emailReadyLoaded, setEmailReadyLoaded] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void getAnnouncementEmailReady().then((ready) => {
+      if (!alive) return;
+      setEmailReady(ready);
+      setEmailReadyLoaded(true);
+      if (!ready) setD((x) => x.channels.includes('email') ? { ...x, channels: x.channels.filter((c) => c !== 'email') } : x);
+    });
+    return () => { alive = false; };
+  }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
 
   const saveDraft = useCallback(async (override?: Partial<Draft>): Promise<string | null> => {
     const cur = { ...d, ...(override ?? {}) };
+    const ready = emailReadyLoaded ? emailReady : await getAnnouncementEmailReady();
+    if (!ready) cur.channels = cur.channels.filter((c) => c !== 'email');
     if (!cur.title.trim() || !cur.body.trim()) return id;
     if (!isRhomeLink(cur.ctaUrl)) { setErr(S.buttonLinkInvalid); return null; }
     setSaving(true);
@@ -195,7 +209,7 @@ function Composer({ draft, onExit, onDetail }: { draft: Announcement | null; onE
     } finally {
       setSaving(false);
     }
-  }, [d, id]);
+  }, [d, id, emailReady, emailReadyLoaded]);
 
   // Drafts save automatically (debounced) once there is a title and a message.
   const first = useRef(true);
@@ -208,7 +222,8 @@ function Composer({ draft, onExit, onDetail }: { draft: Announcement | null; onE
   const next = async () => {
     if (step === 0 && (!d.title.trim() || !d.body.trim())) { setErr(S.needTitleMessage); return; }
     if (step === 0 && !isRhomeLink(d.ctaUrl)) { setErr(S.buttonLinkInvalid); return; }
-    if (step === 2 && d.channels.length === 0) { setErr(S.needChannel); return; }
+    const effectiveChannels = emailReady ? d.channels : d.channels.filter((c) => c !== 'email');
+    if (step === 2 && effectiveChannels.length === 0) { setErr(S.needChannel); return; }
     setErr(null);
     await saveDraft();
     setStep((s) => Math.min(4, s + 1));
@@ -218,10 +233,10 @@ function Composer({ draft, onExit, onDetail }: { draft: Announcement | null; onE
     <View style={{ gap: 14 }} testID={'announcements-step-' + step}>
       <Stepper step={step} onJump={(i) => { if (i < step) setStep(i); }} />
       {step === 0 ? <ComposeStep d={d} set={set} desktop={desktop} narrow={width < 430} /> : null}
-      {step === 1 ? <AudienceStep d={d} set={set} id={id} /> : null}
-      {step === 2 ? <ChannelsStep d={d} set={set} /> : null}
+      {step === 1 ? <AudienceStep d={d} set={set} id={id} emailReady={emailReady} /> : null}
+      {step === 2 ? <ChannelsStep d={d} set={set} emailReady={emailReady} /> : null}
       {step === 3 ? <PreviewStep d={d} /> : null}
-      {step === 4 ? <SendStep d={d} id={id} saveDraft={saveDraft} onDetail={onDetail} onExit={onExit} /> : null}
+      {step === 4 ? <SendStep d={emailReady ? d : { ...d, channels: d.channels.filter((c) => c !== 'email') }} id={id} saveDraft={saveDraft} onDetail={onDetail} onExit={onExit} /> : null}
       {err ? <Text accessibilityRole="alert" style={st.err}>{err}</Text> : null}
       {step < 4 ? (
         <View style={[st.actions, !desktop && { flexDirection: 'column-reverse' }]}>
@@ -315,15 +330,16 @@ function Choice({ selected, title, desc, onPress, disabled, right, testID }: { s
   );
 }
 
-function AudienceStep({ d, set, id }: { d: Draft; set: (p: Partial<Draft>) => void; id: string | null }) {
+function AudienceStep({ d, set, id, emailReady }: { d: Draft; set: (p: Partial<Draft>) => void; id: string | null; emailReady: boolean }) {
+  const [byChannel, setByChannel] = useState<Partial<Record<AnnouncementChannel, number>>>({});
   const [est, setEst] = useState<number | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   useEffect(() => {
     let alive = true;
     setState('loading');
-    previewAudienceCount({ audience: d.audience, channels: d.channels.length ? d.channels : undefined, id: id ?? undefined }).then((r) => {
+    previewAudienceCount({ audience: d.audience, channels: ['email', 'in_app', 'push'], id: undefined }).then((r) => {
       if (!alive) return;
-      if (r.ok && typeof r.recipients === 'number') { setEst(d.audience === 'self' ? 1 : r.recipients); setState('ok'); } else setState('error');
+      if (r.ok && typeof r.recipients === 'number') { setEst(d.audience === 'self' ? 1 : r.recipients); setByChannel(r.by_channel ?? {}); setState('ok'); } else setState('error');
     });
     return () => { alive = false; };
   }, [d.audience, d.channels.join(','), id]);
@@ -341,12 +357,20 @@ function AudienceStep({ d, set, id }: { d: Draft; set: (p: Partial<Draft>) => vo
         <Sub>{S.estimated}</Sub>
         <Text style={st.estimateNum}>{state === 'ok' && est !== null ? est.toLocaleString('en-US') : S.notTracked}</Text>
         <Sub>{d.audience === 'self' ? S.estimateTest : state === 'loading' ? S.estimateLoading : state === 'error' ? S.estimateUnavailable : ''}</Sub>
+        {state === 'ok' ? (['email', 'in_app', 'push'] as AnnouncementChannel[]).map((c) => (
+          <View key={c} style={[st.rowBetween, { marginTop: 6 }]} testID={'audience-count-' + c}>
+            <Text style={st.td}>{channelName(c)}</Text>
+            <Text style={[st.td, { flexShrink: 1, textAlign: 'right' }]}>
+              {c === 'email' && !emailReady ? '0 · ' + S.emailWaitingAddress : String((byChannel[c] ?? 0).toLocaleString('en-US'))}
+            </Text>
+          </View>
+        )) : null}
       </View>
     </Card>
   );
 }
 
-function ChannelsStep({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
+function ChannelsStep({ d, set, emailReady }: { d: Draft; set: (p: Partial<Draft>) => void; emailReady: boolean }) {
   const toggle = (c: AnnouncementChannel) => set({ channels: d.channels.includes(c) ? d.channels.filter((x) => x !== c) : [...d.channels, c] });
   const tLen = d.title.length;
   const bLen = d.body.length;
@@ -366,7 +390,7 @@ function ChannelsStep({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }
     <View style={{ gap: 14 }}>
       <Card style={{ gap: 12 }}>
         <H>{S.channelsTitle}</H>
-        <Choice selected={d.channels.includes('email')} title={S.channelEmail} desc={S.channelEmailDesc} onPress={() => toggle('email')} testID="channel-email" />
+        <Choice selected={emailReady && d.channels.includes('email')} disabled={!emailReady} title={S.channelEmail} desc={emailReady ? S.channelEmailDesc : S.emailWaitingAddress} onPress={() => { if (emailReady) toggle('email'); }} testID="channel-email" />
         <Choice selected={d.channels.includes('in_app')} title={S.channelInApp} desc={S.channelInAppDesc} onPress={() => toggle('in_app')} testID="channel-inapp" />
         <Choice selected={d.channels.includes('push')} title={S.channelPush} desc={S.channelPushDesc} onPress={() => toggle('push')} testID="channel-push" />
         <Choice selected={false} disabled title={S.channelText} desc={S.channelTextDesc} onPress={() => {}} right={<Pill text={S.comingLater} />} testID="channel-text" />

@@ -47,6 +47,7 @@ export interface AudiencePreview {
   is_test?: boolean;
   recipients?: number;
   by_channel?: Partial<Record<AnnouncementChannel, number>>;
+  email_ready?: boolean;
   by_role?: Record<string, number>;
   error?: string;
 }
@@ -75,6 +76,16 @@ export function updateAnnouncement(id: string, patch: { title?: string; bodyMark
 
 export function listAnnouncements(limit = 50, offset = 0) {
   return rpc<{ ok: boolean; items?: Announcement[]; total?: number; error?: string }>('admin_list_announcements', { p_limit: limit, p_offset: offset });
+}
+
+/** Server signal for the admin composer. Missing or failed reads keep Email disabled. */
+export async function getAnnouncementEmailReady(): Promise<boolean> {
+  try {
+    const { data, error } = await (supabase as any).rpc('get_public_app_flags');
+    return !error && !!data && data.announcement_email_ready === true;
+  } catch {
+    return false;
+  }
 }
 
 export function previewAudienceCount(input: { id?: string; audience?: AnnouncementAudience; channels?: AnnouncementChannel[] }) {
