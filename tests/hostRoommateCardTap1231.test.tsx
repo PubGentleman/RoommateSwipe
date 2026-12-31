@@ -511,7 +511,8 @@ describe('Host deck actions and undo', () => {
 
   it('supports the desktop keyboard shortcuts', async () => {
     await mount();
-    expect(text(render())).toContain('← Pass · Z Undo · S Super · → Like · B Save · Enter Profile');
+    expect(text(render())).toContain('← Pass · Z Undo · S Super · → Like');
+    expect(text(render())).not.toContain('B Save · Enter Profile');
     key('ArrowUp');
     expect(profileOpen()).toBe(true);
     key('Escape');

@@ -127,12 +127,12 @@ export function DeckPageHeader({ title }: { title: string }) {
   );
 }
 
-export function DeckKeyboardHint({ kind = 'profile' }: { kind?: 'profile' | 'group' }) {
-  const { width } = useWindowDimensions();
-  if (Platform.OS !== 'web' || width < 1024) return null;
+export function DeckKeyboardHint(_props: { kind?: 'profile' | 'group' } = {}) {
+  const { width, height } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width < 1024 || height < 800) return null;
   return (
-    <Text testID="deck-keyboard-hint" style={st.keyboard}>
-      {'← Pass · Z Undo · S Super · → Like · B Save · Enter ' + (kind === 'group' ? 'Group' : 'Profile')}
+    <Text testID="deck-keyboard-hint" numberOfLines={1} style={[st.keyboard, { whiteSpace: 'nowrap' } as any]}>
+      {'← Pass · Z Undo · S Super · → Like'}
     </Text>
   );
 }

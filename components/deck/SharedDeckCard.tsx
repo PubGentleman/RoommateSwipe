@@ -54,7 +54,7 @@ export function DeckCardShell({
         accessibilityRole="button"
         role="button"
         accessibilityLabel={label}
-        {...(Platform.OS === 'web' ? ({ dataSet: { hostRoommateCard: 'true' } } as any) : {})}
+        {...(Platform.OS === 'web' ? ({ dataSet: { hostRoommateCard: 'true' }, 'aria-keyshortcuts': bookmark ? 'Enter B' : 'Enter' } as any) : {})}
         style={({ focused }: any) => [
           st.card,
           typeof style === 'function' ? (style as any)({ focused }) : style,
@@ -98,8 +98,9 @@ export function DeckViewFullProfile({ testID, label = 'View full profile', inset
   );
 }
 
-export function DeckBookmark({ firstName, saved, onToggle, reducedMotion, testID, labels }: {
+export function DeckBookmark({ firstName, saved, onToggle, reducedMotion, testID, labels, shortcutTooltip = false }: {
   firstName: string;
+  shortcutTooltip?: boolean;
   labels?: { save: string; remove: string };
   saved: boolean;
   onToggle: () => void;
@@ -108,6 +109,14 @@ export function DeckBookmark({ firstName, saved, onToggle, reducedMotion, testID
 }) {
   const scale = useRef(new Animated.Value(1)).current;
   const previous = useRef(saved);
+  const bookmarkRef = useRef<any>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = bookmarkRef.current;
+    if (!node || typeof node.setAttribute !== 'function') return;
+    if (shortcutTooltip) node.setAttribute('title', (saved ? (labels?.remove ?? 'Remove ' + firstName + ' from Shortlist') : (labels?.save ?? 'Save ' + firstName + ' to Shortlist')) + ' · B Save');
+    else node.removeAttribute('title');
+  });
   useEffect(() => {
     const wasSaved = previous.current;
     previous.current = saved;
@@ -128,6 +137,7 @@ export function DeckBookmark({ firstName, saved, onToggle, reducedMotion, testID
 
   return (
     <Pressable
+      ref={bookmarkRef}
       onPress={(e) => {
         e?.stopPropagation?.();
         onToggle();
