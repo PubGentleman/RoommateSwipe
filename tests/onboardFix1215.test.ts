@@ -72,9 +72,9 @@ describe('onboard-fix-1215 move-in date step', () => {
     expect(moveInDateToSave('2027-01-15')).toEqual({ move_in_date: '2027-01-15' });
   });
   it('first-time onboarding shows the step even while MATCHING_GAPS_ENABLED is off', () => {
-    const web = read('screens/web/WebFirstProfileWizardScreen.tsx');
+    const web = read('screens/web/WebPlaceSeekerOnboardingScreen.tsx');
     expect(web).not.toMatch(/useState\(!MATCHING_GAPS_ENABLED\)/);
-    expect(web).toMatch(/dateOnly=\{!MATCHING_GAPS_ENABLED\}/);
+    expect(web).toMatch(/moveInDateProblem\(moveInDate, \{ savedMoveIn \}\)/);
     const native = read('screens/shared/ProfileQuestionnaireScreen.tsx');
     expect(native).not.toMatch(/MATCHING_GAPS_ENABLED \? \(\['moveBasics'\]/);
     expect(native).toMatch(/dateOnly=\{!MATCHING_GAPS_ENABLED\}/);

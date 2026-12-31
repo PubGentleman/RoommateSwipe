@@ -98,17 +98,14 @@ describe('first-profile wizard name step', () => {
       photo={{ uploading: false, onPick: noop, onRemove: noop, googlePhoto: null, onUseGoogle: noop }}
       payoff={{ headline: '', detail: '', onExplore: noop, onBoost: noop, finishing: null, boostLabel: '' }} width={1200} nameTouched={touched} />,
   ));
-  it('renders two boxes: First name and Last name', () => {
+  it('step 2 does not ask for the name collected at signup', () => {
     const html = view();
-    expect(html).toContain('data-testid="first-name-input"');
-    expect(html).toContain('data-testid="last-name-input"');
-    expect(html).not.toContain('data-testid="name-input"');
+    expect(html).not.toContain('data-testid="first-name-input"');
+    expect(html).not.toContain('data-testid="last-name-input"');
+    expect(html).toContain('Add your photos');
   });
-  it('inline error appears only after the box was left empty', () => {
-    expect(view()).not.toContain('first-name-error');
-    const html = view(EMPTY_DRAFT, { first: true, last: false });
-    expect(html).toContain('data-testid="first-name-error"');
-    expect(html).not.toContain('data-testid="last-name-error"');
+  it('step 2 has no separate name validation', () => {
+    expect(view(EMPTY_DRAFT, { first: true, last: false })).not.toContain('first-name-error');
   });
   it('editing a box keeps fullName = "First Last"', () => {
     const d1 = withNameParts(EMPTY_DRAFT, { firstName: 'Jane' });

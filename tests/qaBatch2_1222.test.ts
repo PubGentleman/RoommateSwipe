@@ -42,8 +42,8 @@ describe('QA batch 2 (Dec 22 2026)', () => {
     expect(src).toContain('onboarding-name-summary');
   });
 
-  it('first-profile wizard skips the name step when the name is already saved', () => {
-    expect(read('screens/web/WebFirstProfileWizardScreen.tsx')).toContain("WIZARD_STEPS[next]?.id === 'name' && stepComplete('name', d)");
+  it('first-profile wizard saves photos and bio and skips the removed name step', () => {
+    expect(read('screens/web/WebFirstProfileWizardScreen.tsx')).toContain("await saveStep('photo', draft)");
   });
 
   it('roommate onboarding skips budget / move-in already answered', () => {

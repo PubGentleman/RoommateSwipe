@@ -65,17 +65,18 @@ interface Props {
   initialIntent?: string;
   initialSubIntent?: string;
   initialListingPref?: string;
+  rememberSelection?: boolean;
 }
 
-export default function WhatAreYouLookingForScreen({ onComplete, isSettings }: Props) {
+export default function WhatAreYouLookingForScreen({ onComplete, isSettings, rememberSelection, initialIntent }: Props) {
   if (Platform.OS === 'web') {
-    return <WebWhatAreYouLookingForScreen onComplete={() => onComplete()} isSettings={isSettings} />;
+    return <WebWhatAreYouLookingForScreen onComplete={(action) => action ? onComplete(action) : onComplete()} isSettings={isSettings} initialIntent={rememberSelection ? initialIntent : undefined} />;
   }
 
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
   const { applyLocalProfileData } = useAuth() as any;
-  const [selectedPath, setSelectedPath] = useState<string>('roommates');
+  const [selectedPath, setSelectedPath] = useState<string>(rememberSelection && initialIntent === 'entire_apartment' ? 'entire_apartment' : 'roommates');
   const [bedrooms, setBedrooms] = useState<BedroomChoice | null>(null);
   const [groupChoice, setGroupChoice] = useState<WholeApartmentGroupChoice>('on_my_own');
   const [saving, setSaving] = useState(false);

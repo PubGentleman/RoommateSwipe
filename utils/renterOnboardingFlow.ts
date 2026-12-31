@@ -18,3 +18,12 @@ export function nextAfterApartmentPrefs(): 'WebOccupationPicker' {
 export function nextAfterOccupation(): 'WebProfileQuestionnaire' {
   return 'WebProfileQuestionnaire';
 }
+
+ // The latest intent chosen in this session, so going back from step 2 changes the next route immediately.
+let latestIntent: { userId: string; searchType: string } | null = null;
+export function rememberRenterIntent(userId: string, searchType: string) {
+  latestIntent = { userId, searchType };
+}
+export function lastChosenRenterIntent(userId: string): string | null {
+  return latestIntent && latestIntent.userId === userId ? latestIntent.searchType : null;
+}
