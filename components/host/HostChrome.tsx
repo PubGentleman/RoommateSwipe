@@ -1,4 +1,4 @@
-import { useBatch4ShellActive } from './navigation/Batch4Shell';
+import { useBatch4ShellActive } from '../navigation/Batch4Shell';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Modal, ScrollView, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
