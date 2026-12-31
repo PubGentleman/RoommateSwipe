@@ -1,10 +1,11 @@
+import { attachmentSizeBytes, isHttpUrl, isUuid, rhomeListingIdFromUrl } from '../utils/sharedMedia';
 import { supabase } from '../lib/supabase';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { resolveMediaUrls } from './signedMediaService';
+import { resolveMediaUrls, pathOfRef, SIGNED_URL_TTL_SECONDS } from './signedMediaService';
 
 const BUCKET = 'chat-attachments';
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -314,6 +315,8 @@ export async function getConversationMedia(matchId: string, groupId?: string | n
 
 export interface SharedFileItem {
   url: string;
+  path?: string;
+  sourceUrl?: string;
   name: string;
   sizeBytes?: number;
   mimeType?: string;
@@ -325,6 +328,9 @@ export interface SharedLinkItem {
   url: string;
   domain: string;
   snippet: string;
+  listingId?: string;
+  senderId?: string;
+  senderName?: string;
   messageId: string;
   createdAt: string;
 }
@@ -335,7 +341,7 @@ export interface ConversationSharedMedia {
   links: SharedLinkItem[];
 }
 
-const URL_RE = /https?:\/\/[^\s<>"'()]+/gi;
+const URL_RE = /(?:https?|rhome):\/\/[^\s<>"'()]+/gi;
 
 export async function getConversationSharedMedia(
   matchId: string,
@@ -345,13 +351,13 @@ export async function getConversationSharedMedia(
   const { data, error } = gid
     ? await supabase
         .from('group_messages')
-        .select('id, content, metadata, message_type, created_at')
+        .select('id, content, metadata, message_type, created_at, sender_id')
         .eq('group_id', gid)
         .order('created_at', { ascending: false })
         .limit(200)
     : await supabase
         .from('messages')
-        .select('id, content, metadata, message_type, created_at')
+        .select('id, content, metadata, message_type, created_at, sender_id')
         .eq('match_id', matchId)
         .order('created_at', { ascending: false })
         .limit(200);
@@ -363,7 +369,8 @@ export async function getConversationSharedMedia(
   const links: SharedLinkItem[] = [];
   const seenUrls = new Set<string>();
 
-  (data || []).forEach((msg: any) => {
+  const sorted = [...(data || [])].sort((a: any, b: any) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+  sorted.forEach((msg: any) => {
     const type = String(msg.message_type || '').toLowerCase();
     const meta = msg.metadata || {};
 
@@ -378,15 +385,27 @@ export async function getConversationSharedMedia(
     }
 
     const text = typeof msg.content === 'string' ? msg.content : '';
+    const senderId = msg.sender_id ? String(msg.sender_id) : undefined;
+    if (meta.kind === 'listing_share' && isUuid(meta.listing_id)) {
+      const listingId = String(meta.listing_id).toLowerCase();
+      const key = 'listing:' + listingId;
+      if (!seenUrls.has(key)) {
+        seenUrls.add(key);
+        links.push({ url: 'https://rhomeapp.io/l/' + listingId, domain: 'rhomeapp.io', snippet: text, listingId, senderId, messageId: msg.id, createdAt: msg.created_at });
+      }
+    }
     const matches = text.match(URL_RE);
     if (matches) {
       for (const rawUrl of matches) {
         const cleaned = rawUrl.replace(/[.,!?;:]+$/, '');
-        if (seenUrls.has(cleaned)) continue;
-        seenUrls.add(cleaned);
+        const listingId = rhomeListingIdFromUrl(cleaned);
+        if (!listingId && !isHttpUrl(cleaned)) continue;
+        const key = listingId ? 'listing:' + listingId : cleaned;
+        if (seenUrls.has(key)) continue;
+        seenUrls.add(key);
         let domain = cleaned;
         try {
-          domain = new URL(cleaned).hostname.replace(/^www\./, '');
+          domain = listingId ? 'rhomeapp.io' : new URL(cleaned).hostname.replace(/^www\./, '');
         } catch {
           /* keep raw */
         }
@@ -394,12 +413,30 @@ export async function getConversationSharedMedia(
           url: cleaned,
           domain,
           snippet: text.length > 96 ? text.slice(0, 96) + '…' : text,
+          ...(listingId ? { listingId } : {}),
+          senderId,
           messageId: msg.id,
           createdAt: msg.created_at,
         });
       }
     }
   });
+
+  const senderIds = [...new Set(links.map((l) => l.senderId).filter((id): id is string => !!id))];
+  const sendersPromise = (async () => {
+    if (!senderIds.length) return;
+    try {
+      const { data: senders } = await supabase.from('users').select('id, display_name, first_name').in('id', senderIds);
+      const names = new Map<string, string>();
+      for (const u of (senders || []) as any[]) {
+        const name = String(u.display_name || u.first_name || '').trim();
+        if (name) names.set(String(u.id), name);
+      }
+      for (const l of links) {
+        if (l.senderId && names.has(l.senderId)) l.senderName = names.get(l.senderId);
+      }
+    } catch { /* Sender name is optional; existing messages do not require a migration. */ }
+  })();
 
   const [fullPhotos, thumbPhotos, fileUrls] = await Promise.all([
     resolveMediaUrls(BUCKET, rawPhotos.map((r) => ({ path: r.img.path, url: r.img.url }))),
@@ -419,13 +456,30 @@ export async function getConversationSharedMedia(
   const files: SharedFileItem[] = rawFiles
     .map((r, i) => ({
       url: fileUrls[i] || r.file.url || r.file.fileUrl || r.file.file_url || '',
+      path: r.file.path || undefined,
+      sourceUrl: r.file.url || r.file.fileUrl || r.file.file_url || undefined,
       name: String(r.file.name || r.file.fileName || r.file.filename || 'Shared file'),
-      sizeBytes: typeof r.file.size === 'number' ? r.file.size : (typeof r.file.fileSize === 'number' ? r.file.fileSize : undefined),
+      sizeBytes: attachmentSizeBytes(r.file),
       mimeType: r.file.mimeType || r.file.mime_type || undefined,
       messageId: r.messageId,
       createdAt: r.createdAt,
     }))
     .filter((f) => !!f.url || !!f.name);
 
+  await sendersPromise;
   return { photos, files, links };
+}
+
+/** Resolve a fresh URL when the user opens a shared file. */
+export async function resolveSharedFileUrl(file: SharedFileItem): Promise<string> {
+  const original = file.sourceUrl || file.url;
+  const path = pathOfRef(BUCKET, { path: file.path, url: original });
+  let url: string | null | undefined = original;
+  if (path) {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
+    if (error) throw error;
+    url = data?.signedUrl;
+  }
+  if (!isHttpUrl(url)) throw new Error("Couldn't open this file. Try again.");
+  return url as string;
 }

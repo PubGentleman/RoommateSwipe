@@ -40,7 +40,8 @@ type Destination = { web: string; tab?: string; screen?: string; root?: string; 
 
 export const Batch4ShellContext = React.createContext(false);
 
-function PiGlassTabs({ host, tabs, unreadMessages, go }: {
+function PiGlassTabs({ active, host, tabs, unreadMessages, go }: {
+  active?: string;
   host: boolean;
   tabs: (Destination & { key: string; index: number })[];
   unreadMessages: number;
@@ -70,7 +71,7 @@ function PiGlassTabs({ host, tabs, unreadMessages, go }: {
         key: t.key,
         label: t.label,
         icon: icons[t.index],
-        selected: false,
+        selected: active === t.key,
         badge: t.key === 'Messages' ? unreadMessages : 0,
         onPress: () => go(t),
         role: 'tab' as const,
@@ -80,7 +81,7 @@ function PiGlassTabs({ host, tabs, unreadMessages, go }: {
   );
 }
 
-export default function Batch4Shell({ children, screen }: { children: React.ReactNode; screen: 'pi' | 'media' }) {
+export default function Batch4Shell({ children, screen, customMobileHeader }: { children: React.ReactNode; screen: 'pi' | 'media'; customMobileHeader?: boolean }) {
   const navigation = useNavigation<any>();
   const { user } = useAuth() as any;
   const actions = useModeActions();
@@ -211,7 +212,7 @@ export default function Batch4Shell({ children, screen }: { children: React.Reac
   return (
     <Batch4ShellContext.Provider value={true}>
       <View style={{ flex: 1, minHeight: 0, flexDirection: desktop ? 'row' : 'column', backgroundColor: '#F2F3F5' }} testID="batch4-shell">
-        {desktop ? <View style={s.rail}>{account(false)}</View> : (
+        {desktop ? <View style={s.rail}>{account(false)}</View> : customMobileHeader ? null : (
           <View style={{ backgroundColor: '#FFFFFF', paddingTop: web ? 0 : insets.top }}>
             <View style={s.mobileHeader}>
               <Pressable onPress={() => setDrawer(true)} accessibilityRole="button" accessibilityLabel="Open account menu" style={{ minHeight: 44, justifyContent: 'center' }} testID="batch4-logo">
@@ -238,10 +239,10 @@ export default function Batch4Shell({ children, screen }: { children: React.Reac
             </View>
           ) : null}
           <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
-          {!desktop && screen === 'pi' ? (
-            <PiGlassTabs host={host} tabs={tabs} unreadMessages={unreadMessages} go={go} />
+          {!desktop && (screen === 'pi' || screen === 'media') ? (
+            <PiGlassTabs active={screen === 'media' ? 'Messages' : undefined} host={host} tabs={tabs} unreadMessages={unreadMessages} go={go} />
           ) : null}
-          {!desktop && screen === 'media' && !web ? <View style={{ height: insets.bottom, backgroundColor: '#F2F3F5' }} /> : null}
+          
         </View>
         {!desktop ? (
           <Modal visible={drawer} transparent animationType="fade" onRequestClose={() => setDrawer(false)}>
