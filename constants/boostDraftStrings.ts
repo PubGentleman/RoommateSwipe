@@ -119,11 +119,12 @@ export const BOOST_COPY = {
   badgeA11y: 'Boosted profile',
 } as const;
 
+/** BLOCKER BEFORE DEPLOY: Legal requires the real postal address. */
+export const POSTAL_ADDRESS = 'ADDRESS_PENDING';
+
 export const INVITE_COPY = {
   screenTitle: 'Invite friends',
-  kicker: 'Invite friends, earn boosts',
   headline: 'You both get +1 boost',
-  body: 'When a friend joins with your code and finishes signing up, you each get 1 boost.',
   codeLabel: 'Your invite code',
   copyCode: 'Copy code',
   shareLink: 'Share link',
@@ -132,7 +133,8 @@ export const INVITE_COPY = {
   codeCopied: 'Code copied',
   linkCopied: 'Link copied',
   shareText: (code: string) =>
-    `Join me on Rhome to find roommates in NYC. Use my invite code ${code}: https://rhomeapp.io/invite/${code}. When you finish signing up, we both get a profile boost.`,
+    'Join me on Rhome to find roommates in NYC: https://rhomeapp.io/invite/' + encodeURIComponent(code)
+    + ' Finish signing up and we both get a 24-hour profile boost. 18+.',
   progressTitle: 'Invite progress',
   invited: 'Invited',
   joined: 'Joined',
@@ -144,7 +146,74 @@ export const INVITE_COPY = {
   how: ['1. Share your link or code.', `2. ${FINISH_SIGNUP_DEFINITION}`, '3. You both get +1 boost.'],
   entryTitle: 'Invite friends',
   entryLine: 'Invite friends. You both get +1 boost.',
+  // Draft, pending Editor/Legal: invite text/email redesign.
+  kicker: 'Earn profile boosts',
+  body: 'When a friend joins with your link and finishes signing up, you each get 1 boost.',
+  textFriend: 'Text a friend',
+  emailFriend: 'Email a friend',
+  moreWays: 'More ways to share',
+  backupTitle: 'Or share your code',
+  copyLink: 'Copy link',
+  copied: 'Copied',
+  smsBody: (code: string) =>
+    'Join me on Rhome to find roommates in NYC: https://rhomeapp.io/invite/' + encodeURIComponent(code)
+    + ' Finish signing up and we both get a 24-hour profile boost. 18+.',
+  emailSubject: 'Join me on Rhome to find roommates in NYC',
+  emailBody: (code: string) =>
+    'Hi,\n\nJoin me on Rhome to find roommates in NYC. Sign up with my invite link:\n'
+    + 'https://rhomeapp.io/invite/' + encodeURIComponent(code)
+    + "\n\nWhen you finish signing up, we both get a 24-hour profile boost. If the link doesn't work, use my invite code: "
+    + code + '\n\nRhome is for New York City and for people 18 or older.'
+    + '\n\nSent by a friend using Rhome. Always Rhome Inc., ' + POSTAL_ADDRESS
+    + '. To stop getting Rhome invites, visit https://rhomeapp.io/invite-optout',
+  shareSheetText: 'Join me on Rhome to find roommates in NYC. Finish signing up and we both get a profile boost. 18+.',
+  qrTitle: 'Invite a friend in person',
+  qrBody: 'Your friend can scan this code with their phone camera to open your invite link.',
+  qrLoading: 'Your QR code will appear when your invite link loads.',
+  qrError: 'QR code unavailable. Copy your invite link instead.',
+  loadingLink: 'Loading your invite link…',
+  loadingProgress: 'Loading your invite progress…',
+  errorTitle: "We couldn't load your invite link",
+  errorBody: 'Check your connection and try again.',
+  retry: 'Try again',
+  unavailableTitle: 'Invite sharing is not available right now.',
+  unavailableBody: 'Come back later to share your invite link.',
+  codeUnavailable: 'Invite code unavailable',
+  linkUnavailable: 'Invite link unavailable',
+  progressUnavailable: 'Your invite progress is unavailable right now.',
+  audience: 'Rhome is for New York City and for people 18 or older.',
+  close: 'Close',
+  mailFallbackTitle: "Mail app didn't open?",
+  mailFallbackBody: 'If no mail app opened, copy the email and paste it into your mail service.',
+  subjectLabel: 'Subject',
+  copyEmail: 'Copy email',
+  emailCopied: 'Email copied',
+  retryMail: 'Try mail app again',
+  smsFallbackTitle: "Couldn't open Messages",
+  smsFallbackBody: 'Copy the invite message and paste it into a text, or share it another way.',
+  copyMessage: 'Copy invite message',
+  messageCopied: 'Invite message copied',
+  shareUnavailableCopied: 'Sharing menu unavailable. Link copied.',
+  shareFailedTitle: "Couldn't open sharing",
+  shareFailedBody: 'Copy your invite link or invite message instead.',
+  copyFailedTitle: "Couldn't copy automatically",
+  copyFailedBody: 'Select and copy the text below.',
+  retryCopy: 'Try copying again',
+  a11yBack: 'Back',
+  a11yTextHint: 'Opens Messages with your invite prefilled.',
+  a11yEmailHint: 'Opens your mail app with your invite prefilled.',
+  a11yShareHint: 'Opens sharing options, or copies your invite link if sharing is unavailable.',
+  a11yCopyCode: 'Copy invite code',
+  a11yCopyLink: 'Copy invite link',
+  a11yCopiedCode: 'Copied invite code',
+  a11yCopiedLink: 'Copied invite link',
+  a11yCode: (code: string) => 'Invite code ' + code.split('').join(' '),
+  a11yLink: 'Invite link',
+  a11yMessage: 'Invite message',
+  a11yQr: 'QR code for your invite link',
 } as const;
+
+export const INVITE_EMAIL_SUBJECT_PREFIX = 'Subject: '; // Draft, pending Editor/Legal
 
 export const LANDING_COPY = {
   tag: 'NYC roommates, matched by lifestyle',
