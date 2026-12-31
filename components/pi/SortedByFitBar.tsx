@@ -156,7 +156,7 @@ export function FitReasonLine({ reason, score }: { reason: string; score: number
   return (
     <View style={st.reason} testID="sorted-by-fit-reason">
       <PiBadge size={20} />
-      <Text style={st.reasonText} numberOfLines={2}>{score != null ? `Fit ${score}% · ` : ''}{reason}</Text>
+      <Text style={st.reasonText} numberOfLines={2}>{score != null ? `${score}% match · ` : ''}{reason}</Text>
     </View>
   );
 }

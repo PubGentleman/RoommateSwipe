@@ -84,6 +84,7 @@ import {
 import { LEASE_TERM_OPTIONS } from '../../utils/leaseTerm';
 import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
+import { discoverSignupNudgeAfter } from '../../utils/discoverSignupNudge';
 import { FitEditorFields, FitReasonLine, loadFitWeights } from '../../components/pi/SortedByFitBar';
 import { moveBasicsMissing } from '../../supabase/functions/_shared/matching/moveBasics';
 import { sortListingsByFit, sortedByFitInputsFromProfile, type SortedByFitInputs } from '../../utils/sortedByFit';
@@ -1233,6 +1234,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </Pressable>
             </View>
           ) : null}
+          {loadState === 'ready' && filteredListings.length === 0 && !authUser && !nudgeDismissal.dismissed ? (
+            <DiscoverSignupNudge
+              mobile={compactMobile}
+              onDismiss={nudgeDismissal.dismiss}
+              onSignIn={() => { try { nav.navigate('Login' as any); } catch { /* no-op */ } }}
+              onSignUp={() => { try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ } }}
+            />
+          ) : null}
           {/* Pass 20: sort header lives in its own full-width row, outside the card flow, so the card grid starts in column 1. */}
           {loadState === 'ready' && displayListings.map((l, discoverIdx) => {
             const whole = l.type === 'Entire Unit';
@@ -1241,11 +1250,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             const cardFit = fr ? myFit.fitFor(l) : null;
             const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
             const shortlist = groupSeeker && !!myGroupId && listingEligibleForGroup(l as any);
-            const nudgeCount = displayListings.length;
-            const nudgeAfter = nudgeCount <= 6 ? nudgeCount : marketCols >= 4 ? 8 : 6;
-            // At most two: the first placement, then once more after card 24.
-            const showNudgeHere = !authUser && !nudgeDismissal.dismissed && nudgeCount > 0 &&
-              (discoverIdx === nudgeAfter - 1 || discoverIdx === 23);
+            const showNudgeHere = !authUser && !nudgeDismissal.dismissed &&
+              discoverSignupNudgeAfter(displayListings.length, marketCols).includes(discoverIdx + 1);
             const card = (
               <A1ApartmentCard
                 onCopyLink={cardCopyLinkMenu}
