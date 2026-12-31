@@ -65,7 +65,7 @@ export default function TermsOfServiceScreen() {
     <LegalD3Page
       doc="terms"
       title="Terms of Service"
-      date="Last Updated: December 24, 2026"
+      date="Last Updated: December 31, 2026"
       toc={TOC_ITEMS.map((item) => ({ id: 't' + item.num, num: item.num, label: item.label }))}
       tocLabel="CONTENTS"
       hideHeader
@@ -80,7 +80,7 @@ export default function TermsOfServiceScreen() {
         <Text accessibilityRole="header" style={nativeS.h1}>Terms of Service</Text>
         <View style={nativeS.dateBadge}>
             <Feather name="calendar" size={15} color={LEGAL_D3.secondary} />
-            <Text style={nativeS.dateText}>Last Updated: December 24, 2026</Text>
+            <Text style={nativeS.dateText}>Last Updated: December 31, 2026</Text>
           </View>
         <Text style={nativeS.subtitle}>Please read these terms carefully. By using Rhome, you agree to be bound by these Terms of Service.</Text>
         </View>

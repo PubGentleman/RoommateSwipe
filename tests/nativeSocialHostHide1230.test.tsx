@@ -72,6 +72,7 @@ vi.mock('react-native-svg', () => ({ default: 'Svg', Path: 'Path', Circle: 'Circ
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ register: vi.fn(), login: vi.fn(), setAuthView: vi.fn() }) }));
 vi.mock('../contexts/ConfirmContext', () => ({ useConfirm: () => ({ alert: vi.fn() }) }));
+vi.mock('@expo/vector-icons', () => ({ Ionicons: () => null, Feather: () => null }));
 vi.mock('../components/VectorIcons', () => ({ Feather: 'Feather' }));
 vi.mock('../components/RhomeLogo', () => ({ RhomeLogo: 'Logo' }));
 vi.mock('expo-image-picker', () => ({}));
