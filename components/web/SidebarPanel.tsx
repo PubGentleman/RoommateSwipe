@@ -1,3 +1,4 @@
+import { INVITE_COPY } from '../../constants/boostDraftStrings';
 import { useUnreadMessageBadge } from '../../hooks/useUnreadMessageBadge';
 import { RhomeTabBar, type RhomeTabBarItem } from '../navigation/RhomeTabBar';
 import { useGlassTabBarReplacedByDock } from '../navigation/glassTabBarDock';
@@ -728,6 +729,24 @@ function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; o
   const titleKey = activeKey.replace(/(Main|List)$/, '');
   const title = MOBILE_TITLES[activeKey] || MOBILE_TITLES[titleKey] || (titleKey.startsWith('Web') ? titleKey.slice(3) : titleKey).replace(/([a-z])([A-Z])/g, '$1 $2');
   const navigation = useNavigation<any>();
+  if (activeKey === 'WebInviteFriends') {
+    return (
+      <View testID="mobile-discover-topbar" style={[ss.discoverTop, { height: 60, justifyContent: 'space-between', borderBottomColor: 'rgba(17,17,17,.06)' }]}>
+        <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel={INVITE_COPY.a11yOpenMenu} testID="top-bar-logo-button" style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+          <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
+        </Pressable>
+        <Pressable
+          onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* */ } }}
+          accessibilityRole="button"
+          accessibilityLabel={INVITE_COPY.a11yPi}
+          testID="top-bar-pi-button"
+          style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: '#111111', fontWeight: '800', fontSize: 22, fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>π</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={ss.discoverTop} testID="mobile-discover-topbar">
       <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="top-bar-logo-button" style={{ minHeight: 44, justifyContent: 'center' }}>

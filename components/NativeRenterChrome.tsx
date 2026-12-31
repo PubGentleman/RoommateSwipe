@@ -1,3 +1,5 @@
+import { useFocusEffect } from '@react-navigation/native';
+import { INVITE_COPY } from '../constants/boostDraftStrings';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useChatFocused } from '../utils/chatLayout';
 import { View, Text, Pressable, TextInput, StyleSheet, Modal, ScrollView, Image, Platform } from 'react-native';
@@ -28,6 +30,8 @@ interface ShellValue {
   active: boolean;
   routeName: string;
   openDrawer: () => void;
+  inviteHeader?: boolean;
+  setInviteHeader?: (active: boolean) => void;
 }
 const NativeRenterShellContext = createContext<ShellValue>({ active: false, routeName: 'Discover', openDrawer: () => undefined });
 
@@ -51,8 +55,9 @@ const TITLES: Record<string, string> = {
 
 export function NativeRenterShellProvider({ routeName, children, hideTopBar = false }: { routeName: string; children: React.ReactNode; hideTopBar?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [inviteHeader, setInviteHeader] = useState(false);
   const chatFocused = useChatFocused();
-  const value = useMemo(() => ({ active: Platform.OS !== 'web', routeName, openDrawer: () => setOpen(true) }), [routeName]);
+  const value = useMemo(() => ({ active: Platform.OS !== 'web', routeName, openDrawer: () => setOpen(true), inviteHeader, setInviteHeader }), [routeName, inviteHeader]);
   if (Platform.OS === 'web') return <>{children}</>;
   return (
     <NativeRenterShellContext.Provider value={value}>
@@ -84,8 +89,33 @@ export function NativePiButton() {
 function NativeRenterTopBar() {
   const insets = useSafeAreaInsets();
   const { isDark, theme } = useTheme();
-  const { routeName, openDrawer } = useContext(NativeRenterShellContext);
+  const { routeName, openDrawer, inviteHeader } = useContext(NativeRenterShellContext);
   const isRooms = routeName === 'Discover' || routeName === 'Explore';
+  if (inviteHeader) {
+    return (
+      <View
+        testID="native-renter-topbar"
+        style={[ns.top, {
+          justifyContent: 'space-between', paddingTop: insets.top, height: 60 + insets.top,
+          backgroundColor: isDark ? theme.headerBackground : '#FFFFFF',
+          borderBottomColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,17,17,.06)',
+        }]}
+      >
+        <Pressable onPress={openDrawer} accessibilityRole="button" accessibilityLabel={INVITE_COPY.a11yOpenMenu} testID="top-bar-logo-button" style={ns.logoBtn}>
+          <Image source={isDark ? logoOnDark : logoOnLight} style={{ width: Math.round(28 * LOGO_ASPECT), height: 28 }} resizeMode="contain" accessibilityLabel="Rhome" />
+        </Pressable>
+        <Pressable
+          onPress={() => { openNativePi(); }}
+          accessibilityRole="button"
+          accessibilityLabel={INVITE_COPY.a11yPi}
+          testID="top-bar-pi-button"
+          style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: '#111111', fontWeight: '800', fontSize: 22, fontFamily: 'PlusJakartaSans-Bold' }}>π</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View
       testID="native-renter-topbar"
@@ -116,6 +146,15 @@ function NativeRenterTopBar() {
       <NativePiButton />
     </View>
   );
+}
+
+export function useNativeInviteHeader(): void {
+  const { setInviteHeader } = useContext(NativeRenterShellContext);
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS === 'web' || !setInviteHeader) return;
+    setInviteHeader(true);
+    return () => setInviteHeader(false);
+  }, [setInviteHeader]));
 }
 
 function NativeRoomsSearch() {
