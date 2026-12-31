@@ -129,7 +129,7 @@ const ROUTE_BY_PATH: Record<string, string> = {
   '/discover': 'WebDiscover',
   '/privacy': 'WebPrivacyPolicy',
   '/terms': 'WebTermsOfService',
-  '/fair-housing': 'WebTermsOfService',
+  '/fair-housing': 'WebFairHousing',
   '/WebCreateListing': 'WebCreateListing',
 };
 

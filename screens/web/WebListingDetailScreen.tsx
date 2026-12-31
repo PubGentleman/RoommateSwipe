@@ -389,7 +389,7 @@ export default function WebListingDetailScreen() {
   const openPi = () => nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole }), property.id));
   const openMap = () => nav.navigate('WebExplore', { focusListingId: property.id });
   const openReport = () => (authUser ? setReportOpen(true) : notify('Sign in to report a listing'));
-  const openFairHousing = () => { try { nav.navigate('WebTermsOfService' as any, { section: 'fair-housing' }); } catch { /* no-op */ } };
+  const openFairHousing = () => { try { nav.navigate('WebFairHousing' as any); } catch { /* no-op */ } };
   const openHostProfile = () => { if (property.hostProfileId) nav.navigate('WebHostPublicProfile', { hostId: property.hostProfileId }); };
   const onShareListing = async () => {
     const outcome = await shareListing({ id: property.id, title: property.title, neighborhood: property.neighborhood, priceLabel: priceText });

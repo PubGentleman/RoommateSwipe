@@ -281,7 +281,7 @@ export default function WebSignUpScreen() {
               {' '}and{' '}
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
               {', and acknowledge our '}
-              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any, { section: 'fair-housing' }); } catch { /* no-op */ } }}>Fair Housing Notice</Text>
+              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebFairHousing' as any); } catch { /* no-op */ } }}>Fair Housing Notice</Text>
               {'.'}
             </Text>
           </View>

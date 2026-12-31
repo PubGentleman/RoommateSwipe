@@ -357,7 +357,7 @@ export default function WebSettingsScreen() {
           <LinkRow title="Report a bug" onPress={() => go('WebContact', { subject: 'Report a Bug' })} />
           <LinkRow title="Terms of service" onPress={() => go('WebTermsOfService')} />
           <LinkRow title="Privacy policy" onPress={() => go('WebPrivacyPolicy')} />
-          <LinkRow title="Fair Housing notice" onPress={() => go(Platform.OS === 'web' ? 'WebTermsOfService' : 'FairHousing', { section: 'fair-housing' })} />
+          <LinkRow title="Fair Housing notice" onPress={() => go(Platform.OS === 'web' ? 'WebFairHousing' : 'FairHousing', { section: 'fair-housing' })} />
           <LinkRow title="About Rhome" onPress={() => go('WebAboutInApp')} last />
         </Card>
 
