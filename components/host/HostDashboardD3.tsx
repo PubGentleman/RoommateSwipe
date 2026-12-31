@@ -20,6 +20,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import { getMyListings, countActiveFromListingRows } from '../../services/listingService';
+import { fetchHostListingViewCounts } from '../../services/hostViewCounts';
 import { loadHostPlanUsage } from '../../services/hostPlanUsageService';
 import { acceptInterestCard, rejectInterestCard, getReceivedInterestCards } from '../../services/discoverService';
 import { sendInvite } from '../../services/inviteToApplyService';
@@ -184,6 +185,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
           neighborhood: hood,
           rent: Number(l.rent ?? l.price ?? 0) || 0,
           photos,
+          // Placeholder until the shared view counts load (listings has no views column).
           views: Number(l.views_count ?? l.view_count ?? l.views ?? 0) || 0,
           inquiries: inqPerListing.get(id) ?? Number(l.inquiries_count ?? l.inquiry_count ?? 0) ?? 0,
           is_active: l.is_active ?? true,
@@ -234,6 +236,12 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
         });
       }
       mappedInquiries.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+
+      // CTO-242: views come from the shared source (listing_analytics_events, all time), same as My Listings.
+      const viewCounts = await fetchHostListingViewCounts(listingIds, null);
+      if (viewCounts) {
+        for (const m of mappedListings) m.views = viewCounts.get(m.id)?.views ?? 0;
+      }
 
       setListings(mappedListings);
       setInquiries(mappedInquiries);
@@ -670,7 +678,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
       {[
         { key: 'active', label: 'Active listings', value: activeListings.length },
         { key: 'inquiries', label: 'Inquiries', value: totalInquiries },
-        { key: 'views', label: 'Views', value: totalViews },
+        { key: 'views', label: 'Views, all time', value: totalViews },
       ].map((s, idx) => (
         <View
           key={s.key}

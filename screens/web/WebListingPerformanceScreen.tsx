@@ -200,8 +200,8 @@ export default function WebListingPerformanceScreen() {
         ) : perf ? (
           <>
             <View style={s.statsGrid}>
-              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Total Views" trend={viewTrend} />
-              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label="Unique Visitors" trend={null} />
+              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Views in this period" trend={viewTrend} />
+              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label="Unique viewers in this period" trend={null} />
               <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label="Saves" trend={saveTrend} />
               <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label="Inquiries" trend={inquiryTrend} />
             </View>

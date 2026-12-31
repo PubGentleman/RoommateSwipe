@@ -186,7 +186,7 @@ export function ListingCard({
         </Pressable>
 
         <View style={s.chips}>
-          <Chip icon="eye">{views} views</Chip>
+          <Chip icon="eye">{views} views, all time</Chip>
           <Chip icon="heart" tint={inquiries > 0 ? 'coral' : undefined}>{inquiries} inquiries</Chip>
           {inquiries > 0 ? (
             <Chip icon="trending-up" tint="green">{rate}% rate</Chip>
