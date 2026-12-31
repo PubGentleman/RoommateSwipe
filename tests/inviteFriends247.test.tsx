@@ -549,7 +549,7 @@ describe('Invite friends Designer fixes', () => {
     const full = 'https://rhomeapp.io/invite/' + DATA.code;
     if (width < 1024) {
       const shown = get('invite-mobile-link');
-      expect(shown.props.accessibilityLabel).toContain('rhomeapp.io/invite/' + DATA.code);
+      expect((shown.props['aria-label'] ?? shown.props.accessibilityLabel)).toContain('rhomeapp.io/invite/' + DATA.code);
       const parts = platform === 'web' ? all(shown.children).filter(n => n.type === 'Text') : [shown];
       expect(parts.length).toBeGreaterThan(0);
       for (const part of parts) expect(part.props.numberOfLines).toBe(1);
