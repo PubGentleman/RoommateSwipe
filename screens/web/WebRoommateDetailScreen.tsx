@@ -178,7 +178,6 @@ export default function WebRoommateDetailScreen() {
 
   const onLike = async () => {
     if (!me || !userId || busy) return;
-    if (!guardProfileGate('swipe')) return;
     setBusy(true);
     try {
       const result: any = await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);

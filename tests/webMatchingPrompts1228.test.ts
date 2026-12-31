@@ -248,14 +248,17 @@ describe('web first-session profile prompt (native parity)', () => {
 });
 
 describe('web action-triggered profile gate (native rules)', () => {
-  it('blocks swiping and saving for a bronze renter and lists what to complete', () => {
+  it('allows a bronze renter to swipe but still blocks saving and Super messages', () => {
     const u = renter();
     const swipe = evaluateProfileGate(u, 'swipe');
-    expect(swipe.blocked).toBe(true);
-    expect(swipe.requiredTier).toBe('silver');
+    expect(swipe.blocked).toBe(false);
+    expect(swipe.requiredTier).toBe('bronze');
     expect(swipe.feature).toBe('Swiping');
-    expect(swipe.nextItems.length).toBeGreaterThan(0);
-    expect(evaluateProfileGate(u, 'save_listing').blocked).toBe(true);
+    expect(swipe.nextItems).toEqual([]);
+    const save = evaluateProfileGate(u, 'save_listing');
+    expect(save.blocked).toBe(true);
+    expect(save.requiredTier).toBe('silver');
+    expect(save.nextItems.length).toBeGreaterThan(0);
     const sup = evaluateProfileGate(u, 'super_interest');
     expect(sup.blocked).toBe(true);
     expect(sup.requiredTier).toBe('gold');
@@ -275,13 +278,14 @@ describe('web action-triggered profile gate (native rules)', () => {
 });
 
 describe('wiring across the four surfaces', () => {
-  it('web Roommates has no inline daily question card, and keeps the first-session prompt, quick pop-up and swipe gate', () => {
+  it('web Roommates has no inline daily question card, and keeps the first-session prompt and quick pop-up, with no swipe gate', () => {
     const s = read('screens/web/WebRoommatesScreen.tsx');
     // Dec 28 2026 (Errol): the inline Question of the Day card above the Roommates deck is removed; progressive pop-ups ask the questions.
     expect(s).not.toContain('<WebDailyQuestionCard');
     expect(s).toContain('<WebProfileCompletionPrompt />');
     expect(s).toContain('<QuickMatchQuestionPrompt surface="roommates" />');
-    expect(s).toContain("guardProfileGate('swipe')");
+    expect(s).not.toContain("guardProfileGate('swipe')");
+    expect(s).toContain("guardProfileGate('super_interest')");
     expect(s).toContain('{gateModal}');
   });
   it('web Explore and listing detail gate saving; roommate detail gates Super Interest', () => {

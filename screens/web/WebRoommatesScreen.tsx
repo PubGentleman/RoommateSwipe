@@ -454,8 +454,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const hide = (id: string) => setHiddenIds((prev) => { const next = new Set(prev); next.add(id); return next; });
   const onPass = async (c: RoommateCard) => {
     if (!user) return;
-    // Parity with native RoommatesScreen: swiping needs the Silver profile tier.
-    if (!guardProfileGate('swipe')) return;
     recordQuickMatchSwipe();
     if (user.piChatLearningOptIn === true) { void persistPiSwipeSignal(user.id, c, 'pass', true).then(setPiSkipSignals); }
     hide(c.id);
@@ -468,7 +466,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const onLike = async (c: RoommateCard, e?: any) => {
     e?.stopPropagation?.();
     if (!user || likedIds.has(c.id)) return;
-    if (!guardProfileGate('swipe')) return;
     recordQuickMatchSwipe();
     if (user.piChatLearningOptIn === true) { void persistPiSwipeSignal(user.id, c, 'like', true).then(setPiSkipSignals); }
     setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
@@ -1181,8 +1178,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   total={totalInDeck}
                   canUndo={!!lastSwipe && !undoing}
                   onUndo={() => { void onUndo(); }}
-                  onPass={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); void onPass(c); }}
-                  onConnect={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
+                  onPass={(c) => { markDone(c.id); void onPass(c); }}
+                  onConnect={(c) => { markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
                   renderCard={(c) => renderRoommateCard(c, '100%', true)}
                   onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); }}
                 />
