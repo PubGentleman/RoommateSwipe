@@ -19,11 +19,11 @@ export function InviteMobileLink({ link, label }: { link: string; label: string 
   const tail = display.slice(-3);
   const line: any = { whiteSpace: 'nowrap', overflowWrap: 'normal', wordBreak: 'normal' };
   return (
-    <View role="text" aria-label={label} accessibilityLabel={label} testID="invite-mobile-link"
+    <View role="group" aria-label={label} testID="invite-mobile-link"
       style={{ flexDirection: 'row', minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
-      <Text selectable aria-hidden numberOfLines={1} {...webData({ inviteLinkPart: 'true' })}
+      <Text selectable numberOfLines={1} {...webData({ inviteLinkPart: 'true' })}
         style={[...text, line, { flexShrink: 1, flexGrow: 0, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as any]}>{head}</Text>
-      <Text selectable aria-hidden numberOfLines={1} {...webData({ inviteLinkPart: 'true' })}
+      <Text selectable numberOfLines={1} {...webData({ inviteLinkPart: 'true' })}
         style={[...text, line, { flexShrink: 0 }]}>{tail}</Text>
     </View>
   );
