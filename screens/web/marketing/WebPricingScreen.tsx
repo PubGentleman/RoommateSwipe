@@ -169,7 +169,7 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
             </B3Card>
             {[plus, elite].map((d) => (
               <B3Card key={d.id} style={d.id === 'renter_plus' ? { flexGrow: 1, borderWidth: 2, borderColor: B3.ink } : { flexGrow: 1 }} testID={`pricing-${d.id}`}>
-                <B3Pill label="Coming soon" tone="tint" />
+                <B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" />
                 <B3H3>{d.label}</B3H3>
                 <Price amount={usd(d.monthlyCents)} period="/ mo" />
                 <FeatureList items={paidRenterFeatures(d, renterSuper(d.tier))} />
@@ -198,7 +198,7 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
                 const weekly = superId ? hostSuper(superId) : weeklyAllowanceForPlan(d.accountType, d.id);
                 return (
                   <View key={d.id} testID={`pricing-${d.id}`} style={{ flexGrow: 1, backgroundColor: B3.canvas, borderRadius: 16, borderWidth: 1, borderColor: B3.line, padding: mobile ? 18 : 24, gap: 10 }}>
-                    {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : !free ? <B3Pill label="Coming soon" tone="tint" /> : null}
+                    {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : !free ? <B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" /> : null}
                     <B3H3>{d.label}</B3H3>
                     {d.contractOnly ? <Price amount="Custom" /> : <Price amount={usd(d.monthlyCents ?? 0)} period={free ? undefined : '/mo'} />}
                     <FeatureList items={hostFeatures(d, weekly)} size={14} />
