@@ -1,13 +1,17 @@
-import { WAVE2_D3 } from '../../theme/wave2D3';
+import { B3 } from './marketing/_batch3';
+import { resolveAccountPlan, resolvePlanId } from '../../supabase/functions/_shared/pricing.ts';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { Platform, View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, R, H2, Sub, WebPage, Button } from './_shell';
+import { H2, Sub, WebPage, Button } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import WebPricingScreen from './marketing/WebPricingScreen';
+import { PublicBatch3Shell } from './marketing/_publicBatch3Shell';
 import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { useEntitlements } from '../../hooks/useEntitlements';
@@ -44,7 +48,60 @@ function planOrder(id: string) {
   return PLAN_ORDER[id] ?? 0;
 }
 
-export default function WebHostPricingScreen() {
+// Redesign Batch 3 (P03): every host, agent and company sees the redesigned pricing.
+// The previous screen stays reachable from Manage subscription because it offers billing-cycle
+// selection, enterprise Contact Sales, and (after beta) plan checkout.
+export default function WebHostPricingScreen({ route }: { route?: { params?: { legacyManagement?: boolean } } }) {
+  if (Platform.OS === 'web' && !route?.params?.legacyManagement) {
+    return <HostPricingRedesign />;
+  }
+  return <HostPricingManagementScreen />;
+}
+
+function HostPricingRedesign() {
+  const { user } = useAuth();
+  const type = (user?.hostType as HostType) ?? 'individual';
+  const accountType = type === 'agent' || type === 'company' ? type : 'host';
+  const [currentPlanId, setCurrentPlanId] = useState<string | null | undefined>(undefined);
+  const agentPlan = (user as any)?.agentPlan as string | undefined;
+
+  useEffect(() => {
+    let live = true;
+    setCurrentPlanId(undefined);
+    if (!user?.id) { setCurrentPlanId(null); return; }
+    getSubscription(user.id)
+      .then((sub) => {
+        if (!live) return;
+        if (accountType === 'agent') {
+          const raw = agentPlan || (sub?.plan as string | undefined);
+          if (!raw) { setCurrentPlanId('agent_free'); return; }
+          const id = String(raw).startsWith('agent_') || raw === 'free' || raw === 'none' ? String(raw) : 'agent_' + raw;
+          setCurrentPlanId(resolvePlanId(id, 'agent'));
+        } else {
+          setCurrentPlanId(resolveAccountPlan({
+            role: 'host',
+            hostType: accountType === 'company' ? 'company' : 'individual',
+            subscriptionPlan: (sub?.plan as string | undefined) || undefined,
+          }));
+        }
+      })
+      .catch(() => { if (live) setCurrentPlanId(null); });
+    return () => { live = false; };
+  }, [user?.id, accountType, agentPlan]);
+
+  if (currentPlanId === undefined) {
+    return <PublicBatch3Shell active="WebPricing"><View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color="#111111" /></View></PublicBatch3Shell>;
+  }
+  return <WebPricingScreen initialTab={!!user && isHostSide(resolveAppRole(user as any)) ? 'hosts' : 'renters'} hostContext={!!user && isHostSide(resolveAppRole(user as any)) ? { accountType, currentPlanId } : undefined} />;
+}
+
+export function SignedInWebPricingScreen() {
+  const { user } = useAuth();
+  if (user && isHostSide(resolveAppRole(user as any))) return <HostPricingRedesign />;
+  return <WebPricingScreen initialTab="renters" />;
+}
+
+function HostPricingManagementScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const monFlags = useMonetizationFlags();
@@ -125,18 +182,18 @@ export default function WebHostPricingScreen() {
   const showRenterBundleBanner = subscriptionSource === 'renter' && renterTier !== 'free';
 
   return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={B3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: B3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
-          <H2>Host plans</H2>
-          <Sub style={{ marginTop: 4 }}>Plans for {HOST_TYPE_LABELS[hostType] ?? 'Hosts'} · cancel anytime</Sub>
+          <H2 style={{ color: B3.ink }}>Host plans</H2>
+          <Sub style={{ marginTop: 4, fontSize: 14, color: B3.ink2 }}>Plans for {HOST_TYPE_LABELS[hostType] ?? 'Hosts'} · cancel anytime</Sub>
           {currentPlan !== 'free' ? (
-            <Text style={{ marginTop: 8, fontSize: 14, color: '#166534', fontWeight: '700' }}>
+            <Text style={{ marginTop: 8, fontSize: 14, color: B3.ink, fontWeight: '700' }}>
               Current: {currentPlan.toUpperCase().replace(/_/g, ' ')}
             </Text>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, padding: 4, backgroundColor: '#E4E6EB', borderRadius: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, padding: 4, backgroundColor: B3.segBg, borderRadius: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
             {cycleTabs.map((b) => (
               <Pressable key={b.id} onPress={() => setCycle(b.id)} style={[s.toggle, cycle === b.id && s.toggleActive]}>
                 <Text style={[s.toggleText, cycle === b.id && s.toggleTextActive]}>{b.label}</Text>
@@ -147,7 +204,7 @@ export default function WebHostPricingScreen() {
 
         {showRenterBundleBanner ? (
           <View style={s.bundleBanner}>
-            <Feather name="info" size={16} color="#C62F28" />
+            <Feather name="info" size={16} color={B3.link} />
             <Text style={s.bundleBannerText}>
               Your Renter {renterTier === 'elite' ? 'Elite' : 'Plus'} subscription will be cancelled automatically when your host plan activates. All renter features are included in every host plan.
             </Text>
@@ -155,7 +212,7 @@ export default function WebHostPricingScreen() {
         ) : null}
 
         {loading ? (
-          <View style={{ paddingVertical: 64, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+          <View style={{ paddingVertical: 64, alignItems: 'center' }}><ActivityIndicator color={B3.coral} /></View>
         ) : (
           <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
             {plans.map((p) => {
@@ -170,20 +227,20 @@ export default function WebHostPricingScreen() {
                     <View style={s.popular}><Text style={s.popularText}>MOST POPULAR</Text></View>
                   ) : null}
                   {isCurrent ? (
-                    <View style={[s.popular, { right: 24, left: 'auto', backgroundColor: '#E7F6EE' }]}>
+                    <View style={[s.popular, { right: 24, left: 'auto', backgroundColor: B3.tint }]}>
                       <Text style={s.popularText}>CURRENT</Text>
                     </View>
                   ) : null}
 
                   {meta ? (
-                    <View style={[s.badge, { backgroundColor: '#F2F3F5', borderColor: 'rgba(17,17,17,0.08)' }]}>
-                      <Feather name={meta.icon as any} size={14} color="#C62F28" />
-                      <Text style={[s.badgeText, { color: '#111111' }]}>{meta.badge}</Text>
+                    <View style={[s.badge, { backgroundColor: B3.canvas, borderColor: B3.line }]}>
+                      <Feather name={meta.icon as any} size={14} color={B3.link} />
+                      <Text style={[s.badgeText, { color: B3.ink }]}>{meta.badge}</Text>
                     </View>
                   ) : null}
 
                   <Text style={s.planName}>{p.name}</Text>
-                  <Sub style={{ marginTop: 2 }}>{meta?.subtitle || p.monthlyNote}</Sub>
+                  <Sub style={{ marginTop: 2, fontSize: 14, color: B3.ink2 }}>{meta?.subtitle || p.monthlyNote}</Sub>
 
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, marginBottom: 6 }}>
                     <Text style={s.priceMain}>{pr.display}</Text>
@@ -191,7 +248,7 @@ export default function WebHostPricingScreen() {
                   </View>
                   <Text style={s.priceNote}>{p.monthlyNote}</Text>
 
-                  <View style={{ height: 1, backgroundColor: C.lineLight, marginVertical: 14 }} />
+                  <View style={{ height: 1, backgroundColor: B3.line, marginVertical: 14 }} />
 
                   <Text style={s.featuresLabel}>{meta?.featuresLabel || "What's included"}</Text>
                   {p.features.slice(0, 7).map((f) => (
@@ -199,10 +256,10 @@ export default function WebHostPricingScreen() {
                       <Feather
                         name={f.included ? 'check' : 'x'}
                         size={14}
-                        color={f.included ? '#166534' : C.ink3}
+                        color={f.included ? B3.ink : B3.ink2}
                         style={{ marginTop: 3 }}
                       />
-                      <Text style={[s.featureText, !f.included && { color: C.ink3, textDecorationLine: 'line-through' }]}>{f.label}</Text>
+                      <Text style={[s.featureText, !f.included && { color: B3.ink2, textDecorationLine: 'line-through' }]}>{f.label}</Text>
                     </View>
                   ))}
                   {p.features.length > 7 ? (
@@ -229,7 +286,7 @@ export default function WebHostPricingScreen() {
 
         <SuperMessagePlanChart audience="host" chargingEnabled={monFlags.superMessageChargingEnabled} />
         <View style={{ alignItems: 'center', marginTop: 32 }}>
-          <Text style={{ fontSize: 14, color: C.ink3 }}>Secure payment via Stripe · Cancel anytime in Settings</Text>
+          <Text style={{ fontSize: 14, color: B3.ink2 }}>Secure payment via Stripe · Cancel anytime in Settings</Text>
         </View>
       </ScrollView>
     </WebPage>
@@ -238,16 +295,16 @@ export default function WebHostPricingScreen() {
 
 const s = StyleSheet.create({
   toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
-  toggleActive: { backgroundColor: C.bg },
-  toggleText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
-  toggleTextActive: { color: C.ink },
+  toggleActive: { backgroundColor: B3.surface },
+  toggleText: { fontSize: 14, fontWeight: '600', color: B3.ink2 },
+  toggleTextActive: { color: B3.ink },
   bundleBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(255,90,74,0.08)',
+    backgroundColor: B3.tint,
     borderWidth: 1,
-    borderColor: 'rgba(255,90,74,0.2)',
+    borderColor: B3.coral,
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
@@ -255,29 +312,29 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
   },
-  bundleBannerText: { flex: 1, fontSize: 14, lineHeight: 18, color: C.ink2 },
+  bundleBannerText: { flex: 1, fontSize: 14, lineHeight: 18, color: B3.ink2 },
   plan: {
     width: 280,
     maxWidth: '100%',
     padding: 24,
-    borderRadius: R.lg,
-    backgroundColor: C.bg,
+    borderRadius: 16,
+    backgroundColor: B3.surface,
     borderWidth: 2,
-    borderColor: C.lineLight,
+    borderColor: B3.line,
     position: 'relative' as any,
   },
-  planActive: { borderColor: C.primary },
-  planRec: { borderColor: 'rgba(255,90,74,0.4)' },
+  planActive: { borderColor: B3.coral },
+  planRec: { borderColor: B3.coral },
   popular: {
     position: 'absolute' as any,
     top: -10,
     left: 24,
-    backgroundColor: C.primary,
+    backgroundColor: B3.coral,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  popularText: { fontSize: 14, fontWeight: '800', color: '#111111' },
+  popularText: { fontSize: 14, fontWeight: '800', color: B3.ink },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -290,12 +347,12 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   badgeText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.4 },
-  planName: { fontSize: 18, fontWeight: '800', color: C.ink },
-  priceMain: { fontSize: 36, fontWeight: '900', color: C.ink },
-  pricePer: { fontSize: 14, color: C.ink3, marginBottom: 6, marginLeft: 4 },
-  priceNote: { fontSize: 14, color: C.ink3, marginTop: 2 },
-  featuresLabel: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 8, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
-  featureText: { fontSize: 14, color: C.ink2, flex: 1 },
-  moreFeatures: { fontSize: 14, color: '#C62F28', fontWeight: '700', marginTop: 4 },
-  featureCount: { fontSize: 14, color: C.ink3, textAlign: 'center', marginTop: 8 },
+  planName: { fontSize: 18, fontWeight: '800', color: B3.ink },
+  priceMain: { fontSize: 36, fontWeight: '900', color: B3.ink },
+  pricePer: { fontSize: 14, color: B3.ink2, marginBottom: 6, marginLeft: 4 },
+  priceNote: { fontSize: 14, color: B3.ink2, marginTop: 2 },
+  featuresLabel: { fontSize: 14, fontWeight: '700', color: B3.ink2, marginBottom: 8, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
+  featureText: { fontSize: 14, color: B3.ink2, flex: 1 },
+  moreFeatures: { fontSize: 14, color: B3.link, fontWeight: '700', marginTop: 4 },
+  featureCount: { fontSize: 14, color: B3.ink2, textAlign: 'center', marginTop: 8 },
 });

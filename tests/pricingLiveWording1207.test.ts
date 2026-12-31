@@ -35,7 +35,8 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
       // Dec 25 2026: the Pricing renter card subtitle now says paid upgrades are off during beta (Direction A polish).
       if (f === 'screens/web/marketing/WebPricingScreen.tsx') {
         // The Pricing page already carried beta wording instead of the Dec 7 lines before this change (pre-existing failure).
-        expect(s, f).toContain('Free during beta · Coming soon');
+        // Redesign Batch 3 (Dec 31 2026): the beta wording is now "Paid plans coming soon" / "Coming soon".
+        expect(s, f).toContain('Paid plans coming soon');
         expect(s, f).toContain('during beta');
       } else if (f === 'screens/web/marketing/WebFAQScreen.tsx') {
         // Batch 2A (Dec 27 2026): the FAQ uses the beta "free to start" wording; the renter line is unchanged.
