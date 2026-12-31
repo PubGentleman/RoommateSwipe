@@ -47,20 +47,20 @@ export const ApartmentGroupStackNavigator = () => (
     <Stack.Screen name="ApartmentGroupHome" component={ApartmentGroupScreen} />
     <Stack.Screen name="GroupSetup" component={GroupSetupWrapper} />
     <Stack.Screen name="InviteFriends" component={InviteFriendsWrapper} />
-    <Stack.Screen name="WebGroups" component={WebGroupsScreen} />
-    <Stack.Screen name="WebMyGroup" component={WebMyGroupScreen} />
-    <Stack.Screen name="WebGroupSetup" component={WebGroupSetupScreen} />
-    <Stack.Screen name="WebNewGroup" component={Batch5CreateAlias} />
-    <Stack.Screen name="WebGroupInfo" component={WebGroupInfoScreen} />
-    <Stack.Screen name="WebGroupInvite" component={WebGroupInviteScreen} />
-    <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
-    <Stack.Screen name="WebGroupApartmentSuggestions" component={WebGroupApartmentSuggestionsScreen} />
-    <Stack.Screen name="WebMessages" component={Batch5ChatAlias} />
-    <Stack.Screen name="WebPromoteAdmin" component={Batch5PromoteAlias} />
-    <Stack.Screen name="WebRoommateGroupDetail" component={RoommateGroupDetailScreen} />
-    <Stack.Screen name="WebListingDetail" component={Batch5ListingDetailAlias} />
-    <Stack.Screen name="WebRoommateDetail" component={Batch5RoommateDetailAlias} />
-    <Stack.Screen name="WebExplore" component={Batch5ExploreAlias} />
-      <Stack.Screen name="WebAcceptGroupInvite" component={GroupInviteAcceptScreen} />
+    <Stack.Screen name={"WebGroups" as any} component={WebGroupsScreen} />
+    <Stack.Screen name={"WebMyGroup" as any} component={WebMyGroupScreen} />
+    <Stack.Screen name={"WebGroupSetup" as any} component={WebGroupSetupScreen} />
+    <Stack.Screen name={"WebNewGroup" as any} component={Batch5CreateAlias} />
+    <Stack.Screen name={"WebGroupInfo" as any} component={WebGroupInfoScreen} />
+    <Stack.Screen name={"WebGroupInvite" as any} component={WebGroupInviteScreen} />
+    <Stack.Screen name={"WebApartmentGroup" as any} component={WebApartmentGroupScreen} />
+    <Stack.Screen name={"WebGroupApartmentSuggestions" as any} component={WebGroupApartmentSuggestionsScreen} />
+    <Stack.Screen name={"WebMessages" as any} component={Batch5ChatAlias} />
+    <Stack.Screen name={"WebPromoteAdmin" as any} component={Batch5PromoteAlias} />
+    <Stack.Screen name={"WebRoommateGroupDetail" as any} component={RoommateGroupDetailScreen} />
+    <Stack.Screen name={"WebListingDetail" as any} component={Batch5ListingDetailAlias} />
+    <Stack.Screen name={"WebRoommateDetail" as any} component={Batch5RoommateDetailAlias} />
+    <Stack.Screen name={"WebExplore" as any} component={Batch5ExploreAlias} />
+      <Stack.Screen name={"WebAcceptGroupInvite" as any} component={GroupInviteAcceptScreen} />
   </Stack.Navigator>
 );
