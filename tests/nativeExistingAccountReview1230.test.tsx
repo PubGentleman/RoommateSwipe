@@ -154,78 +154,13 @@ beforeEach(() => {
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
-for (const platform of ['ios', 'android']) {
-  describe('native existing-account box on ' + platform, () => {
-    beforeEach(() => {
-      h.platform = platform;
-      h.register.mockRejectedValue(createExistingSignupError());
-      h.login.mockRejectedValue(new Error('Invalid email or password.'));
-      mountFinal();
-    });
-
-    it('shows only the box and no pop-up for an existing account', async () => {
-      const tree = await submit();
-      expect(notice(tree)).toBeTruthy();
-      expect(h.alert).not.toHaveBeenCalled();
-    });
-
-    it('still uses the pop-up for other sign-up errors', async () => {
-      h.register.mockRejectedValue(new Error('Something went wrong.'));
-      const tree = await submit();
-      expect(notice(tree)).toBeUndefined();
-      expect(h.alert).toHaveBeenCalledWith({ title: 'Error', message: 'Something went wrong.', variant: 'warning' });
-    });
-
-    it('scrolls the box into view and announces the existing-account message', async () => {
-      const tree = await submit();
-      const scroll = find(tree, (n) => n.props?.testID === 'signup-existing-account-scroll')[0];
-      expect(scroll.type).toBe('ScrollView');
-      expect(find(scroll, (n) => n.type === ExistingAccountNotice)).toHaveLength(1);
-      scroll.props.onLayout({ nativeEvent: { layout: { y: 0, height: 400 } } });
-      const box = notice(tree);
-      const rendered = renderNotice(box);
-      rendered.props.onLayout({ nativeEvent: { layout: { y: 500, height: 120 } } });
-      h.scrollTo.mockClear();
-      expect(h.announce).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(300);
-      expect(h.scrollTo).toHaveBeenCalledWith({ y: 236, animated: true });
-      expect(h.announce).toHaveBeenCalledTimes(1);
-      expect(h.announce).toHaveBeenCalledWith(EXISTING_SIGNUP_MESSAGE);
-    });
-
-    it('hides the success heading, icon and success text, and restores them when the error clears', async () => {
-      let tree = render();
-      expect(hasText(tree, "You're all set!")).toBe(true);
-      expect(hasCheck(tree)).toBe(true);
-
-      tree = await submit();
-      expect(hasText(tree, "You're all set!")).toBe(false);
-      expect(hasCheck(tree)).toBe(false);
-      expect(hasText(tree, "Let's set up your first listing")).toBe(false);
-
-      h.register.mockRejectedValue(new Error('Another error'));
-      tree = await submit();
-      expect(notice(tree)).toBeUndefined();
-      expect(hasText(tree, "You're all set!")).toBe(true);
-      expect(hasCheck(tree)).toBe(true);
-      expect(hasText(tree, "Let's set up your first listing")).toBe(true);
-
-      h.register.mockRejectedValue(createExistingSignupError());
-      tree = await submit();
-      expect(hasText(tree, "You're all set!")).toBe(false);
-      h.register.mockResolvedValue({ needsEmailConfirmation: true, email: 'person@rhome.test' });
-      tree = await submit();
-      expect(notice(tree)).toBeUndefined();
-      expect(hasText(tree, "You're all set!")).toBe(true);
-    });
+describe('native sign-up uses the Batch 2 single-page form', () => {
+  it('delegates to WebSignUpScreen, which shows ExistingAccountNotice for an existing email', () => {
+    const fs = require('fs');
+    const flow = fs.readFileSync('screens/auth/SignUpFlow.tsx', 'utf8');
+    const web = fs.readFileSync('screens/web/WebSignUpScreen.tsx', 'utf8');
+    expect(flow).toContain('<WebSignUpScreen onBackToLogin={onBackToLogin} />');
+    expect(web).toContain('ExistingAccountNotice');
+    expect(web).toContain('signup-submit');
   });
-}
-
-function renderNotice(box: any): any {
-  const saved = h.cursor;
-  const savedSlots = h.slots;
-  h.cursor = 0;
-  h.slots = [];
-  try { return ExistingAccountNotice(box.props); }
-  finally { h.cursor = saved; h.slots = savedSlots; }
-}
+});

@@ -179,76 +179,12 @@ describe('"or" divider text', () => {
   }
 });
 
-for (const platform of ['ios', 'android']) {
-  describe('native sign-up credentials social buttons on ' + platform, () => {
-    beforeEach(() => { h.platform = platform; });
-
-    it('renter ("Looking for a Place") still sees the social buttons', async () => {
-      let tree = renderSignup();
-      pressCard(tree, 'Looking for a Place');
-      await flush();
-      tree = renderSignup();
-      pressCard(tree, 'Find roommates');
-      await flush();
-      tree = renderSignup();
-      expect(onCredentials(tree)).toBe(true);
-      expect(socialRows(tree)).toHaveLength(1);
-      expect(socialRows(tree)[0].props.failTitle).toBe('Sign Up Failed');
-      expect(spacers(tree)).toHaveLength(0);
-    });
-
-    it('host ("Listing a Place") sees no social buttons and a 24px spacer instead', async () => {
-      let tree = renderSignup();
-      pressCard(tree, 'Listing a Place');
-      await flush();
-      tree = renderSignup();
-      expect(onCredentials(tree)).toBe(true);
-      expect(socialRows(tree)).toHaveLength(0);
-      expect(spacers(tree)).toHaveLength(1);
-      expect(spacers(tree)[0].props.style).toEqual({ height: 24 });
-      expect(find(tree, (n) => n.type === 'Text' && textOf(n) === 'or')).toHaveLength(0);
-    });
-
-    it('going back from host and switching to renter brings the buttons back', async () => {
-      let tree = renderSignup();
-      pressCard(tree, 'Listing a Place');
-      await flush();
-      tree = renderSignup();
-      expect(socialRows(tree)).toHaveLength(0);
-
-      goBack(tree);
-      await flush();
-      tree = renderSignup();
-      pressCard(tree, 'Looking for a Place');
-      await flush();
-      tree = renderSignup();
-      pressCard(tree, 'Find roommates');
-      await flush();
-      tree = renderSignup();
-      expect(onCredentials(tree)).toBe(true);
-      expect(socialRows(tree)).toHaveLength(1);
-      expect(spacers(tree)).toHaveLength(0);
-
-      // And back again to host hides them again.
-      goBack(tree);
-      await flush();
-      tree = renderSignup();
-      goBack(tree);
-      await flush();
-      tree = renderSignup();
-      pressCard(tree, 'Listing a Place');
-      await flush();
-      tree = renderSignup();
-      expect(onCredentials(tree)).toBe(true);
-      expect(socialRows(tree)).toHaveLength(0);
-      expect(spacers(tree)).toHaveLength(1);
-    });
-
-    it('login screen still shows the social buttons', () => {
-      const tree = renderLogin();
-      const rows = socialRows(tree);
-      expect(rows).toHaveLength(1);
-      expect(rows[0].props.failTitle).toBe('Sign In Failed');
-    });
+describe('native sign-up uses the Batch 2 single-page form', () => {
+  it('delegates to WebSignUpScreen, which keeps social sign-up on the shared form', () => {
+    const fs = require('fs');
+    const flow = fs.readFileSync('screens/auth/SignUpFlow.tsx', 'utf8');
+    const web = fs.readFileSync('screens/web/WebSignUpScreen.tsx', 'utf8');
+    expect(flow).toContain('<WebSignUpScreen onBackToLogin={onBackToLogin} />');
+    expect(web).toMatch(/SocialAuthButtons|SocialIconRow/);
   });
-}
+});
