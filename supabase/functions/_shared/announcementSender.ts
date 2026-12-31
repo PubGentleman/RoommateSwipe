@@ -12,8 +12,8 @@ import { announcementPlainText } from './announcementMarkdown.ts';
 export const ANNOUNCEMENT_FROM = 'Rhome <noreply@rhomeapp.io>'; // same sender as the existing Resend mailers
 export const SITE_URL = 'https://rhomeapp.io';
 export const COMPANY_NAME = 'Always Rhome Inc.';
-/** Owner is choosing the postal address. While this placeholder is set, marketing email is blocked (ADDRESS_PENDING). */
-export const POSTAL_ADDRESS = '{POSTAL_ADDRESS}';
+/** Corporate address approved by Errol on Dec 31, 2026. Footers prefix the company name. */
+export const POSTAL_ADDRESS = '101 Bedford Ave, Suite B402, Brooklyn, NY 11211';
 export const INVITE_OPTOUT_URL = SITE_URL + '/invite-optout';
 export const MARKETING_OPTOUT_RPC = 'is_marketing_email_opted_out';
 
@@ -158,7 +158,7 @@ export function oneClickUrl(supabaseUrl: string, token: string): string {
 }
 
 export function postalAddressReady(addr = POSTAL_ADDRESS): boolean {
-  return !!addr && !addr.includes('{POSTAL_ADDRESS}') && addr.trim().length > 5;
+  return !!addr && !addr.includes('{POSTAL_ADDRESS}') && !addr.includes('ADDRESS_PENDING') && addr.trim().length > 5;
 }
 
 export const EMAIL_LOGO_URL = SITE_URL + '/rhome-logo-onlight.png';

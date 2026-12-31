@@ -20,7 +20,9 @@ describe('legal invite email and marketing opt-out', () => {
   // Enable with REQUIRE_INVITE_POSTAL_ADDRESS=1 for release checks.
   // While the flag is off, CI does not fail on the pending postal address.
   it.runIf(process.env.REQUIRE_INVITE_POSTAL_ADDRESS === '1')('release gate: postal address must be set', () => {
-    expect(POSTAL_ADDRESS.trim()).not.toBe('');
+    expect(POSTAL_ADDRESS).toBe('101 Bedford Ave, Suite B402, Brooklyn, NY 11211');
+    expect(INVITE_COPY.emailBody('TESTA7')).toContain('Always Rhome Inc., 101 Bedford Ave, Suite B402, Brooklyn, NY 11211.');
+    expect(INVITE_COPY.emailBody('TESTA7')).not.toContain('Always Rhome Inc., Always Rhome Inc.');
     expect(POSTAL_ADDRESS).not.toContain('ADDRESS_PENDING');
     expect(INVITE_COPY.emailBody('TESTA7')).not.toContain('ADDRESS_PENDING');
   });
