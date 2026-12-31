@@ -1,3 +1,4 @@
+import { ApartmentPrefsForm } from '../../components/onboarding/ApartmentPrefsForm';
 import { nextAfterApartmentPrefs } from '../../utils/renterOnboardingFlow';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
