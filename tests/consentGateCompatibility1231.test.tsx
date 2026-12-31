@@ -215,26 +215,31 @@ function enableBackend() {
 }
 
 describe.each(['ios', 'android', 'web'])('Consent Gate on %s', (platform) => {
-  it('lets a user who must accept Terms finish using only the production two-parameter signature before launch', async () => {
+  it.each([false, true])('records only the explicit choice with the two-parameter signature before launch (allow=%s)', async (allow) => {
     h.platform = platform;
     const tree = await mount();
     expect(needsTermsConsent(h.user)).toBe(true);
     expect(h.rpc).not.toHaveBeenCalled();
-    expect(text(tree)).toContain(LEGACY_CONSENT_PI_LABEL);
-    expect(find(tree, (n) => n.props?.accessibilityRole === 'radio')).toHaveLength(0);
-    expect(text(tree)).not.toContain(PI_PROFILE_LEGAL_STRINGS.prompt_title);
+    const radios = find(tree, (n) => n.props?.accessibilityRole === 'radio');
+    expect(radios).toHaveLength(2);
+    expect(radios.every((n) => n.props.accessibilityState.checked === false)).toBe(true);
 
     await click('consent-continue');
     expect(termsCalls()).toHaveLength(0);
     expect(text(screen())).toContain(CONSENT_COPY.mustAgree);
-    expect(needsTermsConsent(h.user)).toBe(true);
 
     await click('consent-terms');
+    await click('consent-continue');
+    expect(termsCalls()).toHaveLength(0);
+    expect(needsTermsConsent(h.user)).toBe(true);
+
+    await click(allow ? 'consent-xai-allow' : 'consent-xai-dont');
     expect(termsCalls()).toHaveLength(0);
     await click('consent-continue');
     expect(h.rpc.mock.calls).toEqual([
-      ['record_terms_acceptance', { p_version: TERMS_VERSION, p_pi_chat_learning: false }],
+      ['record_terms_acceptance', { p_version: TERMS_VERSION, p_pi_chat_learning: allow }],
     ]);
+    expect(h.write).not.toHaveBeenCalled();
     expect(needsTermsConsent(h.user)).toBe(false);
     expect(h.user.piAiSummaryAllowed).toBeNull();
     expect(stored.termsAcceptedAt).toBe(AT);
@@ -242,59 +247,40 @@ describe.each(['ios', 'android', 'web'])('Consent Gate on %s', (platform) => {
 });
 
 describe('Consent Gate availability and errors', () => {
-  it('preserves the released optional chat-learning checkbox without granting AI-summary consent', async () => {
-    await mount();
-    await click('consent-terms');
-    await click('consent-pi-learning');
-    await click('consent-continue');
-    expect(termsCalls()).toEqual([
-      ['record_terms_acceptance', { p_version: TERMS_VERSION, p_pi_chat_learning: true }],
-    ]);
-    expect(h.user.piAiSummaryAllowed).toBeNull();
-  });
-
   it.each([
-    { data: null, error: { code: 'PGRST202' } },
+    { data: null, error: { code: 'PGRST202', message: 'missing' } },
     { data: null, error: { code: '500', message: 'network' } },
     { data: null, error: null },
     { data: { collection_active: false, pi_ai_summary_allowed: null }, error: null },
-  ])('shows and uses the released consent screen after launch if the backend is unavailable: %j', async (response) => {
+  ])('keeps the two-parameter call without Pi probes when the new backend is unavailable: %j', async (response) => {
     vi.setSystemTime(new Date(AFTER));
     probe = response;
     const tree = await mount();
-    expect(byId(tree, 'consent-pi-learning')).toBeTruthy();
-    expect(find(tree, (n) => n.props?.accessibilityRole === 'radio')).toHaveLength(0);
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(find(tree, (n) => n.props?.accessibilityRole === 'radio')).toHaveLength(2);
     await click('consent-terms');
+    await click('consent-xai-dont');
     await click('consent-continue');
-    expect(termsCalls()).toEqual([
+    expect(h.rpc.mock.calls).toEqual([
       ['record_terms_acceptance', { p_version: TERMS_VERSION, p_pi_chat_learning: false }],
     ]);
-    expect(needsTermsConsent(h.user)).toBe(false);
+    expect(h.write).not.toHaveBeenCalled();
   });
 
-  it('shows the released screen when the availability check throws', async () => {
-    vi.setSystemTime(new Date(AFTER));
-    h.rpc.mockRejectedValueOnce(new Error('offline'));
-    const tree = await mount();
-    expect(byId(tree, 'consent-pi-learning')).toBeTruthy();
-    expect(termsCalls()).toHaveLength(0);
-  });
-
-  it.each([true, false])('uses the new consent choice after launch when available (allow=%s)', async (allow) => {
+  // The Batch 2 screen stays on the two-parameter RPC, including when the new backend is available, until Pi wiring gets GO.
+  it.each([true, false])('does not activate Pi profile consent before GO (allow=%s)', async (allow) => {
     enableBackend();
-    const tree = await mount();
-    expect(byId(tree, 'consent-pi-learning')).toBeUndefined();
-    await click('consent-terms-checkbox');
-    await click('consent-continue-btn');
+    await mount();
+    await click('consent-terms');
+    await click('consent-continue');
     expect(termsCalls()).toHaveLength(0);
-    const radios = find(screen(), (n) => n.props?.accessibilityRole === 'radio');
-    expect(radios).toHaveLength(2);
-    radios[allow ? 0 : 1].props.onPress();
-    await click('consent-continue-btn');
-    expect(termsCalls()).toEqual([
-      ['record_terms_acceptance', { p_version: TERMS_VERSION, p_pi_chat_learning: allow, p_pi_ai_summary_allowed: allow }],
+    await click(allow ? 'consent-xai-allow' : 'consent-xai-dont');
+    await click('consent-continue');
+    expect(h.rpc.mock.calls).toEqual([
+      ['record_terms_acceptance', { p_version: TERMS_VERSION, p_pi_chat_learning: allow }],
     ]);
-    expect(h.user.piAiSummaryAllowed).toBe(allow);
+    expect(h.write).not.toHaveBeenCalled();
+    expect(h.user.piAiSummaryAllowed).toBeNull();
   });
 
   it.each(['PGRST202', '42883'])('falls back once to two parameters on %s without recording AI consent', async (code) => {
@@ -330,6 +316,7 @@ describe('Consent Gate availability and errors', () => {
     writeError = { code: '42501', message: 'Save failed' };
     await mount();
     await click('consent-terms');
+    await click('consent-xai-dont');
     await click('consent-continue');
     expect(text(screen())).toContain('Save failed');
     expect(needsTermsConsent(h.user)).toBe(true);
