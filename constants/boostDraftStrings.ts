@@ -272,3 +272,16 @@ export const CELEBRATE_COPY = {
 /** Legal ruling 6: added to the Terms page. */
 export const TERMS_REFERRAL_BOOSTS =
   'Referral boosts are for real friends. We may remove boosts earned through fake, duplicate or self-referred accounts.';
+
+/** Functional copy for the public invite opt-out page. Pending Designer styling. */
+export const INVITE_OPTOUT_COPY = {
+  title: 'Stop getting Rhome invites',
+  body: 'Enter your email address to opt out of invites from Rhome.',
+  label: 'Email address',
+  submit: 'Opt out',
+  submitting: 'Submitting…',
+  success: 'Your request has been received. If this address receives Rhome invites, it has been opted out.',
+  invalid: 'Enter a valid email address.',
+  limited: 'Too many requests. Please wait a few minutes and try again.',
+  error: "We couldn't save your request. Please try again.",
+} as const;
