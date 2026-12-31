@@ -13,7 +13,7 @@ import {
   View, Text, Pressable, StyleSheet, Platform, ScrollView, Modal, Image, Animated, Easing,
   useWindowDimensions, AccessibilityInfo,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import SidebarFeatherIcon, { type SidebarIconName } from './SidebarFeatherIcon';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -28,7 +28,7 @@ import { loadHostWeek } from '../../services/sidebarService';
 import { hasRenterQuickProfile } from '../../utils/batch1Helpers';
 import { HostToRenterQuickSetupModal } from '../roleSwitch/HostToRenterQuickSetupModal';
 
-type FeatherName = React.ComponentProps<typeof Feather>['name'];
+type FeatherName = SidebarIconName;
 
 // assets/images/editorial/nyc-roommates-living-room.jpg (marker: lets the vitest image-require transform handle the PNG below)
 const coralLogo = require('../../assets/web/rhome-logo-onlight-coral-FF5A4A.png');
@@ -342,7 +342,7 @@ function NavRow({ row, active, onPress }: { row: RowDef; active: boolean; onPres
         webFocusProps(fv.focused),
       ]}
     >
-      <Feather name={row.icon} size={22} color={T.ink} />
+      <SidebarFeatherIcon name={row.icon} size={22} />
       <Text style={st.rowLabel} numberOfLines={1}>{row.label}</Text>
       {badge ? (
         <View style={[st.badge, row.key === 'applications' && { backgroundColor: '#FF5A4A' }]} testID={'sidebar-badge-' + row.key} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -515,7 +515,7 @@ export function RhomeSidebarContent({
             {...(closeFocus.handlers as any)}
             style={[st.close, webFocusProps(closeFocus.focused)]}
           >
-            <Feather name="x" size={22} color={T.ink} />
+            <SidebarFeatherIcon name="x" size={22} />
           </Pressable>
         ) : null}
       </View>
@@ -554,7 +554,7 @@ export function RhomeSidebarContent({
           {...(switchFocus.handlers as any)}
           style={[st.switchBtn, webFocusProps(switchFocus.focused)]}
         >
-          <Feather name="repeat" size={22} color={T.ink} />
+          <SidebarFeatherIcon name="repeat" size={22} />
           <Text style={st.switchText}>{role === 'host' ? 'Switch to renting' : 'Switch to hosting'}</Text>
         </Pressable>
         <Pressable
@@ -565,7 +565,7 @@ export function RhomeSidebarContent({
           {...(signOutFocus.handlers as any)}
           style={[st.signOut, webFocusProps(signOutFocus.focused)]}
         >
-          <Feather name="log-out" size={22} color={T.link} />
+          <SidebarFeatherIcon name="log-out" size={22} />
           <Text style={st.signOutText}>Sign out</Text>
         </Pressable>
       </View>
