@@ -1,18 +1,39 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
-import { WebPage, C, R, Card, Button, H1, H2, Sub } from './_shell';
+import { View, Text, TextInput, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateUser } from '../../services/profileService';
 import { OCCUPATION_CATEGORIES as CATEGORIES, classifySavedOccupation } from '../../utils/occupationHelpers';
+import {
+  D3B2,
+  D3AuthShell,
+  D3Chip,
+  D3NoticeBanner,
+  D3OnboardingProgress,
+  D3OutlineButton,
+  D3PrimaryButton,
+  D3_PHOTOS,
+  FONT_DISPLAY,
+  FONT_SANS,
+} from '../../components/d3/batch2Tokens';
 
+/**
+ * Screen 9 — Occupation picker (O08 · Step 5 of 6, Skippable).
+ * Helper explicitly states: "Optional — shown to other renters to help spark matches. Never shown to hosts."
+ */
 export default function WebOccupationPickerScreen() {
+  const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const stackButtons = width <= 340;
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
-  const [activeCat, setActiveCat] = useState<string>('Tech');
   const [selected, setSelected] = useState<string>('');
-  const [custom, setCustom] = useState('');
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -21,94 +42,172 @@ export default function WebOccupationPickerScreen() {
         const data = await getMyProfile(user.id);
         if (data?.user?.occupation) {
           const next = classifySavedOccupation(data.user.occupation);
-          setSelected(next.selected);
-          setCustom(next.custom);
+          setSelected(next.selected || next.custom || '');
+          if (next.custom && !next.selected) setSearch(next.custom);
         }
-      } catch {}
+      } catch { /* non-blocking */ }
       setLoading(false);
     })();
   }, [user?.id]);
 
-  const filtered = useMemo(() => {
-    if (!search.trim()) return CATEGORIES[activeCat] || [];
-    const q = search.toLowerCase();
-    return Object.values(CATEGORIES).flat().filter(o => o.toLowerCase().includes(q));
-  }, [search, activeCat]);
+  const categoryEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return Object.entries(CATEGORIES)
+      .map(([cat, items]) => [
+        cat,
+        q ? items.filter((item) => item.toLowerCase().includes(q)) : items,
+      ] as [string, string[]])
+      .filter(([, items]) => items.length > 0);
+  }, [search]);
 
-  const onSave = async () => {
+  const goBack = () => {
+    try {
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.navigate('WebProfile' as any);
+    } catch { /* no-op */ }
+  };
+
+  const onSkip = () => {
+    goBack();
+  };
+
+  const onContinue = async () => {
+    const occ = (selected || search).trim();
+    if (!occ) {
+      onSkip();
+      return;
+    }
     if (!user?.id) return;
-    const occ = (custom.trim() || selected || '').trim();
-    if (!occ) { alert('Pick an occupation or enter a custom one'); return; }
     setSaving(true);
+    setErrorMsg(null);
+    setSavedMsg(null);
     try {
       await updateUser(user.id, { occupation: occ });
-      const next = classifySavedOccupation(occ);
-      setSelected(next.selected);
-      setCustom(next.custom);
-      alert('Occupation saved');
+      setSavedMsg('Occupation saved.');
+      goBack();
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Could not save occupation. Please try again.');
+    } finally {
+      setSaving(false);
     }
-    catch (e: any) { alert(e?.message); }
-    setSaving(false);
   };
-
-  const inputStyle: any = {
-    borderWidth: 1, borderColor: C.line, borderRadius: 10,
-    paddingHorizontal: 14, paddingVertical: 12, color: C.ink, backgroundColor: C.bg,
-    fontSize: 15, outlineStyle: 'none' as any,
-  };
-
-  if (loading) return <WebPage><View style={{ padding: 32 }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
   return (
-    <WebPage>
-      <View style={{ maxWidth: 880, padding: 32, gap: 24, alignSelf: 'center' as any, width: '100%' }}>
-        <View>
-          <H1>What do you do?</H1>
-          <Sub style={{ marginTop: 6 }}>Helps roommates find common ground</Sub>
+    <D3AuthShell
+      heroImage={D3_PHOTOS.livingRoom}
+      heroHeading="Find your NYC home & roommates."
+      heroSubheading="Optional details help renters find common ground. Your occupation is never shown to hosts."
+      testID="web-occupation-picker-screen"
+    >
+      <D3OnboardingProgress
+        currentStep={5}
+        totalSteps={6}
+        stepName="Occupation"
+        skippable
+        onSkip={onSkip}
+      />
+
+      <View style={s.headGroup}>
+        <Text role="heading" aria-level={1} style={[s.h1, FONT_DISPLAY]}>What do you do?</Text>
+        <Text style={[s.lead, FONT_SANS]}>
+          Optional — shown to other renters to help spark matches. Never shown to hosts.
+        </Text>
+      </View>
+
+      {loading ? (
+        <View style={s.loadBox}>
+          <ActivityIndicator color={D3B2.coral} />
         </View>
-
-        <Card style={{ gap: 16 }}>
-          <TextInput style={inputStyle} value={search} onChangeText={setSearch} placeholder="Search occupations…" />
-
-          {!search.trim() ? (
-            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              {Object.keys(CATEGORIES).map(cat => (
-                <Pressable key={cat} onPress={() => setActiveCat(cat)} style={{
-                  paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.full,
-                  borderWidth: 1, borderColor: activeCat === cat ? C.primary : C.line,
-                  backgroundColor: activeCat === cat ? C.primaryLight : C.bg,
-                }}>
-                  <Sub style={{ color: activeCat === cat ? C.primaryDark : C.ink2, fontWeight: '700' }}>{cat}</Sub>
-                </Pressable>
-              ))}
+      ) : (
+        <>
+          <View style={s.searchWrap}>
+            <View style={s.searchIcon} pointerEvents="none">
+              <Feather name="search" size={18} color={D3B2.ink2} />
             </View>
+            <TextInput
+              value={search}
+              onChangeText={(v) => { setSearch(v); if (selected && v.trim()) setSelected(''); }}
+              placeholder="Search or type your role"
+              placeholderTextColor={D3B2.ink2}
+              accessibilityLabel="Search or type your role"
+              style={[s.searchInput, FONT_SANS]}
+              testID="occupation-search-input"
+            />
+          </View>
+
+          {categoryEntries.map(([cat, items]) => (
+            <View key={cat} style={s.catGroup}>
+              <Text style={[s.catLabel, FONT_SANS]}>{cat}</Text>
+              <View style={s.chips}>
+                {items.map((roleName) => (
+                  <D3Chip
+                    key={roleName}
+                    label={roleName}
+                    selected={selected === roleName}
+                    onPress={() => {
+                      setSelected((cur) => (cur === roleName ? '' : roleName));
+                      setSearch('');
+                    }}
+                    testID={`occupation-chip-${roleName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                  />
+                ))}
+              </View>
+            </View>
+          ))}
+
+          {categoryEntries.length === 0 && search.trim() ? (
+            <Text style={[s.sub, FONT_SANS]}>
+              Custom role: &ldquo;{search.trim()}&rdquo; — tap Continue to save it.
+            </Text>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {filtered.map(o => {
-              const on = selected === o;
-              return (
-                <Pressable key={o} onPress={() => { setSelected(o); setCustom(''); }} style={{
-                  paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10,
-                  borderWidth: 1, borderColor: on ? C.primary : C.line,
-                  backgroundColor: on ? C.primaryLight : C.bg,
-                }}>
-                  <Sub style={{ color: on ? C.primaryDark : C.ink, fontWeight: '600' }}>{o}</Sub>
-                </Pressable>
-              );
-            })}
-            {filtered.length === 0 ? <Sub>No matches.</Sub> : null}
+          {errorMsg ? <D3NoticeBanner message={errorMsg} tone="tint" onDismiss={() => setErrorMsg(null)} /> : null}
+          {savedMsg ? <D3NoticeBanner message={savedMsg} tone="success" /> : null}
+
+          <View style={[s.btnRow, stackButtons ? s.btnCol : null]}>
+            <View style={{ flex: 1 }}>
+              <D3OutlineButton title="← Back" onPress={goBack} disabled={saving} testID="occupation-back" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <D3PrimaryButton
+                title="Continue →"
+                loadingTitle="Saving…"
+                loading={saving}
+                disabled={saving}
+                onPress={onContinue}
+                testID="occupation-continue"
+              />
+            </View>
           </View>
-        </Card>
-
-        <Card style={{ gap: 8 }}>
-          <H2>Don't see it?</H2>
-          <Sub>Type a custom occupation</Sub>
-          <TextInput style={inputStyle} value={custom} onChangeText={setCustom} placeholder="Your occupation" />
-        </Card>
-
-        <Button label={saving ? 'Saving…' : 'Save occupation'} onPress={onSave} disabled={saving} />
-      </View>
-    </WebPage>
+        </>
+      )}
+    </D3AuthShell>
   );
 }
+
+const s = StyleSheet.create({
+  headGroup: { gap: 6 },
+  h1: { fontSize: 26, fontWeight: '800', color: D3B2.ink, letterSpacing: -0.5, lineHeight: 31 },
+  lead: { fontSize: 15, color: D3B2.ink2, lineHeight: 22 },
+  loadBox: { paddingVertical: 32, alignItems: 'center' },
+  searchWrap: { position: 'relative', justifyContent: 'center' },
+  searchIcon: { position: 'absolute', left: 14, zIndex: 1 },
+  searchInput: {
+    width: '100%',
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D3B2.lineInput,
+    backgroundColor: D3B2.surface,
+    color: D3B2.ink,
+    fontSize: 16,
+    paddingLeft: 42,
+    paddingRight: 14,
+  },
+  catGroup: { gap: 8 },
+  catLabel: { fontSize: 14, fontWeight: '700', color: D3B2.ink2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sub: { fontSize: 14, color: D3B2.ink2, lineHeight: 20 },
+  btnRow: { flexDirection: 'row', gap: 10 },
+  btnCol: { flexDirection: 'column' },
+});

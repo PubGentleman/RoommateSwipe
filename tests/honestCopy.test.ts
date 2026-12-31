@@ -11,8 +11,8 @@ describe('public pages carry no invented social proof', () => {
   it('login panel has no made-up person or quote', () => {
     const s = read('screens/web/WebLoginScreen.tsx');
     expect(s).not.toMatch(/Jessica|Martinez|Brooklyn, NY|changed my life/);
-    expect(s).toMatch(/Verified renters/);
-    expect(s).toMatch(/No placement fees and no per-match fees/);
+    expect(s).toContain('Free to start for hosts and renters.');
+    expect(s).toContain('no broker fees');
   });
   it('no star glyphs, rating/user-count claims or press logos on login, sign-up or marketing pages', () => {
     for (const f of publicFacing) {

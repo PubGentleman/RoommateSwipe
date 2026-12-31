@@ -133,7 +133,7 @@ describe('web social sign-in duplicate taps', () => {
       let resolve!: (v: any) => void;
       h.signIn.mockImplementation(() => new Promise((r) => { resolve = r; }));
       const tree = render(SocialAuthButtons, { mode });
-      const verb = mode === 'signup' ? 'Sign up' : 'Continue';
+      const verb = 'Continue';
       const apple = button(tree, verb + ' with Apple');
       const google = button(tree, verb + ' with Google');
       const first = apple.onPress();

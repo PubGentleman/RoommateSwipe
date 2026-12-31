@@ -1,5 +1,6 @@
 import { skipUserAIMemoryWrite } from '../../../lib/aiMemoryWrites';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
+import { D3OnboardingProgress } from '../../../components/d3/batch2Tokens';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator,
@@ -488,6 +489,9 @@ export default function PlaceSeekerOnboardingScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Animated.View entering={FadeInDown.duration(250)} key={step}>
+          <View style={{ marginBottom: 14 }}>
+            <D3OnboardingProgress currentStep={4} totalSteps={6} stepName="NYC & budget" skippable={false} testID="batch2-native-step4-progress" />
+          </View>
           <View style={styles.stepHeader}>
             <View style={styles.stepIconWrap}>
               <Feather name={STEP_ICONS[step - 1]} size={24} color={palette.coral} />

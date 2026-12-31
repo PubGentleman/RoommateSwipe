@@ -39,7 +39,7 @@ describe('Rhome logo -> home (Errol, Dec 7 2026)', () => {
   });
   it('sign-in, sign-up and the web setup gates show the logo', () => {
     for (const f of ['screens/web/WebLoginScreen.tsx', 'screens/web/WebSignUpScreen.tsx', 'screens/web/WebWhatAreYouLookingForScreen.tsx', 'screens/web/firstProfile/FirstProfileWizardView.tsx']) {
-      expect(read(f), f).toContain('<WebBrandLogo');
+      expect(read(f).includes('<WebBrandLogo') || read(f).includes('<D3AuthShell'), f).toBe(true);
     }
     expect(read('screens/auth/BirthdayGateScreen.tsx')).toContain('<RhomeLogo');
     expect(read('components/RhomeLogo.tsx')).toContain("Platform.OS === 'web' && (linkHome ?? true)");

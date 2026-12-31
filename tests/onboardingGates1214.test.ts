@@ -28,7 +28,7 @@ describe('CTO-60 onboarding gates (Wave 1, Dec 14 2026)', () => {
     expect(CONSENT_COPY.piLabel).toMatch(/does not read chats today/);
     const s = read('screens/auth/ConsentGateScreen.tsx');
     expect(s).toContain('useState(false);\n  const [saving');
-    expect(s).toContain("acceptTerms(TERMS_VERSION, piLearning)");
+    expect(s).toContain("acceptTerms(TERMS_VERSION, xaiChoice === 'allow')");
   });
 
   it('RootNavigator shows the consent gate right after the birthday gate', () => {

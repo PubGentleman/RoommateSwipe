@@ -40,12 +40,12 @@ describe('optional opt-ins: default OFF and separate from the Terms', () => {
 
   it('Pi chat learning starts unchecked on the consent gate and stays separate from the Terms box', () => {
     const s = read('screens/auth/ConsentGateScreen.tsx');
-    expect(s).toContain('const [piLearning, setPiLearning] = useState(false);');
+    expect(s).toContain("const [xaiChoice, setXaiChoice] = useState<XaiChoice>('none');");
     expect(s).toContain('const [agree, setAgree] = useState(false);');
     expect(s).toContain('testID="consent-terms"');
-    expect(s).toContain('testID="consent-pi-learning"');
-    expect(s).toContain('consent-pi-learning-group');
-    expect(s).toContain('Optional — not required to continue');
+    expect(s).toContain('testID="consent-xai-allow"');
+    expect(s).toContain('consent-xai-group');
+    expect(s).toContain('This is separate from agreeing to the Terms.');
     // Continue depends only on the Terms box, never on the Pi box.
     expect(s).toContain('disabled={saving || !agree}');
     expect(s).not.toMatch(/disabled=\{[^}]*piLearning/);

@@ -821,7 +821,7 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
                   <Feather name="arrow-right" size={16} color={theme.buttonText} />
                 </LinearGradient>
               </Pressable>
-              <SocialIconRow failTitle="Sign Up Failed" />
+              <SocialIconRow failTitle="Sign Up Failed" mode="signup" dividerPosition="bottom" />
               <Pressable onPress={onBackToLogin} hitSlop={8} style={styles.switchRowCenter}>
                 <Text style={styles.switchLink}>Already have an account? <Text style={styles.switchLinkBold}>Sign In</Text></Text>
               </Pressable>

@@ -1,4 +1,5 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
 import React, { useCallback, useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -355,7 +356,14 @@ export default function WebPlaceSeekerOnboardingScreen() {
     return (
       <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          <H1>Your apartment search</H1>
+          <D3OnboardingProgress
+          currentStep={4}
+          totalSteps={6}
+          stepName="NYC & budget"
+          skippable={false}
+          testID="batch2-step4-progress"
+        />
+        <H1>Your apartment search</H1>
           <Sub style={{ marginTop: 6, marginBottom: 16 }}>A few quick answers so we can show the apartments that fit</Sub>
           <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} stepped onSaved={done} onSkip={done} />
         </ScrollView>

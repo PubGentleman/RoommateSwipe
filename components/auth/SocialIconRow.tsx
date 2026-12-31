@@ -1,28 +1,32 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { useTheme } from '@/hooks/useTheme';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
 import { signInWithProvider } from '../../services/socialAuthService';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../OAuthProviderIcons';
-
+import { D3B2, FONT_SANS } from '../d3/batch2Palette';
 
 /**
- * Native (iOS + Android) "or" divider + full-width "Continue with …" buttons, each with the
- * provider's official logo. Shows only the providers enabled in Supabase
- * (read from /auth/v1/settings); renders nothing when none are enabled.
+ * Native (iOS + Android) brand-compliant Apple (#000000 fill, #FFFFFF glyph/text) and
+ * Google (#FFFFFF fill, 1px #747775 border, 4-color G, #1F1F1F text) OAuth buttons.
  * Apple is never offered on Android (see lib/socialAuthConfig).
  */
-export function SocialIconRow({ failTitle }: { failTitle: string }) {
-  const { theme, isDark } = useTheme();
+export function SocialIconRow({
+  failTitle,
+  mode = 'login',
+  dividerPosition = 'bottom',
+}: {
+  failTitle: string;
+  mode?: 'login' | 'signup';
+  dividerPosition?: 'top' | 'bottom';
+}) {
   const { alert: showAlert } = useConfirm();
   const providers = useSocialProviders();
   const [busy, setBusy] = React.useState<SocialProvider | null>(null);
   const lockedRef = React.useRef(false);
-  const styles = React.useMemo(() => makeStyles(theme, isDark), [theme, isDark]);
 
-  if (!providers.any) return <View style={{ height: 24 }} />;
+  if (!providers.any) return <View style={{ height: 8 }} />;
 
   const run = async (p: SocialProvider) => {
     if (lockedRef.current || busy) return;
@@ -39,50 +43,79 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
     }
   };
 
-  const verb = failTitle === 'Sign Up Failed' ? 'Sign up' : 'Continue';
+  const isSignup = mode === 'signup' || failTitle === 'Sign Up Failed';
+  const divider = (
+    <View style={styles.orRow}>
+      <View style={styles.orLine} />
+      <Text style={[styles.orText, FONT_SANS]}>
+        {isSignup ? 'or sign up with email' : 'or log in with email'}
+      </Text>
+      <View style={styles.orLine} />
+    </View>
+  );
 
   return (
-    <View>
-      <View style={styles.orRow}>
-        <View style={styles.orLine} />
-        <Text style={styles.orText}>or</Text>
-        <View style={styles.orLine} />
-      </View>
+    <View style={styles.wrap}>
+      {dividerPosition === 'top' ? divider : null}
       <View style={styles.stack}>
-        {(['google', 'apple', 'facebook'] as SocialProvider[]).filter((p) => (p === 'facebook' ? providers.facebook : providers[p])).map((p) => {
-          const label = `${verb} with ${SOCIAL_LABELS[p]}`;
-          return (
-            <Pressable
-              key={p}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              style={({ pressed }) => [styles.btn, pressed ? { opacity: 0.8 } : null, busy === p ? { opacity: 0.5 } : null]}
-              onPress={() => run(p)}
-              disabled={busy !== null}
-            >
-              <View style={styles.icon}>
-                <OAuthProviderIcon provider={p} size={20} appleColor={isDark ? '#FFFFFF' : '#000000'} />
-              </View>
-              <Text style={styles.label} numberOfLines={1}>{busy === p ? 'Opening…' : label}</Text>
-            </Pressable>
-          );
-        })}
+        {(['apple', 'google', 'facebook'] as SocialProvider[])
+          .filter((p) => (p === 'facebook' ? providers.facebook : providers[p]))
+          .map((p) => {
+            const isApple = p === 'apple';
+            const label = `Continue with ${SOCIAL_LABELS[p]}`;
+            return (
+              <Pressable
+                key={p}
+                testID={`native-social-auth-${p}`}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                style={({ pressed }) => [
+                  styles.btn,
+                  isApple ? styles.btnApple : styles.btnGoogle,
+                  pressed ? { opacity: 0.85 } : null,
+                  busy === p ? { opacity: 0.6 } : null,
+                ]}
+                onPress={() => run(p)}
+                disabled={busy !== null}
+              >
+                <View style={styles.icon}>
+                  <OAuthProviderIcon provider={p} size={18} appleColor={D3B2.appleInk} />
+                </View>
+                <Text
+                  style={[styles.label, FONT_SANS, isApple ? styles.labelApple : styles.labelGoogle]}
+                  numberOfLines={1}
+                >
+                  {busy === p ? 'Opening…' : label}
+                </Text>
+              </Pressable>
+            );
+          })}
       </View>
+      {dividerPosition === 'bottom' ? divider : null}
     </View>
   );
 }
 
-const makeStyles = (theme: any, isDark: boolean) => StyleSheet.create({
-  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
-  orLine: { flex: 1, height: 1, backgroundColor: theme.surface3 },
-  orText: { fontSize: 12, color: theme.textFaint },
-  stack: { gap: 10, marginBottom: 26 },
+const styles = StyleSheet.create({
+  wrap: { gap: 14 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  orLine: { flex: 1, height: 1, backgroundColor: D3B2.line },
+  orText: { fontSize: 14, color: D3B2.ink2, fontWeight: '500' },
+  stack: { gap: 10 },
   btn: {
-    width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14, borderWidth: 1,
-    backgroundColor: isDark ? theme.surface2 : '#FFFFFF',
-    borderColor: isDark ? theme.surface3 : '#DADCE0',
+    width: '100%',
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
   },
+  btnApple: { backgroundColor: D3B2.appleBg, borderWidth: 0 },
+  btnGoogle: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3B2.googleBorder },
   icon: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  label: { fontSize: 15, fontWeight: '700', color: theme.text, flexShrink: 1 },
+  label: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  labelApple: { color: D3B2.appleInk },
+  labelGoogle: { color: D3B2.googleInk },
 });

@@ -75,7 +75,7 @@ describe('sign-up form', () => {
   it('form is wired to register(), reflows on phones and has the fields', () => {
     const src = read('screens/web/WebSignUpScreen.tsx');
     expect(src).toContain('useWindowDimensions');
-    expect(src).toContain('narrow ? null');
+    expect(src).toContain('D3AuthShell');
     expect(src).toContain('validateSignup');
     expect(src).toContain("'aria-label': 'Date of birth'");
     expect(src).toContain('register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim())');

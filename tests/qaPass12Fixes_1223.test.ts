@@ -142,7 +142,7 @@ describe('Pass 12 (qa12) fixes (12/23/2026)', () => {
 
   it('bonus: /login hero drops "Verified renters" while the selfie check is off', () => {
     const src = read('screens/web/WebLoginScreen.tsx');
-    expect(src).toContain('SELFIE_CHECK_ACTIVE\n    ? { icon: \'shield\', title: \'Verified renters\'');
-    expect(src).toContain("title: 'You decide who you meet'");
+    expect(src).not.toContain('Verified renters');
+    expect(src).toContain('Free to start for hosts and renters.');
   });
 });

@@ -1,14 +1,18 @@
 /**
- * CTO-246: optional "Rhome updates" choices on the sign-up form (before the account exists).
- * Both are off by default and never required. Choices are kept on the device and applied to the
- * new account the first time it is signed in (see applyPendingSignupMarketingChoices).
+ * Optional "Rhome updates" choices on the sign-up form (before the account exists).
+ * Both are off by default and never required.
+ *
+ * SMS consent block is behind SMS_CONSENT_SIGNUP_ENABLED (default OFF) AND the server
+ * announcement_sms_enabled flag so the [LEGAL PLACEHOLDER] wording never ships live.
  */
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, Switch } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, Pressable, StyleSheet, TextInput } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { fetchAnnouncementSmsEnabled, useAnnouncementSmsEnabled } from '../../services/announcementSmsFlag';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ANNOUNCEMENT_STRINGS as S, SMS_MARKETING_CONSENT_TEXT } from '../../constants/announcementStrings';
+import { ANNOUNCEMENT_STRINGS as S } from '../../constants/announcementStrings';
+import { SMS_CONSENT_LEGAL_PLACEHOLDER, SMS_CONSENT_SIGNUP_ENABLED } from '../../constants/smsConsentFlag';
+import { D3B2, D3Switch, FONT_SANS } from '../d3/batch2Tokens';
 
 export const PENDING_SIGNUP_MARKETING_KEY = 'rhome.pendingSignupMarketing.v1';
 
@@ -25,25 +29,32 @@ let current: PendingSignupMarketing = { push: false, sms: false, phone: '' };
 
 /** Error to show on the sign-up form when texts are chosen without a valid mobile number. */
 export function signupSmsPhoneProblem(): string | null {
-  return current.sms && !usPhoneDigits(current.phone) ? S.smsPhoneRequired : null;
+  return current.sms && !usPhoneDigits(current.phone)
+    ? 'Enter a 10-digit US mobile number for text updates.'
+    : null;
 }
 
 async function store(p: PendingSignupMarketing) {
   try {
     if (!p.push && !p.sms) await AsyncStorage.removeItem(PENDING_SIGNUP_MARKETING_KEY);
     else await AsyncStorage.setItem(PENDING_SIGNUP_MARKETING_KEY, JSON.stringify(p));
-  } catch { /* storage unavailable: choices simply aren't kept */ }
+  } catch { /* storage unavailable */ }
 }
 
-export default function SignupMarketingOptIns() {
+export default function SignupMarketingOptIns({ forceShowSms }: { forceShowSms?: boolean } = {}) {
   const [p, setP] = useState<PendingSignupMarketing>({ push: false, sms: false, phone: '' });
   const [touched, setTouched] = useState(false);
-  const smsEnabled = useAnnouncementSmsEnabled();
+  const serverSmsEnabled = useAnnouncementSmsEnabled();
+  const smsEnabled = forceShowSms ? true : (SMS_CONSENT_SIGNUP_ENABLED && serverSmsEnabled);
+
   const update = (n: Partial<PendingSignupMarketing>) => setP((x) => {
     const y = { ...x, ...n };
     if (!smsEnabled) { y.sms = false; y.phone = ''; }
-    current = y; void store(y); return y;
+    current = y;
+    void store(y);
+    return y;
   });
+
   useEffect(() => {
     if (!smsEnabled && (current.sms || current.phone)) {
       current = { ...current, sms: false, phone: '' };
@@ -60,52 +71,134 @@ export default function SignupMarketingOptIns() {
       }).catch(() => {});
     }
   }, [smsEnabled]);
+
   const phoneBad = p.sms && !usPhoneDigits(p.phone);
+
   return (
-    <View style={st.box} testID="signup-marketing-optins">
-      <Text style={st.heading}>{S.prefsSection} <Text style={st.optional}>({S.optional})</Text></Text>
-      <View style={st.row}>
-        <Text style={st.label}>{S.pushToggle}</Text>
-        <View style={st.hit}><Switch value={p.push} onValueChange={(v) => update({ push: v })} trackColor={{ false: '#D1D5DB', true: '#111111' }} thumbColor="#FFFFFF" ios_backgroundColor="#D1D5DB" {...({ activeThumbColor: '#FFFFFF' } as any)} accessibilityLabel={S.pushToggle} testID="signup-push-marketing" /></View>
+    <View style={st.wrap} testID="signup-marketing-optins">
+      <View style={st.pushRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[st.pushLabel, FONT_SANS]}>Send me Rhome updates and offers as notifications</Text>
+          <Text style={[st.sub, FONT_SANS]}>Optional · Off by default</Text>
+        </View>
+        <D3Switch
+          value={p.push}
+          onValueChange={(v) => update({ push: v })}
+          accessibilityLabel="Send me Rhome updates and offers as notifications"
+          testID="signup-push-marketing"
+        />
       </View>
-      {smsEnabled ? (<>
-      <Pressable onPress={() => update({ sms: !p.sms })} accessibilityRole="checkbox" accessibilityState={{ checked: p.sms }} aria-checked={p.sms} accessibilityLabel={SMS_MARKETING_CONSENT_TEXT} style={st.checkRow} testID="signup-sms-marketing">
-        <View style={[st.check, p.sms && st.checkOn]}>{p.sms ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}</View>
-        <Text style={st.consent}>{SMS_MARKETING_CONSENT_TEXT}</Text>
-      </Pressable>
-      {p.sms ? (
-        <View style={st.phoneBox} testID="signup-sms-phone-field">
-          <Text style={st.phoneLabel} testID="signup-sms-phone-label">{S.mobileNumber} ({S.required})</Text>
-          <TextInput value={p.phone} onChangeText={(v) => update({ phone: v })} onBlur={() => setTouched(true)} placeholder={S.mobilePlaceholder} placeholderTextColor="#8A8F98" keyboardType="phone-pad" accessibilityLabel={S.mobileNumber + ' (' + S.required + ')'} style={[st.input, touched && phoneBad && st.inputBad]} testID="signup-sms-phone" />
-          {touched && phoneBad ? <Text style={st.err} testID="signup-sms-phone-error">{S.smsPhoneRequired}</Text> : <Text style={st.help}>{S.needNumber}</Text>}
+
+      {smsEnabled ? (
+        <View style={{ gap: 10 }}>
+          <Pressable
+            onPress={() => update({ sms: !p.sms })}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: p.sms }}
+            aria-checked={p.sms}
+            accessibilityLabel="Text me Rhome updates (optional)"
+            style={[st.chkRow, p.sms ? st.chkRowOn : null]}
+            testID="signup-sms-marketing"
+          >
+            <View style={[st.chkBox, p.sms ? st.chkBoxOn : null]}>
+              {p.sms ? <Feather name="check" size={14} color={D3B2.ink} /> : null}
+            </View>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={[st.chkTitle, FONT_SANS]}>Text me Rhome updates (optional)</Text>
+              <View style={st.legalPh} testID="signup-sms-legal-placeholder">
+                <Text style={[st.legalPhText, FONT_SANS]}>{SMS_CONSENT_LEGAL_PLACEHOLDER}</Text>
+              </View>
+            </View>
+          </Pressable>
+
+          {p.sms ? (
+            <View style={st.phoneBox} testID="signup-sms-phone-field">
+              <Text style={[st.phoneLabel, FONT_SANS]} testID="signup-sms-phone-label">
+                Mobile number *
+              </Text>
+              <TextInput
+                value={p.phone}
+                onChangeText={(v) => update({ phone: v })}
+                onBlur={() => setTouched(true)}
+                placeholder="(212) 555-0199"
+                placeholderTextColor={D3B2.ink2}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                accessibilityLabel="Mobile number (required)"
+                style={[st.input, FONT_SANS, touched && phoneBad ? st.inputBad : null]}
+                testID="signup-sms-phone"
+              />
+              {touched && phoneBad ? (
+                <Text style={[st.err, FONT_SANS]} accessibilityRole="alert" testID="signup-sms-phone-error">
+                  Enter a 10-digit US mobile number for text updates.
+                </Text>
+              ) : (
+                <Text style={[st.sub, FONT_SANS]}>US 10-digit mobile number required for SMS updates.</Text>
+              )}
+            </View>
+          ) : null}
         </View>
       ) : null}
-      </>) : null}
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  box: { marginTop: 16, gap: 8, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
-  heading: { fontSize: 15, fontWeight: '700', color: '#111111' },
-  optional: { fontWeight: '500', color: '#55595E' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-  hit: { minHeight: 44, justifyContent: 'center' },
-  label: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' },
-  consent: { flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: '#55595E' },
-  phoneBox: { width: '100%', alignSelf: 'stretch', gap: 6, marginTop: 4, flexShrink: 0 },
-  phoneLabel: { alignSelf: 'stretch', fontSize: 16, lineHeight: 22, fontWeight: '600', color: '#111111' },
-  help: { fontSize: 14, color: '#55595E' },
-  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 4 },
-  check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#8A8F98', alignItems: 'center', justifyContent: 'center', marginTop: 0 },
-  checkOn: { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' },
-  req: { fontWeight: '500', color: '#55595E' },
-  err: { fontSize: 14, color: '#C62F28' },
-  inputBad: { borderColor: '#C62F28' },
-  input: { minHeight: 48, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: '#111111', backgroundColor: '#FFFFFF' },
+  wrap: { borderTopWidth: 1, borderTopColor: D3B2.line, paddingTop: 14, gap: 12 },
+  pushRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
+  pushLabel: { fontSize: 14, fontWeight: '600', color: D3B2.ink, lineHeight: 20 },
+  sub: { fontSize: 14, color: D3B2.ink2, lineHeight: 20 },
+  chkRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: D3B2.hairline,
+    backgroundColor: D3B2.surface,
+  },
+  chkRowOn: { borderColor: D3B2.ink, backgroundColor: D3B2.checkedTint },
+  chkBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: D3B2.uncheckedBox,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  chkBoxOn: { backgroundColor: D3B2.coral, borderColor: D3B2.coral },
+  chkTitle: { fontSize: 14, fontWeight: '600', color: D3B2.ink },
+  legalPh: {
+    backgroundColor: D3B2.placeholderBg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: D3B2.placeholderBorder,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  legalPhText: { fontSize: 14, color: D3B2.ink2, lineHeight: 20 },
+  phoneBox: { gap: 6, marginTop: 2 },
+  phoneLabel: { fontSize: 14, fontWeight: '600', color: D3B2.ink },
+  err: { fontSize: 14, fontWeight: '600', color: D3B2.link },
+  inputBad: { borderColor: D3B2.link, borderWidth: 1.5 },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: D3B2.lineInput,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: D3B2.ink,
+    backgroundColor: D3B2.surface,
+  },
 });
 
-/** Applies sign-up choices once the new account is signed in. SMS is only turned on with a saved number. */
+/** Applies sign-up choices once the new account is signed in. SMS is only turned on with a saved number and active flag. */
 export async function applyPendingSignupMarketingChoices(): Promise<void> {
   let raw: string | null = null;
   try { raw = await AsyncStorage.getItem(PENDING_SIGNUP_MARKETING_KEY); } catch { return; }
@@ -115,22 +208,28 @@ export async function applyPendingSignupMarketingChoices(): Promise<void> {
   const svc = await import('../../services/marketingPrefsService');
   const { SMS_MARKETING_CONSENT_VERSION } = await import('../../constants/announcementStrings');
   let keep = false;
-  if (p.sms && !(await fetchAnnouncementSmsEnabled())) {
-    // SMS consent must not be collected while the public flag is off.
+  if (p.sms && (!SMS_CONSENT_SIGNUP_ENABLED || !(await fetchAnnouncementSmsEnabled()))) {
     p = { ...p, sms: false, phone: '' };
   }
-  if (p.push) { const r: any = await svc.setMyMarketingPush(true, 'signup'); if (r && r.ok === false) keep = true; }
+  if (p.push) {
+    const r: any = await svc.setMyMarketingPush(true, 'signup');
+    if (r && r.ok === false) keep = true;
+  }
   if (p.sms) {
-    // Never drop the choice silently: if the number is missing or a save fails, keep it on the device
-    // so Settings can ask for the number and record the consent.
     if (!usPhoneDigits(p.phone)) keep = true;
     else {
       const r: any = await svc.setMyMarketingSmsPhone(p.phone.trim());
       if (r?.ok && r.sms_phone) {
-        const c: any = await svc.setMyMarketingPreferences({ smsMarketing: true, smsConsentSource: 'signup', smsConsentTextVersion: SMS_MARKETING_CONSENT_VERSION });
+        const c: any = await svc.setMyMarketingPreferences({
+          smsMarketing: true,
+          smsConsentSource: 'signup',
+          smsConsentTextVersion: SMS_MARKETING_CONSENT_VERSION,
+        });
         if (!c?.ok) keep = true;
       } else keep = true;
     }
   }
-  if (!keep) { try { await AsyncStorage.removeItem(PENDING_SIGNUP_MARKETING_KEY); } catch { /* ignore */ } }
+  if (!keep) {
+    try { await AsyncStorage.removeItem(PENDING_SIGNUP_MARKETING_KEY); } catch { /* ignore */ }
+  }
 }

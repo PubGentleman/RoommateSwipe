@@ -5,15 +5,24 @@ import { useSocialProviders } from '../../hooks/useSocialProviders';
 import { signInWithProvider, takeOAuthError } from '../../services/socialAuthService';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../../components/OAuthProviderIcons';
+import { D3B2, FONT_SANS } from '../../components/d3/batch2Palette';
 
-const ORDER: SocialProvider[] = ['google', 'apple', 'facebook'];
+const ORDER: SocialProvider[] = ['apple', 'google', 'facebook'];
 
 /**
- * Web "Continue with …" buttons. Only providers that are enabled in Supabase are shown
- * (read from /auth/v1/settings); nothing renders, not even the divider, when none are.
- * Each button carries the provider's official logo (Google G, Apple mark, Facebook f).
+ * Web "Continue with …" buttons following Apple HIG (#000000 fill, #FFFFFF glyph/text)
+ * and Google Sign-In branding (#FFFFFF fill, 1px #747775 border, 4-color G, #1F1F1F text).
+ * Only providers enabled in Supabase are shown; nothing renders when none are.
  */
-export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'signup'; onBusyChange?: (b: boolean) => void }) {
+export function SocialAuthButtons({
+  mode,
+  onBusyChange,
+  dividerPosition = 'bottom',
+}: {
+  mode: 'login' | 'signup';
+  onBusyChange?: (b: boolean) => void;
+  dividerPosition?: 'top' | 'bottom';
+}) {
   const providers = useSocialProviders();
   const [busyProvider, setBusyProvider] = React.useState<SocialProvider | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -38,7 +47,6 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
 
   React.useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    // Safari restores this page from its back/forward cache when the user returns from a provider.
     let leftPage = false;
     const onPageHide = () => { leftPage = true; };
     const onPageShow = (event: PageTransitionEvent) => {
@@ -67,9 +75,7 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
       const res = await signInWithProvider(p);
       if (!res.success && res.error) { setError(res.error); notify(res.error); }
       if (res.success && Platform.OS === 'web') {
-        // Keep every provider button locked while the browser navigates away.
         redirecting = true;
-        // Allow another attempt if the user stops loading or navigation never completes.
         timerRef.current = setTimeout(release, 15000);
       }
     } catch (e: any) {
@@ -80,56 +86,77 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
     }
   };
 
-  const verb = mode === 'signup' ? 'Sign up' : 'Continue';
+  const divider = (
+    <View style={s.orRow}>
+      <View style={s.orLine} />
+      <Text style={[s.orText, FONT_SANS]}>
+        {mode === 'signup' ? 'or sign up with email' : 'or log in with email'}
+      </Text>
+      <View style={s.orLine} />
+    </View>
+  );
+
   return (
-    <View>
-      <View style={s.orRow}>
-        <View style={s.orLine} />
-        <Text style={[s.orText, mode === 'signup' ? s.signupSpecText : null]}>{mode === 'signup' ? 'or sign up with' : 'or continue with'}</Text>
-        <View style={s.orLine} />
-      </View>
+    <View style={s.wrap}>
+      {dividerPosition === 'top' ? divider : null}
       <View style={{ gap: 10 }}>
         {ORDER.filter((p) => providers[p]).map((p) => {
-          const label = busyProvider === p ? 'Opening…' : `${verb} with ${SOCIAL_LABELS[p]}`;
+          const isApple = p === 'apple';
+          const label = busyProvider === p ? 'Opening…' : `Continue with ${SOCIAL_LABELS[p]}`;
           return (
             <Pressable
               key={p}
+              testID={`social-auth-${p}`}
               accessibilityRole="button"
-              accessibilityLabel={`${verb} with ${SOCIAL_LABELS[p]}`}
+              accessibilityLabel={`Continue with ${SOCIAL_LABELS[p]}`}
               accessibilityState={{ disabled: busyProvider !== null, busy: busyProvider === p }}
               disabled={busyProvider !== null}
               onPress={() => run(p)}
-              style={({ pressed }: any) => [s.btn, pressed ? s.btnPressed : null, busyProvider !== null && busyProvider !== p ? { opacity: 0.6 } : null]}
+              style={({ pressed }: any) => [
+                s.btn,
+                isApple ? s.btnApple : s.btnGoogle,
+                pressed ? (isApple ? s.btnApplePressed : s.btnGooglePressed) : null,
+                busyProvider !== null && busyProvider !== p ? { opacity: 0.6 } : null,
+              ]}
             >
-              <View style={s.icon}><OAuthProviderIcon provider={p} size={20} appleColor="#000000" /></View>
-              <Text style={s.label} numberOfLines={1}>{label}</Text>
+              <View style={s.icon}>
+                <OAuthProviderIcon provider={p} size={18} appleColor={D3B2.appleInk} />
+              </View>
+              <Text style={[s.label, FONT_SANS, isApple ? s.labelApple : s.labelGoogle]} numberOfLines={1}>
+                {label}
+              </Text>
             </Pressable>
           );
         })}
       </View>
-      {mode === 'signup' ? (
-        <Text style={[s.note, s.signupSpecText]}>Signing up with a social account creates a renter account.</Text>
-      ) : null}
-      {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={[s.error, FONT_SANS]}>{error}</Text> : null}
+      {dividerPosition === 'bottom' ? divider : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
-  orLine: { flex: 1, height: 1, backgroundColor: '#E2E8F0' },
-  orText: { fontSize: 12, color: '#64748B', fontWeight: '600' },
-  // Designer spec Dec 30 2026: sign-up social helper text.
-  signupSpecText: { fontSize: 14, color: '#5F6368', fontFamily: "'Inter', system-ui, sans-serif" } as any,
-  // White button with Google's hairline grey border, used for all three providers for a consistent stack.
+  wrap: { gap: 14 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  orLine: { flex: 1, height: 1, backgroundColor: D3B2.line },
+  orText: { fontSize: 14, color: D3B2.ink2, fontWeight: '500' },
   btn: {
-    width: '100%', minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, borderWidth: 1,
-    backgroundColor: '#FFFFFF', borderColor: '#DADCE0',
+    width: '100%',
+    height: 48,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
   },
-  btnPressed: { backgroundColor: '#F8F9FA' },
+  btnApple: { backgroundColor: D3B2.appleBg, borderWidth: 0 },
+  btnApplePressed: { opacity: 0.88 },
+  btnGoogle: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3B2.googleBorder },
+  btnGooglePressed: { backgroundColor: '#F8F9FA' },
   icon: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  label: { color: '#1F1F1F', fontWeight: '700', fontSize: 14, flexShrink: 1 },
-  note: { marginTop: 10, fontSize: 12, color: '#64748B', textAlign: 'center' },
-  error: { marginTop: 10, fontSize: 13, color: '#B42318', textAlign: 'center' },
+  label: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  labelApple: { color: D3B2.appleInk },
+  labelGoogle: { color: D3B2.googleInk },
+  error: { fontSize: 14, color: D3B2.link, textAlign: 'center', fontWeight: '600' },
 });
