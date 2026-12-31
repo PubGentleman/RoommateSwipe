@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,7 +11,8 @@ import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSet
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
 import { MatchingExtrasSettingsCard } from '../../components/MatchingExtrasSettingsCard';
 import EmailSettingsSheet from '../../components/EmailSettingsSheet';
-import { emailRowSubtitle } from '../../utils/emailSettings';
+import { emailRowSubtitle, EMAIL_COPY, cooldownLeft } from '../../utils/emailSettings';
+import { getAuthUser } from '../../lib/authUser';
 import { ownNameParts } from '../../utils/displayName';
 import { DELETION_COPY } from '../../constants/deletionCopy';
 import { storeAccountDeletedNotice, finishAccountDeletion } from '../../utils/postDeleteNotice';
@@ -32,7 +33,7 @@ import { supabase } from '../../lib/supabase';
 import { requestWebPasswordReset } from '../../utils/webPasswordReset';
 import { forceLocalSignOut } from '../../utils/authSignOut';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
-import { confirmAction, notify } from './_actions';
+import { confirmAction, notify, hasToastListeners } from './_actions';
 import { WebPage } from './_shell';
 import { HostShell } from './host/_shell';
 import { B1, D3Button, D3Card, D3ErrorBanner, D3SkeletonCard, focusRingWeb } from '../../components/d3/batch1Tokens';
@@ -129,11 +130,13 @@ function SectionRow({
   title,
   subtitle,
   action,
+  children,
   last = false,
 }: {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
+  children?: React.ReactNode;
   last?: boolean;
 }) {
   return (
@@ -141,6 +144,7 @@ function SectionRow({
       <View style={s.rowText}>
         <Text style={s.rowTitle}>{title}</Text>
         {subtitle ? <Text style={s.rowSub}>{subtitle}</Text> : null}
+        {children}
       </View>
       {action ? <View style={s.rowAction}>{action}</View> : null}
     </View>
@@ -212,6 +216,9 @@ export function D3SettingsCards({
   const monetization = useMonetizationFlags();
 
   const [emailSheetOpen, setEmailSheetOpen] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
+  const resendingRef = useRef(false);
+  const lastConfirmationSent = useRef<number | null>(null);
   const [quickSetupOpen, setQuickSetupOpen] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -420,6 +427,35 @@ export function D3SettingsCards({
   const offerGiftPlan = (user as any)?.offerGiftPlan || (user as any)?.activeGiftPlan || null;
   const hostPlan = (user as any)?.hostSubscription?.plan;
 
+  const resendConfirmation = async () => {
+    if (resendingRef.current) return;
+    const feedback = (message: string) => {
+      if (Platform.OS === 'web' && hasToastListeners()) notify(message);
+      else {
+        flashSaved(message);
+        if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+      }
+    };
+    const left = cooldownLeft(lastConfirmationSent.current, Date.now());
+    if (left > 0) { feedback(EMAIL_COPY.cooldown(left)); return; }
+    resendingRef.current = true;
+    setResendingConfirmation(true);
+    try {
+      const { data } = await getAuthUser();
+      const address = data?.user?.email || email;
+      if (!address) throw new Error('No email on this account');
+      const { error } = await supabase.auth.resend({ type: 'signup', email: address });
+      if (error) throw error;
+      lastConfirmationSent.current = Date.now();
+      feedback(EMAIL_COPY.resent(address));
+    } catch (e: any) {
+      feedback(e?.message || 'Could not send the verification email. Try again in a minute.');
+    } finally {
+      resendingRef.current = false;
+      setResendingConfirmation(false);
+    }
+  };
+
   const bindLayout = (key: SettingsSectionKey) => (e: any) => {
     onSectionLayout?.(key, e?.nativeEvent?.layout?.y ?? 0);
   };
@@ -448,7 +484,21 @@ export function D3SettingsCards({
             title="Email"
             subtitle={emailRowSubtitle(email, emailVerified)}
             action={<TextLinkAction label="Manage" onPress={() => setEmailSheetOpen(true)} testID="settings-manage-email" />}
-          />
+          >
+            {email && !emailVerified ? (
+              <Pressable
+                onPress={() => { void resendConfirmation(); }}
+                disabled={resendingConfirmation}
+                accessibilityRole="link"
+                accessibilityState={{ disabled: resendingConfirmation, busy: resendingConfirmation }}
+                testID="settings-resend-confirmation"
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                style={({ focused }: any) => [{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }, resendingConfirmation && { opacity: 0.55 }, focused && focusRingWeb]}
+              >
+                <Text style={{ fontSize: 14, lineHeight: 20, color: '#C62F28', fontFamily: B1.fontBody, textDecorationLine: 'underline' }}>Resend confirmation</Text>
+              </Pressable>
+            ) : null}
+          </SectionRow>
           <EmailSettingsSheet
             visible={emailSheetOpen}
             onClose={() => setEmailSheetOpen(false)}

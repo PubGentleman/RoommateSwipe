@@ -13,6 +13,9 @@ export function subscribeToasts(fn: ToastListener): () => void {
   toastListeners.add(fn);
   return () => { toastListeners.delete(fn); };
 }
+export function hasToastListeners(): boolean {
+  return toastListeners.size > 0;
+}
 export function notify(message: string) {
   if (toastListeners.size > 0) {
     const t = { id: ++toastSeq, message };
