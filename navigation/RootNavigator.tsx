@@ -227,6 +227,7 @@ export type RootStackParamList = {
   WebFairHousing: undefined;
   WebCityAreas: undefined;
   WebPricing: undefined;
+WebHostPricing: undefined;
   WebCityArea: { slug: string };
   CityAreas: undefined;
   CityArea: { slug: string };
