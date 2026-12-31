@@ -35,6 +35,9 @@ export const CONSENT_COPY = {
   body: 'Rhome is a free NYC beta for adults 18+. Please read and accept our Terms and Privacy Policy.',
   termsLabel: 'I agree to the Terms of Service and Privacy Policy.',
   piLabel: 'Optional, and separate from agreeing to the Terms: let Pi learn from my chats to give better suggestions when that feature launches. Pi does not read chats today. Leaving this unchecked keeps it off. You can change this any time in Settings.',
+  // Verbatim Legal copy (Dec 29 2026), same strings as the native branch constants/piProfileStrings.ts.
+  piPromptBody1: "Pi learns your housing preferences from your activity in Rhome. If you allow it, we'll send that activity and your chats with Pi to our AI provider, xAI (Grok), to write a short summary that helps improve your matches and lets our team support you.",
+  piPromptBody2: "We leave out gender, age and other protected characteristics. xAI doesn't train on this information or keep it after responding. You can change this anytime in Settings › Privacy.",
   continue: 'Continue',
   mustAgree: 'Please check the box to agree to the Terms and Privacy Policy.',
   failed: 'Could not save. Check your connection and try again.',
